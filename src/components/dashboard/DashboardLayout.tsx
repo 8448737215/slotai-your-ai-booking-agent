@@ -1,0 +1,149 @@
+import { useState } from "react";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import {
+  LayoutDashboard, Bot, CalendarDays, MessageSquare, Phone,
+  Palette, BarChart3, Code2, Settings, Menu, Search, Bell,
+  HelpCircle, ChevronDown, Zap, X
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+const mainNav = [
+  { label: "Overview", icon: LayoutDashboard, path: "/dashboard" },
+  { label: "AI Agent", icon: Bot, path: "/dashboard/agent" },
+  { label: "Appointments", icon: CalendarDays, path: "/dashboard/appointments" },
+  { label: "Chat History", icon: MessageSquare, path: "/dashboard/chats" },
+  { label: "Call Logs", icon: Phone, path: "/dashboard/calls" },
+];
+
+const customizeNav = [
+  { label: "Widget", icon: Palette, path: "/dashboard/customize" },
+  { label: "Analytics", icon: BarChart3, path: "/dashboard/analytics" },
+  { label: "Embed & Setup", icon: Code2, path: "/dashboard/embed" },
+];
+
+const pageTitles: Record<string, string> = {
+  "/dashboard": "Overview",
+  "/dashboard/agent": "AI Agent",
+  "/dashboard/appointments": "Appointments",
+  "/dashboard/chats": "Chat History",
+  "/dashboard/calls": "Call Logs",
+  "/dashboard/customize": "Customize Widget",
+  "/dashboard/analytics": "Analytics",
+  "/dashboard/embed": "Embed & Setup",
+  "/dashboard/settings": "Settings",
+};
+
+export default function DashboardLayout() {
+  const location = useLocation();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const currentPath = location.pathname;
+  const pageTitle = pageTitles[currentPath] || "Dashboard";
+
+  const isActive = (path: string) => currentPath === path;
+
+  const NavItem = ({ item }: { item: typeof mainNav[0] }) => (
+    <Link
+      to={item.path}
+      onClick={() => setSidebarOpen(false)}
+      className={`flex items-center gap-3 px-4 py-2.5 text-sm rounded-lg transition-colors relative ${
+        isActive(item.path)
+          ? "bg-sidebar-accent text-sidebar-primary border-l-2 border-white -ml-[2px] pl-[18px]"
+          : "text-[hsl(var(--sidebar-muted))] hover:bg-sidebar-accent hover:text-sidebar-primary"
+      }`}
+    >
+      <item.icon className="h-[18px] w-[18px]" />
+      <span>{item.label}</span>
+    </Link>
+  );
+
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full">
+      <div className="px-5 py-5 flex items-center gap-2">
+        <Zap className="h-5 w-5 text-sidebar-primary" />
+        <span className="text-sidebar-primary font-heading text-xl">Slot</span>
+        <span className="text-sidebar-primary font-mono font-bold text-xl">AI</span>
+      </div>
+
+      <div className="flex-1 px-3 space-y-6 overflow-y-auto">
+        <div>
+          <p className="px-4 mb-2 text-[10px] uppercase tracking-widest text-[hsl(var(--sidebar-muted))]">Main</p>
+          <div className="space-y-0.5">{mainNav.map(item => <NavItem key={item.path} item={item} />)}</div>
+        </div>
+        <div>
+          <p className="px-4 mb-2 text-[10px] uppercase tracking-widest text-[hsl(var(--sidebar-muted))]">Customize</p>
+          <div className="space-y-0.5">{customizeNav.map(item => <NavItem key={item.path} item={item} />)}</div>
+        </div>
+        <div className="border-t border-sidebar-border pt-2">
+          <NavItem item={{ label: "Settings", icon: Settings, path: "/dashboard/settings" }} />
+        </div>
+      </div>
+
+      <div className="border-t border-sidebar-border p-4">
+        <div className="flex items-center gap-3">
+          <div className="h-8 w-8 rounded-full bg-sidebar-accent flex items-center justify-center text-sidebar-primary text-sm font-medium">JS</div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm text-sidebar-primary truncate">John's Salon</p>
+            <p className="text-xs text-[hsl(var(--sidebar-muted))]">Free Plan</p>
+          </div>
+        </div>
+        <Button variant="ghost" size="sm" className="w-full mt-2 text-[hsl(var(--amber))] hover:text-[hsl(var(--amber))] hover:bg-sidebar-accent text-xs">
+          Upgrade ↑
+        </Button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen flex w-full bg-background">
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:flex w-60 bg-sidebar flex-col fixed inset-y-0 left-0 z-30">
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile sidebar overlay */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setSidebarOpen(false)} />
+          <aside className="absolute left-0 top-0 bottom-0 w-60 bg-sidebar flex flex-col">
+            <button onClick={() => setSidebarOpen(false)} className="absolute top-4 right-4 text-sidebar-primary">
+              <X className="h-5 w-5" />
+            </button>
+            <SidebarContent />
+          </aside>
+        </div>
+      )}
+
+      {/* Main content */}
+      <div className="flex-1 lg:ml-60 flex flex-col">
+        {/* Topbar */}
+        <header className="sticky top-0 z-20 h-16 bg-card border-b border-border flex items-center px-4 lg:px-8 gap-4">
+          <button onClick={() => setSidebarOpen(true)} className="lg:hidden">
+            <Menu className="h-5 w-5 text-foreground" />
+          </button>
+          <h1 className="text-lg font-heading font-semibold text-foreground">{pageTitle}</h1>
+          <div className="flex-1" />
+          <div className="hidden md:flex items-center gap-2 bg-muted rounded-lg px-3 py-1.5">
+            <Search className="h-4 w-4 text-muted-foreground" />
+            <input placeholder="Search..." className="bg-transparent text-sm outline-none w-40 placeholder:text-muted-foreground" />
+          </div>
+          <button className="relative p-2 hover:bg-muted rounded-lg">
+            <Bell className="h-5 w-5 text-muted-foreground" />
+            <span className="absolute top-1 right-1 h-2 w-2 bg-destructive rounded-full" />
+          </button>
+          <button className="p-2 hover:bg-muted rounded-lg">
+            <HelpCircle className="h-5 w-5 text-muted-foreground" />
+          </button>
+          <button className="h-8 w-8 rounded-full bg-foreground text-primary-foreground flex items-center justify-center text-sm font-medium">
+            J
+          </button>
+        </header>
+
+        {/* Page content */}
+        <main className="flex-1 p-4 lg:p-8 max-w-[1200px] w-full mx-auto">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
