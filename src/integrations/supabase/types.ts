@@ -14,13 +14,686 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      appointments: {
+        Row: {
+          appointment_date: string
+          appointment_time: string
+          business_id: string
+          chatbot_id: string | null
+          created_at: string | null
+          customer_email: string | null
+          customer_name: string
+          customer_phone: string | null
+          duration_minutes: number | null
+          id: string
+          notes: string | null
+          reminder_response: string | null
+          reminder_sent: boolean | null
+          service_id: string | null
+          source: string | null
+          status: string | null
+        }
+        Insert: {
+          appointment_date: string
+          appointment_time: string
+          business_id: string
+          chatbot_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_name: string
+          customer_phone?: string | null
+          duration_minutes?: number | null
+          id?: string
+          notes?: string | null
+          reminder_response?: string | null
+          reminder_sent?: boolean | null
+          service_id?: string | null
+          source?: string | null
+          status?: string | null
+        }
+        Update: {
+          appointment_date?: string
+          appointment_time?: string
+          business_id?: string
+          chatbot_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_name?: string
+          customer_phone?: string | null
+          duration_minutes?: number | null
+          id?: string
+          notes?: string | null
+          reminder_response?: string | null
+          reminder_sent?: boolean | null
+          service_id?: string | null
+          source?: string | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_chatbot_id_fkey"
+            columns: ["chatbot_id"]
+            isOneToOne: false
+            referencedRelation: "chatbots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      availability: {
+        Row: {
+          business_id: string
+          day_of_week: number
+          end_time: string
+          id: string
+          is_active: boolean | null
+          start_time: string
+        }
+        Insert: {
+          business_id: string
+          day_of_week: number
+          end_time?: string
+          id?: string
+          is_active?: boolean | null
+          start_time?: string
+        }
+        Update: {
+          business_id?: string
+          day_of_week?: number
+          end_time?: string
+          id?: string
+          is_active?: boolean | null
+          start_time?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "availability_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      businesses: {
+        Row: {
+          address: string | null
+          buffer_time: number | null
+          created_at: string | null
+          id: string
+          industry: string | null
+          name: string
+          notification_email: string | null
+          omnidim_agent_id: string | null
+          omnidim_phone_number: string | null
+          onboarding_completed: boolean | null
+          onboarding_step: number | null
+          outbound_reminder: boolean | null
+          phone: string | null
+          reminder_timing: string | null
+          slot_duration: number | null
+          timezone: string | null
+          updated_at: string | null
+          user_id: string
+          voice_enabled: boolean | null
+          voice_language: string[] | null
+          website_url: string | null
+        }
+        Insert: {
+          address?: string | null
+          buffer_time?: number | null
+          created_at?: string | null
+          id?: string
+          industry?: string | null
+          name: string
+          notification_email?: string | null
+          omnidim_agent_id?: string | null
+          omnidim_phone_number?: string | null
+          onboarding_completed?: boolean | null
+          onboarding_step?: number | null
+          outbound_reminder?: boolean | null
+          phone?: string | null
+          reminder_timing?: string | null
+          slot_duration?: number | null
+          timezone?: string | null
+          updated_at?: string | null
+          user_id: string
+          voice_enabled?: boolean | null
+          voice_language?: string[] | null
+          website_url?: string | null
+        }
+        Update: {
+          address?: string | null
+          buffer_time?: number | null
+          created_at?: string | null
+          id?: string
+          industry?: string | null
+          name?: string
+          notification_email?: string | null
+          omnidim_agent_id?: string | null
+          omnidim_phone_number?: string | null
+          onboarding_completed?: boolean | null
+          onboarding_step?: number | null
+          outbound_reminder?: boolean | null
+          phone?: string | null
+          reminder_timing?: string | null
+          slot_duration?: number | null
+          timezone?: string | null
+          updated_at?: string | null
+          user_id?: string
+          voice_enabled?: boolean | null
+          voice_language?: string[] | null
+          website_url?: string | null
+        }
+        Relationships: []
+      }
+      call_logs: {
+        Row: {
+          appointment_id: string | null
+          business_id: string
+          caller_number: string | null
+          created_at: string | null
+          direction: string
+          duration_seconds: number | null
+          extracted_data: Json | null
+          id: string
+          omnidim_call_id: string | null
+          outcome: string | null
+          recording_url: string | null
+          status: string | null
+          summary: string | null
+          transcript: string | null
+        }
+        Insert: {
+          appointment_id?: string | null
+          business_id: string
+          caller_number?: string | null
+          created_at?: string | null
+          direction: string
+          duration_seconds?: number | null
+          extracted_data?: Json | null
+          id?: string
+          omnidim_call_id?: string | null
+          outcome?: string | null
+          recording_url?: string | null
+          status?: string | null
+          summary?: string | null
+          transcript?: string | null
+        }
+        Update: {
+          appointment_id?: string | null
+          business_id?: string
+          caller_number?: string | null
+          created_at?: string | null
+          direction?: string
+          duration_seconds?: number | null
+          extracted_data?: Json | null
+          id?: string
+          omnidim_call_id?: string | null
+          outcome?: string | null
+          recording_url?: string | null
+          status?: string | null
+          summary?: string | null
+          transcript?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_logs_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_logs_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chatbots: {
+        Row: {
+          bot_avatar_url: string | null
+          business_id: string
+          created_at: string | null
+          generated_quick_prompts: Json | null
+          id: string
+          name: string | null
+          primary_color: string | null
+          show_booking: boolean | null
+          status: string | null
+          system_prompt: string | null
+          total_chunks: number | null
+          total_pages: number | null
+          trained_at: string | null
+          voice_prompt: Json | null
+          welcome_message: string | null
+          widget_position: string | null
+        }
+        Insert: {
+          bot_avatar_url?: string | null
+          business_id: string
+          created_at?: string | null
+          generated_quick_prompts?: Json | null
+          id?: string
+          name?: string | null
+          primary_color?: string | null
+          show_booking?: boolean | null
+          status?: string | null
+          system_prompt?: string | null
+          total_chunks?: number | null
+          total_pages?: number | null
+          trained_at?: string | null
+          voice_prompt?: Json | null
+          welcome_message?: string | null
+          widget_position?: string | null
+        }
+        Update: {
+          bot_avatar_url?: string | null
+          business_id?: string
+          created_at?: string | null
+          generated_quick_prompts?: Json | null
+          id?: string
+          name?: string | null
+          primary_color?: string | null
+          show_booking?: boolean | null
+          status?: string | null
+          system_prompt?: string | null
+          total_chunks?: number | null
+          total_pages?: number | null
+          trained_at?: string | null
+          voice_prompt?: Json | null
+          welcome_message?: string | null
+          widget_position?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chatbots_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          appointment_id: string | null
+          chatbot_id: string
+          created_at: string | null
+          customer_email: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          id: string
+          session_id: string
+          source_url: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          appointment_id?: string | null
+          chatbot_id: string
+          created_at?: string | null
+          customer_email?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          id?: string
+          session_id: string
+          source_url?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          appointment_id?: string | null
+          chatbot_id?: string
+          created_at?: string | null
+          customer_email?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          id?: string
+          session_id?: string
+          source_url?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_chatbot_id_fkey"
+            columns: ["chatbot_id"]
+            isOneToOne: false
+            referencedRelation: "chatbots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      documents: {
+        Row: {
+          chatbot_id: string
+          chunk_index: number | null
+          content: string
+          created_at: string | null
+          embedding: string | null
+          id: string
+          source_url: string | null
+          token_count: number | null
+        }
+        Insert: {
+          chatbot_id: string
+          chunk_index?: number | null
+          content: string
+          created_at?: string | null
+          embedding?: string | null
+          id?: string
+          source_url?: string | null
+          token_count?: number | null
+        }
+        Update: {
+          chatbot_id?: string
+          chunk_index?: number | null
+          content?: string
+          created_at?: string | null
+          embedding?: string | null
+          id?: string
+          source_url?: string | null
+          token_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_chatbot_id_fkey"
+            columns: ["chatbot_id"]
+            isOneToOne: false
+            referencedRelation: "chatbots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string | null
+          id: string
+          role: string
+        }
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string | null
+          id?: string
+          role: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string | null
+          id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string | null
+          full_name: string | null
+          id: string
+          updated_at: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          full_name?: string | null
+          id: string
+          updated_at?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          full_name?: string | null
+          id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      quick_prompts: {
+        Row: {
+          chatbot_id: string
+          display_order: number | null
+          id: string
+          label: string
+          message: string
+        }
+        Insert: {
+          chatbot_id: string
+          display_order?: number | null
+          id?: string
+          label: string
+          message: string
+        }
+        Update: {
+          chatbot_id?: string
+          display_order?: number | null
+          id?: string
+          label?: string
+          message?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quick_prompts_chatbot_id_fkey"
+            columns: ["chatbot_id"]
+            isOneToOne: false
+            referencedRelation: "chatbots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scraped_pages: {
+        Row: {
+          chatbot_id: string
+          content: string
+          id: string
+          scraped_at: string | null
+          source_id: string | null
+          title: string | null
+          url: string
+          word_count: number | null
+        }
+        Insert: {
+          chatbot_id: string
+          content: string
+          id?: string
+          scraped_at?: string | null
+          source_id?: string | null
+          title?: string | null
+          url: string
+          word_count?: number | null
+        }
+        Update: {
+          chatbot_id?: string
+          content?: string
+          id?: string
+          scraped_at?: string | null
+          source_id?: string | null
+          title?: string | null
+          url?: string
+          word_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scraped_pages_chatbot_id_fkey"
+            columns: ["chatbot_id"]
+            isOneToOne: false
+            referencedRelation: "chatbots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scraped_pages_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "training_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      services: {
+        Row: {
+          business_id: string
+          created_at: string | null
+          description: string | null
+          duration_minutes: number
+          id: string
+          is_active: boolean | null
+          name: string
+          price: number | null
+        }
+        Insert: {
+          business_id: string
+          created_at?: string | null
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          is_active?: boolean | null
+          name: string
+          price?: number | null
+        }
+        Update: {
+          business_id?: string
+          created_at?: string | null
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          price?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "services_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_sources: {
+        Row: {
+          chatbot_id: string
+          created_at: string | null
+          error_message: string | null
+          file_name: string | null
+          file_url: string | null
+          id: string
+          pages_count: number | null
+          raw_text: string | null
+          source_url: string | null
+          status: string | null
+          type: string
+        }
+        Insert: {
+          chatbot_id: string
+          created_at?: string | null
+          error_message?: string | null
+          file_name?: string | null
+          file_url?: string | null
+          id?: string
+          pages_count?: number | null
+          raw_text?: string | null
+          source_url?: string | null
+          status?: string | null
+          type: string
+        }
+        Update: {
+          chatbot_id?: string
+          created_at?: string | null
+          error_message?: string | null
+          file_name?: string | null
+          file_url?: string | null
+          id?: string
+          pages_count?: number | null
+          raw_text?: string | null
+          source_url?: string | null
+          status?: string | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_sources_chatbot_id_fkey"
+            columns: ["chatbot_id"]
+            isOneToOne: false
+            referencedRelation: "chatbots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_available_slots: {
+        Args: { business_id_param: string; target_date: string }
+        Returns: {
+          slot_time: string
+        }[]
+      }
+      get_bookings_per_day: {
+        Args: { business_id_param: string; from_date: string; to_date: string }
+        Returns: {
+          booking_date: string
+          count: number
+        }[]
+      }
+      get_user_business_ids: { Args: { _user_id: string }; Returns: string[] }
+      get_user_chatbot_ids: { Args: { _user_id: string }; Returns: string[] }
+      get_user_conversation_ids: {
+        Args: { _user_id: string }
+        Returns: string[]
+      }
+      match_documents: {
+        Args: {
+          chatbot_id_param: string
+          match_count?: number
+          match_threshold?: number
+          query_embedding: string
+        }
+        Returns: {
+          content: string
+          id: string
+          similarity: number
+          source_url: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
