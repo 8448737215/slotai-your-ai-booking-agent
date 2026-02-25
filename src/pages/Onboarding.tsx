@@ -112,36 +112,62 @@ export default function Onboarding() {
     await supabase.from("businesses").update({ slot_duration: slotDuration, buffer_time: bufferTime, onboarding_step: 4 }).eq("id", businessId!);
     setSaving(false);
     setStep(4);
-    simulateTraining();
+    startRealTraining();
   };
 
-  const simulateTraining = () => {
-    const mockPages = [
-      { url: "Home page", status: "waiting" },
-      { url: "Services page", status: "waiting" },
-      { url: "About page", status: "waiting" },
-      { url: "Pricing page", status: "waiting" },
-      { url: "Contact page", status: "waiting" },
-    ];
-    setTrainingPages(mockPages);
+  const startRealTraining = async () => {
+    if (!businessId || !website) {
+      // No website — skip training
+      setTrainingProgress(100);
+      setTrainingDone(true);
+      await supabase.from("businesses").update({ onboarding_step: 5 }).eq("id", businessId!);
+      setTimeout(() => setStep(5), 1000);
+      return;
+    }
 
-    let i = 0;
-    const interval = setInterval(() => {
-      if (i >= mockPages.length) {
-        clearInterval(interval);
-        setTrainingProgress(100);
-        setTrainingDone(true);
-        supabase.from("businesses").update({ onboarding_step: 5 }).eq("id", businessId!);
-        setTimeout(() => setStep(5), 1500);
-        return;
-      }
-      setTrainingPages(prev => prev.map((p, idx) => ({
-        ...p,
-        status: idx < i ? "scraped" : idx === i ? "scraping" : "waiting",
-      })));
-      setTrainingProgress(Math.round(((i + 1) / mockPages.length) * 100));
-      i++;
-    }, 1200);
+    // Get chatbot id
+    const { data: chatbot } = await supabase
+      .from("chatbots")
+      .select("id")
+      .eq("business_id", businessId!)
+      .single();
+
+    if (!chatbot) {
+      toast({ title: "Chatbot not found", variant: "destructive" });
+      return;
+    }
+
+    setTrainingPages([{ url: "Starting scraper...", status: "scraping" }]);
+    setTrainingProgress(10);
+
+    try {
+      // Call the edge function
+      const { data, error } = await supabase.functions.invoke("scrape-train", {
+        body: { business_id: businessId, chatbot_id: chatbot.id },
+      });
+
+      if (error) throw error;
+
+      // Show scraped pages
+      const pages = data?.pages || [];
+      setTrainingPages(
+        pages.map((p: any) => ({ url: p.title || p.url, status: "scraped" }))
+      );
+      setTrainingProgress(100);
+      setTrainingDone(true);
+
+      await supabase.from("businesses").update({ onboarding_step: 5 }).eq("id", businessId!);
+      setTimeout(() => setStep(5), 1500);
+    } catch (err: any) {
+      console.error("Training failed:", err);
+      toast({ title: "Training error", description: err.message, variant: "destructive" });
+      setTrainingPages([{ url: "Training failed. You can retrain from dashboard.", status: "error" }]);
+      setTrainingProgress(100);
+      setTrainingDone(true);
+      // Still allow moving forward
+      await supabase.from("businesses").update({ onboarding_step: 5 }).eq("id", businessId!);
+      setTimeout(() => setStep(5), 2000);
+    }
   };
 
   const finishOnboarding = async () => {
