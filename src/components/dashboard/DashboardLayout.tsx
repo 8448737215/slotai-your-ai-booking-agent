@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Bot, CalendarDays, MessageSquare, Phone,
   Palette, BarChart3, Code2, Settings, Menu, Search, Bell,
-  HelpCircle, ChevronDown, Zap, X
+  HelpCircle, ChevronDown, Zap, X, LogOut
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useBusiness } from "@/hooks/use-business";
+import { useAuth } from "@/contexts/AuthContext";
 
 const mainNav = [
   { label: "Overview", icon: LayoutDashboard, path: "/dashboard" },
@@ -36,9 +38,13 @@ const pageTitles: Record<string, string> = {
 
 export default function DashboardLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { business } = useBusiness();
+  const { user, signOut } = useAuth();
   const currentPath = location.pathname;
   const pageTitle = pageTitles[currentPath] || "Dashboard";
+  const initials = (user?.user_metadata?.full_name || user?.email || "U").slice(0, 1).toUpperCase();
 
   const isActive = (path: string) => currentPath === path;
 
@@ -81,14 +87,14 @@ export default function DashboardLayout() {
 
       <div className="border-t border-sidebar-border p-4">
         <div className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-full bg-sidebar-accent flex items-center justify-center text-sidebar-primary text-sm font-medium">JS</div>
+          <div className="h-8 w-8 rounded-full bg-sidebar-accent flex items-center justify-center text-sidebar-primary text-sm font-medium">{initials}</div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm text-sidebar-primary truncate">John's Salon</p>
+            <p className="text-sm text-sidebar-primary truncate">{business?.name || "My Business"}</p>
             <p className="text-xs text-[hsl(var(--sidebar-muted))]">Free Plan</p>
           </div>
         </div>
-        <Button variant="ghost" size="sm" className="w-full mt-2 text-[hsl(var(--amber))] hover:text-[hsl(var(--amber))] hover:bg-sidebar-accent text-xs">
-          Upgrade ↑
+        <Button variant="ghost" size="sm" onClick={async () => { await signOut(); navigate("/login"); }} className="w-full mt-2 text-[hsl(var(--sidebar-muted))] hover:text-sidebar-primary hover:bg-sidebar-accent text-xs gap-1">
+          <LogOut className="h-3 w-3" /> Sign Out
         </Button>
       </div>
     </div>
@@ -135,7 +141,7 @@ export default function DashboardLayout() {
             <HelpCircle className="h-5 w-5 text-muted-foreground" />
           </button>
           <button className="h-8 w-8 rounded-full bg-foreground text-primary-foreground flex items-center justify-center text-sm font-medium">
-            J
+            {initials}
           </button>
         </header>
 

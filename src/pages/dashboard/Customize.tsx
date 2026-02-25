@@ -1,24 +1,56 @@
-import { useState } from "react";
-import { Bot, Send, X, GripVertical } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Bot, Send, X, GripVertical, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useBusiness } from "@/hooks/use-business";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Customize() {
+  const { chatbot, refetchChatbot } = useBusiness();
+  const { toast } = useToast();
+  const [saving, setSaving] = useState(false);
+
   const [botName, setBotName] = useState("SlotAI Assistant");
   const [welcome, setWelcome] = useState("Hi! How can I help you today? 👋");
   const [color, setColor] = useState("#000000");
-  const [prompts, setPrompts] = useState(["📅 Book Appointment", "💰 View Pricing", "🕐 Our Timings"]);
+  const [prompts, setPrompts] = useState<string[]>([]);
   const [showBooking, setShowBooking] = useState(true);
-  const [autoDetect, setAutoDetect] = useState(true);
-  const [collectEmail, setCollectEmail] = useState(true);
+
+  useEffect(() => {
+    if (!chatbot) return;
+    setBotName(chatbot.name || "AI Assistant");
+    setWelcome(chatbot.welcome_message || "Hi! How can I help you today?");
+    setColor(chatbot.primary_color || "#000000");
+    setShowBooking(chatbot.show_booking ?? true);
+
+    // Load quick prompts
+    const qp = chatbot.generated_quick_prompts as any[];
+    if (qp?.length) {
+      setPrompts(qp.map((p: any) => p.label || p));
+    }
+  }, [chatbot]);
+
+  const save = async () => {
+    if (!chatbot) return;
+    setSaving(true);
+    await supabase.from("chatbots").update({
+      name: botName,
+      welcome_message: welcome,
+      primary_color: color,
+      show_booking: showBooking,
+    }).eq("id", chatbot.id);
+    await refetchChatbot();
+    setSaving(false);
+    toast({ title: "Changes saved!" });
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-      {/* Settings */}
       <div className="lg:col-span-3 space-y-6">
         <Card className="rounded-2xl">
           <CardHeader className="pb-2">
@@ -57,7 +89,9 @@ export default function Customize() {
                 </button>
               </div>
             ))}
-            <Button variant="outline" size="sm" className="rounded-xl mt-2">+ Add quick prompt</Button>
+            {prompts.length === 0 && (
+              <p className="text-sm text-muted-foreground py-2">Quick prompts will be auto-generated after training.</p>
+            )}
           </CardContent>
         </Card>
 
@@ -70,20 +104,14 @@ export default function Customize() {
               <Label className="text-sm">Show booking flow in chat</Label>
               <Switch checked={showBooking} onCheckedChange={setShowBooking} />
             </div>
-            <div className="flex items-center justify-between">
-              <Label className="text-sm">Auto-detect booking intent</Label>
-              <Switch checked={autoDetect} onCheckedChange={setAutoDetect} />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label className="text-sm">Collect email for confirmation</Label>
-              <Switch checked={collectEmail} onCheckedChange={setCollectEmail} />
-            </div>
           </CardContent>
         </Card>
 
         <div className="flex gap-3">
-          <Button className="rounded-xl">Save Changes</Button>
-          <Button variant="outline" className="rounded-xl">Reset to defaults</Button>
+          <Button className="rounded-xl" onClick={save} disabled={saving}>
+            {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+            Save Changes
+          </Button>
         </div>
       </div>
 
@@ -96,8 +124,6 @@ export default function Customize() {
           <CardContent>
             <div className="bg-muted rounded-xl p-4 min-h-[400px] relative flex flex-col items-end justify-end">
               <p className="absolute top-4 left-4 text-xs text-muted-foreground">Mock website content...</p>
-
-              {/* Widget preview */}
               <div className="w-72 bg-card rounded-2xl border shadow-lg overflow-hidden">
                 <div className="p-3 flex items-center gap-2 border-b" style={{ background: color }}>
                   <Bot className="h-4 w-4 text-white" />
