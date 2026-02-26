@@ -146,7 +146,7 @@ Return ONLY the system prompt text. Start with "You are the AI assistant for ${b
       "X-Title": "SlotAI",
     },
     body: JSON.stringify({
-      model: "tngtech/deepseek-r1t-chimera:free",
+      model: "arcee-ai/trinity-large-preview:free",
       messages: [{ role: "user", content: prompt }],
       temperature: 0.3,
       max_tokens: 2000,
@@ -179,7 +179,7 @@ Example: [{"label": "📅 Book Now", "message": "I'd like to book an appointment
         "X-Title": "SlotAI",
       },
       body: JSON.stringify({
-        model: "tngtech/deepseek-r1t-chimera:free",
+        model: "arcee-ai/trinity-large-preview:free",
         messages: [{ role: "user", content: prompt }],
         temperature: 0.5,
         max_tokens: 500,

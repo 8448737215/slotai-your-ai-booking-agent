@@ -75,7 +75,7 @@ serve(async (req) => {
     // Build system message
     const systemPrompt = (chatbot.system_prompt || "You are a helpful AI assistant.") + context;
 
-    // Stream from OpenRouter
+    // Stream from OpenRouter (primary: Trinity Large Preview - free)
     const orResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -84,7 +84,7 @@ serve(async (req) => {
         "X-Title": "SlotAI",
       },
       body: JSON.stringify({
-        model: "tngtech/deepseek-r1t-chimera:free",
+        model: "arcee-ai/trinity-large-preview:free",
         messages: [
           { role: "system", content: systemPrompt },
           ...messages,
@@ -96,7 +96,7 @@ serve(async (req) => {
     });
 
     if (!orResponse.ok) {
-      // Try fallback model
+      // Try fallback model if Trinity is unavailable
       const fallbackResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
