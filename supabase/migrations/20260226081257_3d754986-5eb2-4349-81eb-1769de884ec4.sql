@@ -1,0 +1,1 @@
+ALTER TABLE public.chatbots ADD COLUMN IF NOT EXISTS website_analysis JSONB DEFAULT '{}'::jsonb;

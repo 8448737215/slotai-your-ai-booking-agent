@@ -282,6 +282,7 @@ export type Database = {
           total_pages: number | null
           trained_at: string | null
           voice_prompt: Json | null
+          website_analysis: Json | null
           welcome_message: string | null
           widget_position: string | null
         }
@@ -300,6 +301,7 @@ export type Database = {
           total_pages?: number | null
           trained_at?: string | null
           voice_prompt?: Json | null
+          website_analysis?: Json | null
           welcome_message?: string | null
           widget_position?: string | null
         }
@@ -318,6 +320,7 @@ export type Database = {
           total_pages?: number | null
           trained_at?: string | null
           voice_prompt?: Json | null
+          website_analysis?: Json | null
           welcome_message?: string | null
           widget_position?: string | null
         }
@@ -561,6 +564,47 @@ export type Database = {
             columns: ["source_id"]
             isOneToOne: false
             referencedRelation: "training_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scraping_progress: {
+        Row: {
+          chatbot_id: string | null
+          current_title: string | null
+          current_url: string | null
+          id: string
+          pages_found: number | null
+          pages_scraped: number | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          chatbot_id?: string | null
+          current_title?: string | null
+          current_url?: string | null
+          id?: string
+          pages_found?: number | null
+          pages_scraped?: number | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          chatbot_id?: string | null
+          current_title?: string | null
+          current_url?: string | null
+          id?: string
+          pages_found?: number | null
+          pages_scraped?: number | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scraping_progress_chatbot_id_fkey"
+            columns: ["chatbot_id"]
+            isOneToOne: true
+            referencedRelation: "chatbots"
             referencedColumns: ["id"]
           },
         ]
