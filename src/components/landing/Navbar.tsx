@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { Menu, X, Zap } from "lucide-react";
 
 const navLinks = [
@@ -28,11 +29,11 @@ export default function Navbar() {
     >
       <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
         {/* Logo */}
-        <a href="#" className="flex items-center gap-1">
+        <Link to="/" className="flex items-center gap-1">
           <Zap className="w-5 h-5 text-foreground" />
           <span className="font-heading text-xl">Slot</span>
           <span className="font-mono font-medium text-xl">AI</span>
-        </a>
+        </Link>
 
         {/* Desktop links */}
         <div className="hidden md:flex items-center gap-8">
@@ -49,15 +50,18 @@ export default function Navbar() {
 
         {/* Desktop CTAs */}
         <div className="hidden md:flex items-center gap-3">
-          <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+          <Link
+            to="/login"
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
             Sign In
-          </a>
-          <a
-            href="#pricing"
+          </Link>
+          <Link
+            to="/login"
             className="inline-flex items-center gap-1 text-sm font-medium bg-primary text-primary-foreground rounded-full px-5 py-2 hover:scale-[1.02] transition-transform"
           >
             Start Free →
-          </a>
+          </Link>
         </div>
 
         {/* Mobile hamburger */}
@@ -83,12 +87,13 @@ export default function Navbar() {
               {link.label}
             </a>
           ))}
-          <a
-            href="#pricing"
+          <Link
+            to="/login"
             className="inline-flex items-center gap-1 text-sm font-medium bg-primary text-primary-foreground rounded-full px-5 py-2"
+            onClick={() => setMobileOpen(false)}
           >
             Start Free →
-          </a>
+          </Link>
         </div>
       )}
     </nav>

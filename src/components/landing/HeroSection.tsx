@@ -30,7 +30,7 @@ export default function HeroSection() {
             {/* CTAs */}
             <div className="flex flex-wrap items-center gap-4 mb-6">
               <a
-                href="#pricing"
+                href="/login"
                 className="inline-flex items-center gap-1 font-medium bg-primary text-primary-foreground rounded-full px-7 py-3 text-base hover:scale-[1.02] transition-transform"
               >
                 Start for Free →

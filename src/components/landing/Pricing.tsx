@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
 import { Check } from "lucide-react";
 
@@ -47,6 +48,7 @@ const plans = [
 export default function Pricing() {
   const ref = useScrollFadeIn();
   const [yearly, setYearly] = useState(false);
+  const navigate = useNavigate();
 
   return (
     <section ref={ref} id="pricing" className="fade-in-section py-20 md:py-28 bg-muted">
@@ -111,6 +113,8 @@ export default function Pricing() {
                 ))}
               </ul>
               <button
+                type="button"
+                onClick={() => navigate("/login")}
                 className={`w-full rounded-full py-2.5 text-sm font-medium transition-all hover:scale-[1.02] ${
                   plan.variant === "featured"
                     ? "bg-primary-foreground text-primary"

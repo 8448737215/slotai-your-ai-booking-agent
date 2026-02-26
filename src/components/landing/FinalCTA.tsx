@@ -13,13 +13,13 @@ export default function FinalCTA() {
         </h2>
         <div className="flex flex-wrap justify-center gap-4 mb-6">
           <a
-            href="#pricing"
+            href="/login"
             className="inline-flex items-center gap-1 font-medium bg-surface-dark-foreground text-surface-dark rounded-full px-7 py-3 text-base hover:scale-[1.02] transition-transform"
           >
             Start for Free →
           </a>
           <a
-            href="#demo"
+            href="/login"
             className="inline-flex items-center gap-1 font-medium border border-surface-dark-foreground/20 text-surface-dark-foreground rounded-full px-7 py-3 text-base hover:bg-surface-dark-foreground/10 transition-colors"
           >
             Book a Demo
