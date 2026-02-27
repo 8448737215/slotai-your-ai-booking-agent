@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Zap, Globe, Sparkles, Code2, Plus, Trash2, Check, Loader2, Copy } from "lucide-react";
 
@@ -31,6 +32,22 @@ const TIME_OPTIONS = Array.from({ length: 28 }, (_, i) => {
 interface Service { name: string; duration: number; price: string }
 interface DayAvailability { active: boolean; start: string; end: string }
 
+interface TrainingProgress {
+  percentage: number;
+  pagesFound: number;
+  pagesScraped: number;
+  currentTitle: string;
+  status: string;
+}
+
+interface ExtractedContent {
+  keywords?: string[];
+  suggested_keywords?: string[];
+  about?: string;
+  description?: string;
+  features?: string[];
+}
+
 export default function Onboarding() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -38,6 +55,7 @@ export default function Onboarding() {
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
   const [businessId, setBizId] = useState<string | null>(null);
+  const [chatbotId, setChatbotId] = useState<string | null>(null);
 
   // Step 1
   const [bizName, setBizName] = useState("");
@@ -56,10 +74,14 @@ export default function Onboarding() {
   const [slotDuration, setSlotDuration] = useState(30);
   const [bufferTime, setBufferTime] = useState(0);
 
-  // Step 4
-  const [trainingProgress, setTrainingProgress] = useState(0);
-  const [trainingPages, setTrainingPages] = useState<{ url: string; status: string }[]>([]);
-  const [trainingDone, setTrainingDone] = useState(false);
+  // Step 4 — Training
+  const [scraping, setScraping] = useState(false);
+  const [progress, setProgress] = useState<TrainingProgress>({
+    percentage: 0, pagesFound: 0, pagesScraped: 0, currentTitle: "", status: "idle",
+  });
+  const [recentPages, setRecentPages] = useState<{ url: string; title: string | null }[]>([]);
+  const [extractedContent, setExtractedContent] = useState<ExtractedContent | null>(null);
+  const [trainingError, setTrainingError] = useState("");
 
   // Step 5
   const [copied, setCopied] = useState(false);
@@ -67,9 +89,14 @@ export default function Onboarding() {
   const saveStep1 = async () => {
     if (!bizName || !industry) { toast({ title: "Please fill required fields", variant: "destructive" }); return; }
     setSaving(true);
+    // Normalize URL before saving
+    let normalizedUrl = website;
+    if (normalizedUrl && !normalizedUrl.startsWith("http")) {
+      normalizedUrl = `https://${normalizedUrl}`;
+    }
     const { data, error } = await supabase
       .from("businesses")
-      .insert({ user_id: user!.id, name: bizName, website_url: website, phone, address, industry, onboarding_step: 2 })
+      .insert({ user_id: user!.id, name: bizName, website_url: normalizedUrl, phone, address, industry, onboarding_step: 2 })
       .select("id")
       .single();
     setSaving(false);
@@ -77,7 +104,8 @@ export default function Onboarding() {
     setBizId(data.id);
 
     // Create chatbot record
-    await supabase.from("chatbots").insert({ business_id: data.id, name: `${bizName} Assistant` });
+    const { data: chatbot } = await supabase.from("chatbots").insert({ business_id: data.id, name: `${bizName} Assistant` }).select("id").single();
+    if (chatbot) setChatbotId(chatbot.id);
 
     setStep(2);
   };
@@ -112,63 +140,111 @@ export default function Onboarding() {
     await supabase.from("businesses").update({ slot_duration: slotDuration, buffer_time: bufferTime, onboarding_step: 4 }).eq("id", businessId!);
     setSaving(false);
     setStep(4);
-    startRealTraining();
+    startTraining();
   };
 
-  const startRealTraining = async () => {
+  const startTraining = async () => {
     if (!businessId || !website) {
-      // No website — skip training
-      setTrainingProgress(100);
-      setTrainingDone(true);
+      setProgress(p => ({ ...p, status: "done", percentage: 100 }));
       await supabase.from("businesses").update({ onboarding_step: 5 }).eq("id", businessId!);
       setTimeout(() => setStep(5), 1000);
       return;
     }
 
-    // Get chatbot id
-    const { data: chatbot } = await supabase
-      .from("chatbots")
-      .select("id")
-      .eq("business_id", businessId!)
-      .single();
-
-    if (!chatbot) {
-      toast({ title: "Chatbot not found", variant: "destructive" });
-      return;
+    const cbId = chatbotId;
+    if (!cbId) {
+      const { data: cb } = await supabase.from("chatbots").select("id").eq("business_id", businessId!).single();
+      if (!cb) { toast({ title: "Chatbot not found", variant: "destructive" }); return; }
+      setChatbotId(cb.id);
     }
 
-    setTrainingPages([{ url: "Starting scraper...", status: "scraping" }]);
-    setTrainingProgress(10);
+    setScraping(true);
+    setTrainingError("");
+    setProgress({ percentage: 5, pagesFound: 0, pagesScraped: 0, currentTitle: "Starting crawler...", status: "running" });
 
     try {
-      // Call the edge function
-      const { data, error } = await supabase.functions.invoke("scrape-train", {
-        body: { business_id: businessId, chatbot_id: chatbot.id },
-      });
-
-      if (error) throw error;
-
-      // Show scraped pages
-      const pages = data?.pages || [];
-      setTrainingPages(
-        pages.map((p: any) => ({ url: p.title || p.url, status: "scraped" }))
-      );
-      setTrainingProgress(100);
-      setTrainingDone(true);
-
-      await supabase.from("businesses").update({ onboarding_step: 5 }).eq("id", businessId!);
-      setTimeout(() => setStep(5), 1500);
+      // Fire the edge function (don't await the full result — poll progress instead)
+      supabase.functions.invoke("scrape-train", {
+        body: { business_id: businessId, chatbot_id: chatbotId || (await supabase.from("chatbots").select("id").eq("business_id", businessId!).single()).data?.id },
+      }).then(({ error }) => {
+        if (error) console.error("scrape-train error:", error);
+      }).catch(e => console.error("scrape-train invoke error:", e));
     } catch (err: any) {
-      console.error("Training failed:", err);
-      toast({ title: "Training error", description: err.message, variant: "destructive" });
-      setTrainingPages([{ url: "Training failed. You can retrain from dashboard.", status: "error" }]);
-      setTrainingProgress(100);
-      setTrainingDone(true);
-      // Still allow moving forward
-      await supabase.from("businesses").update({ onboarding_step: 5 }).eq("id", businessId!);
-      setTimeout(() => setStep(5), 2000);
+      console.error("Training invoke failed:", err);
     }
   };
+
+  // Poll progress while scraping
+  useEffect(() => {
+    if (!scraping || !chatbotId) return;
+
+    const poll = async () => {
+      try {
+        // Poll scraping_progress table directly
+        const { data: prog } = await supabase
+          .from("scraping_progress")
+          .select("*")
+          .eq("chatbot_id", chatbotId)
+          .single();
+
+        if (prog) {
+          const phasePct: Record<string, number> = {
+            running: 0, extracting: 65, embedding: 75, generating_prompts: 88, done: 100, error: 0,
+          };
+          let pct = phasePct[prog.status || "running"] ?? 0;
+          if (prog.status === "running") {
+            const ratio = (prog.pages_scraped || 0) / Math.min(Math.max(prog.pages_found || 1, 1), 30);
+            pct = Math.min(60, Math.round(ratio * 60));
+          }
+
+          setProgress({
+            percentage: pct,
+            pagesFound: prog.pages_found || 0,
+            pagesScraped: prog.pages_scraped || 0,
+            currentTitle: prog.current_title || "",
+            status: prog.status || "running",
+          });
+
+          if (prog.status === "done") {
+            setScraping(false);
+            await supabase.from("businesses").update({ onboarding_step: 5 }).eq("id", businessId!);
+            setTimeout(() => setStep(5), 2000);
+          }
+          if (prog.status === "error") {
+            setScraping(false);
+            setTrainingError(prog.current_title || "Training failed");
+            await supabase.from("businesses").update({ onboarding_step: 5 }).eq("id", businessId!);
+            setTimeout(() => setStep(5), 3000);
+          }
+        }
+
+        // Get recent scraped pages
+        const { data: pages } = await supabase
+          .from("scraped_pages")
+          .select("url, title")
+          .eq("chatbot_id", chatbotId)
+          .order("scraped_at", { ascending: false })
+          .limit(8);
+        if (pages?.length) setRecentPages(pages);
+
+        // Get website analysis if available
+        const { data: chatbot } = await supabase
+          .from("chatbots")
+          .select("website_analysis")
+          .eq("id", chatbotId)
+          .single();
+        if (chatbot?.website_analysis && typeof chatbot.website_analysis === "object" && Object.keys(chatbot.website_analysis as any).length > 2) {
+          setExtractedContent(chatbot.website_analysis as any);
+        }
+      } catch (e) {
+        console.error("Poll error:", e);
+      }
+    };
+
+    poll();
+    const interval = setInterval(poll, 2000);
+    return () => clearInterval(interval);
+  }, [scraping, chatbotId, businessId]);
 
   const finishOnboarding = async () => {
     await supabase.from("businesses").update({ onboarding_completed: true }).eq("id", businessId!);
@@ -176,7 +252,7 @@ export default function Onboarding() {
   };
 
   const copyEmbed = () => {
-    navigator.clipboard.writeText(`<script src="https://cdn.slotai.in/widget.js" data-bot-id="${businessId}"></script>`);
+    navigator.clipboard.writeText(`<script src="https://cdn.slotai.in/widget.js" data-bot-id="${chatbotId || businessId}"></script>`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -196,6 +272,17 @@ export default function Onboarding() {
     { num: 4, label: "Train Your AI" },
     { num: 5, label: "Get Embed Code" },
   ];
+
+  const circumference = 2 * Math.PI * 44;
+  const statusLabels: Record<string, string> = {
+    idle: "Ready to analyze your website",
+    running: "Finding & scraping pages...",
+    extracting: "Extracting content with AI...",
+    embedding: "Building knowledge base...",
+    generating_prompts: "Generating AI system prompt...",
+    done: "✅ Training complete!",
+    error: "❌ Error occurred",
+  };
 
   return (
     <div className="min-h-screen flex">
@@ -370,26 +457,95 @@ export default function Onboarding() {
             </div>
           )}
 
-          {/* Step 4 */}
+          {/* Step 4 — Training with circular progress */}
           {step === 4 && (
-            <div className="space-y-6">
-              <h2 className="font-heading text-2xl">Training your AI agent...</h2>
-              <p className="text-sm text-muted-foreground">We're crawling your website and building your AI. This takes about 2 minutes.</p>
-              <div className="border border-border rounded-xl p-4 space-y-2">
-                {trainingPages.map((p, i) => (
-                  <div key={i} className="flex items-center gap-2 text-sm">
-                    <span>{p.status === "scraped" ? "✓" : p.status === "scraping" ? "⟳" : "○"}</span>
-                    <span className={p.status === "scraped" ? "text-foreground" : "text-muted-foreground"}>{p.url}</span>
-                    <span className="ml-auto text-xs text-muted-foreground">{p.status}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="space-y-1">
-                <div className="h-2 rounded-full bg-muted overflow-hidden">
-                  <div className="h-full rounded-full bg-[hsl(var(--green))] transition-all duration-500" style={{ width: `${trainingProgress}%` }} />
+            <div className="space-y-6 text-center">
+              {/* Business logo + name */}
+              <div className="flex flex-col items-center gap-3">
+                <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-2xl font-heading text-primary">
+                  {bizName?.[0]?.toUpperCase() || "A"}
                 </div>
-                <p className="text-xs text-muted-foreground">{trainingProgress}% — {trainingDone ? "Complete!" : "Your AI is learning about your business..."}</p>
+                <h2 className="font-heading text-xl">{bizName}</h2>
               </div>
+
+              {/* Status text */}
+              <p className="text-sm text-muted-foreground">
+                {statusLabels[progress.status] || "Processing..."}
+              </p>
+
+              {/* Circular progress */}
+              <div className="relative w-40 h-40 mx-auto">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="44" fill="none" strokeWidth="6" className="stroke-muted" />
+                  <circle
+                    cx="50" cy="50" r="44" fill="none" strokeWidth="6"
+                    className="stroke-primary transition-all duration-700"
+                    strokeLinecap="round"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={circumference - (circumference * progress.percentage) / 100}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-3xl font-bold text-foreground">{progress.percentage}%</span>
+                  {progress.pagesScraped > 0 && (
+                    <span className="text-xs text-muted-foreground">{progress.pagesScraped} pages</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Stats */}
+              {progress.pagesFound > 0 && (
+                <div className="flex justify-center gap-8 text-sm">
+                  <div>
+                    <p className="text-lg font-bold text-foreground">{progress.pagesFound}</p>
+                    <p className="text-muted-foreground text-xs">Found</p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-bold text-foreground">{progress.pagesScraped}</p>
+                    <p className="text-muted-foreground text-xs">Scraped</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Live pages list */}
+              {recentPages.length > 0 && (
+                <div className="text-left space-y-1 max-h-40 overflow-y-auto border border-border rounded-xl p-3">
+                  {recentPages.map((p, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Check className="h-3 w-3 text-green-500 shrink-0" />
+                      <span className="truncate">{p.title || p.url}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Extracted Content Table */}
+              {extractedContent && (
+                <div className="text-left border border-border rounded-xl overflow-hidden">
+                  {[
+                    { label: "Keywords", value: extractedContent.keywords?.join(", ") },
+                    { label: "Suggested Keywords", value: extractedContent.suggested_keywords?.join(", ") },
+                    { label: "About", value: extractedContent.about || extractedContent.description },
+                    { label: "Features", value: extractedContent.features?.join(", ") },
+                  ].map((row, i) => (
+                    <div key={i} className={`flex gap-3 p-3 text-sm ${i % 2 === 0 ? "bg-muted/50" : ""}`}>
+                      <span className="font-medium text-foreground w-36 shrink-0">{row.label}</span>
+                      <span className="text-muted-foreground">{row.value || "—"}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Error */}
+              {trainingError && <p className="text-sm text-destructive">{trainingError}</p>}
+
+              {/* Done state */}
+              {progress.status === "done" && (
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-foreground">AI trained successfully! 🎉</p>
+                  <p className="text-xs text-muted-foreground">Moving to next step...</p>
+                </div>
+              )}
             </div>
           )}
 
@@ -401,7 +557,7 @@ export default function Onboarding() {
                 <h2 className="font-heading text-2xl">Your AI agent is ready!</h2>
               </div>
               <div className="bg-muted rounded-xl p-4 font-mono text-sm relative">
-                <pre className="whitespace-pre-wrap text-muted-foreground">{`<script\n  src="https://cdn.slotai.in/widget.js"\n  data-bot-id="${businessId || "abc123"}">\n</script>`}</pre>
+                <pre className="whitespace-pre-wrap text-muted-foreground">{`<script\n  src="https://cdn.slotai.in/widget.js"\n  data-bot-id="${chatbotId || businessId || "abc123"}">\n</script>`}</pre>
                 <Button variant="outline" size="sm" onClick={copyEmbed} className="absolute top-2 right-2 rounded-lg gap-1">
                   {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                   {copied ? "Copied!" : "Copy"}
