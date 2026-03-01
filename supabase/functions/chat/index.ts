@@ -75,29 +75,16 @@ serve(async (req) => {
     // Build system message
     const systemPrompt = (chatbot.system_prompt || "You are a helpful AI assistant.") + context;
 
-    // Stream from OpenRouter (primary: Trinity Large Preview - free)
-    const orResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-        "Content-Type": "application/json",
-        "X-Title": "SlotAI",
-      },
-      body: JSON.stringify({
-        model: "arcee-ai/trinity-large-preview:free",
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...messages,
-        ],
-        stream: true,
-        temperature: 0.7,
-        max_tokens: 600,
-      }),
-    });
+    // Stream from OpenRouter with model fallback chain
+    const models = [
+      "meta-llama/llama-3.3-70b-instruct:free",
+      "qwen/qwen3-14b:free",
+    ];
 
-    if (!orResponse.ok) {
-      // Try fallback model if Trinity is unavailable
-      const fallbackResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    let orResponse: Response | null = null;
+    for (const model of models) {
+      console.log(`[Chat] Trying model: ${model}`);
+      const resp = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${OPENROUTER_API_KEY}`,
@@ -105,7 +92,7 @@ serve(async (req) => {
           "X-Title": "SlotAI",
         },
         body: JSON.stringify({
-          model: "meta-llama/llama-3.3-70b-instruct:free",
+          model,
           messages: [
             { role: "system", content: systemPrompt },
             ...messages,
@@ -116,17 +103,20 @@ serve(async (req) => {
         }),
       });
 
-      if (!fallbackResponse.ok) {
-        const errText = await fallbackResponse.text();
-        console.error("Both models failed:", errText);
-        return new Response(JSON.stringify({ error: "AI model unavailable" }), {
-          status: 502,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (resp.ok) {
+        console.log(`[Chat] ✓ Using model: ${model}`);
+        orResponse = resp;
+        break;
+      } else {
+        const errText = await resp.text();
+        console.error(`[Chat] ${model} failed (${resp.status}): ${errText}`);
       }
+    }
 
-      return new Response(fallbackResponse.body, {
-        headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
+    if (!orResponse) {
+      return new Response(JSON.stringify({ error: "AI model unavailable" }), {
+        status: 502,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
@@ -163,7 +153,7 @@ serve(async (req) => {
       }
     }
 
-    return new Response(orResponse.body, {
+    return new Response(orResponse!.body, {
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (e) {

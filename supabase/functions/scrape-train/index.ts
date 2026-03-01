@@ -65,22 +65,49 @@ async function embed(text: string): Promise<number[]> {
 
 // ── OpenRouter LLM Call ──
 async function callLLM(prompt: string, maxTokens = 2000, temp = 0.3): Promise<string> {
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-      "Content-Type": "application/json",
-      "X-Title": "SlotAI",
-    },
-    body: JSON.stringify({
-      model: "tngtech/deepseek-r1t-chimera:free",
-      messages: [{ role: "user", content: prompt }],
-      temperature: temp,
-      max_tokens: maxTokens,
-    }),
-  });
-  const data = await res.json();
-  return data.choices?.[0]?.message?.content?.trim() || "";
+  const models = [
+    "meta-llama/llama-3.3-70b-instruct:free",
+    "qwen/qwen3-14b:free",
+  ];
+
+  for (const model of models) {
+    try {
+      console.log(`[LLM] Trying model: ${model}`);
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${OPENROUTER_API_KEY}`,
+          "Content-Type": "application/json",
+          "X-Title": "SlotAI",
+        },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: "user", content: prompt }],
+          temperature: temp,
+          max_tokens: maxTokens,
+        }),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        console.error(`[LLM] ${model} failed (${res.status}): ${errText}`);
+        continue;
+      }
+
+      const data = await res.json();
+      const content = data.choices?.[0]?.message?.content?.trim() || "";
+      if (content) {
+        console.log(`[LLM] ✓ ${model} returned ${content.length} chars`);
+        return content;
+      }
+      console.warn(`[LLM] ${model} returned empty content`);
+    } catch (e) {
+      console.error(`[LLM] ${model} error:`, e);
+    }
+  }
+
+  console.error("[LLM] All models failed");
+  return "";
 }
 
 // ── Extract structured content from scraped markdown ──
