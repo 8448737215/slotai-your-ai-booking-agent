@@ -60,8 +60,7 @@ async function embed(text: string): Promise<number[]> {
 // ── OpenRouter LLM Call ──
 async function callLLM(prompt: string, maxTokens = 2000, temp = 0.3): Promise<string> {
   const models = [
-    "meta-llama/llama-3.3-70b-instruct:free",
-    "qwen/qwen3-14b:free",
+    "arcee-ai/trinity-large-preview:free",
   ];
 
   for (const model of models) {

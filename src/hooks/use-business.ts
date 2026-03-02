@@ -38,21 +38,36 @@ export function useBusiness() {
     if (!user) return;
 
     const fetchData = async () => {
-      const { data: biz } = await supabase
+      const { data: bizRows, error: bizError } = await supabase
         .from("businesses")
         .select("*")
         .eq("user_id", user.id)
-        .single();
+        .order("onboarding_completed", { ascending: false })
+        .order("updated_at", { ascending: false })
+        .limit(1);
+
+      const biz = bizRows?.[0] ?? null;
+
+      if (bizError) {
+        console.error("Failed to fetch business:", bizError.message);
+      }
 
       if (biz) {
         setBusiness(biz);
 
-        const { data: bot } = await supabase
+        const { data: botRows, error: botError } = await supabase
           .from("chatbots")
           .select("*")
           .eq("business_id", biz.id)
-          .single();
+          .order("trained_at", { ascending: false, nullsFirst: false })
+          .order("created_at", { ascending: false })
+          .limit(1);
 
+        if (botError) {
+          console.error("Failed to fetch chatbot:", botError.message);
+        }
+
+        const bot = botRows?.[0] ?? null;
         if (bot) setChatbot(bot);
       }
       setLoading(false);
@@ -63,11 +78,20 @@ export function useBusiness() {
 
   const refetchChatbot = async () => {
     if (!business) return;
-    const { data: bot } = await supabase
+    const { data: botRows, error } = await supabase
       .from("chatbots")
       .select("*")
       .eq("business_id", business.id)
-      .single();
+      .order("trained_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if (error) {
+      console.error("Failed to refetch chatbot:", error.message);
+      return;
+    }
+
+    const bot = botRows?.[0] ?? null;
     if (bot) setChatbot(bot);
   };
 
