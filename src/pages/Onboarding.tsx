@@ -54,31 +54,82 @@ export default function Onboarding() {
     setProgressTitle("Connecting to your website...");
     setProgressPct(10);
 
-    // Create business + chatbot
-    const { data: biz, error: bizErr } = await supabase
+    // Reuse existing business/chatbot when available to avoid duplicates
+    const { data: existingBizRows } = await supabase
       .from("businesses")
-      .insert({ user_id: user!.id, name: "My Business", website_url: normalizedUrl, onboarding_step: 2 })
       .select("id")
-      .single();
+      .eq("user_id", user!.id)
+      .order("updated_at", { ascending: false })
+      .limit(1);
 
-    if (bizErr) {
-      toast({ title: "Error", description: bizErr.message, variant: "destructive" });
-      setPhase("url");
-      return;
+    const existingBizId = existingBizRows?.[0]?.id;
+
+    let bizId: string;
+    if (existingBizId) {
+      const { data: updatedBiz, error: updateBizErr } = await supabase
+        .from("businesses")
+        .update({
+          website_url: normalizedUrl,
+          onboarding_step: 2,
+          onboarding_completed: false,
+        })
+        .eq("id", existingBizId)
+        .select("id")
+        .single();
+
+      if (updateBizErr || !updatedBiz) {
+        toast({ title: "Error", description: updateBizErr?.message || "Could not update business", variant: "destructive" });
+        setPhase("url");
+        return;
+      }
+      bizId = updatedBiz.id;
+    } else {
+      const { data: biz, error: bizErr } = await supabase
+        .from("businesses")
+        .insert({ user_id: user!.id, name: "My Business", website_url: normalizedUrl, onboarding_step: 2 })
+        .select("id")
+        .single();
+
+      if (bizErr || !biz) {
+        toast({ title: "Error", description: bizErr?.message || "Could not create business", variant: "destructive" });
+        setPhase("url");
+        return;
+      }
+      bizId = biz.id;
     }
-    setBizId(biz.id);
 
-    const { data: chatbot } = await supabase
+    setBizId(bizId);
+
+    const { data: existingChatbotRows } = await supabase
       .from("chatbots")
-      .insert({ business_id: biz.id, name: "AI Assistant" })
       .select("id")
-      .single();
+      .eq("business_id", bizId)
+      .order("created_at", { ascending: false })
+      .limit(1);
 
-    if (chatbot) setChatbotId(chatbot.id);
+    let cbId: string;
+    if (existingChatbotRows?.[0]?.id) {
+      cbId = existingChatbotRows[0].id;
+    } else {
+      const { data: chatbot, error: chatbotErr } = await supabase
+        .from("chatbots")
+        .insert({ business_id: bizId, name: "AI Assistant" })
+        .select("id")
+        .single();
+
+      if (chatbotErr || !chatbot) {
+        toast({ title: "Error", description: chatbotErr?.message || "Could not create chatbot", variant: "destructive" });
+        setPhase("url");
+        return;
+      }
+      cbId = chatbot.id;
+    }
+
+    setChatbotId(cbId);
 
     // Fire analyze phase
     supabase.functions.invoke("scrape-train", {
-      body: { business_id: biz.id, chatbot_id: chatbot?.id, phase: "analyze" },
+      body: { business_id: bizId, chatbot_id: cbId, phase: "analyze" },
     }).then(({ data }) => {
       if (data?.analysis) setExtractedContent(data.analysis);
     }).catch(e => console.error("scrape-train error:", e));
@@ -130,7 +181,7 @@ export default function Onboarding() {
         if (prog.status === "done" && phase === "creating") {
           setPhase("done");
           await supabase.from("businesses").update({ onboarding_completed: true, onboarding_step: 3 }).eq("id", businessId!);
-          setTimeout(() => navigate("/dashboard/agent"), 1500);
+          setTimeout(() => navigate("/dashboard/agent", { replace: true }), 1200);
         }
 
         if (prog.status === "error") {

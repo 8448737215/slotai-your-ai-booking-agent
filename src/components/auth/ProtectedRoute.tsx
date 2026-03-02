@@ -11,15 +11,26 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
 
   useEffect(() => {
     async function checkStatus() {
-      if (user) {
-        const { data } = await supabase
-          .from("businesses")
-          .select("onboarding_completed")
-          .eq("user_id", user.id)
-          .single();
-        setOnboardingStatus(data?.onboarding_completed || false);
+      try {
+        if (user) {
+          const { data, error } = await supabase
+            .from("businesses")
+            .select("onboarding_completed, updated_at")
+            .eq("user_id", user.id)
+            .order("onboarding_completed", { ascending: false })
+            .order("updated_at", { ascending: false })
+            .limit(1);
+
+          if (error) {
+            console.error("Failed to load onboarding status:", error.message);
+            setOnboardingStatus(false);
+          } else {
+            setOnboardingStatus(Boolean(data?.[0]?.onboarding_completed));
+          }
+        }
+      } finally {
+        setChecking(false);
       }
-      setChecking(false);
     }
     checkStatus();
   }, [user, location.pathname]);
