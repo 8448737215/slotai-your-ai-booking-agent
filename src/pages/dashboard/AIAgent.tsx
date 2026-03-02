@@ -163,11 +163,16 @@ export default function AIAgent() {
   };
 
   const savePrompt = async () => {
-    if (!chatbot) return;
-    await supabase.from("chatbots").update({ system_prompt: promptDraft }).eq("id", chatbot.id);
+    if (!chatbot || !promptDraft.trim()) {
+      setEditingPrompt(false);
+      return;
+    }
+    const mergedPrompt = `${chatbot.system_prompt}\n\n## ADDITIONAL INSTRUCTIONS (added by owner):\n${promptDraft.trim()}`;
+    await supabase.from("chatbots").update({ system_prompt: mergedPrompt }).eq("id", chatbot.id);
     await refetchChatbot();
     setEditingPrompt(false);
-    toast({ title: "System prompt updated" });
+    setPromptDraft("");
+    toast({ title: "Custom instructions added!" });
   };
 
   const typeIcon = (type: string) => {
@@ -392,10 +397,13 @@ export default function AIAgent() {
             <CardContent>
               {editingPrompt ? (
                 <div className="space-y-3 animate-in fade-in zoom-in-95 duration-200">
-                  <Textarea value={promptDraft} onChange={(e) => setPromptDraft(e.target.value)} rows={12} className="rounded-xl font-mono text-xs leading-relaxed" />
+                  <div className="bg-background rounded-xl p-4 text-xs text-muted-foreground font-mono leading-relaxed max-h-40 overflow-y-auto border border-border/50 relative group">
+                    {chatbot?.system_prompt}
+                  </div>
+                  <Textarea value={promptDraft} onChange={(e) => setPromptDraft(e.target.value)} rows={5} placeholder="Type any additional rules, behaviors, or logic here to append to the system prompt..." className="rounded-xl font-mono text-xs leading-relaxed" />
                   <div className="flex gap-2">
-                    <Button size="sm" onClick={savePrompt} className="rounded-xl shadow-sm">Save Prompt</Button>
-                    <Button size="sm" variant="outline" onClick={() => setEditingPrompt(false)} className="rounded-xl bg-background">Cancel</Button>
+                    <Button size="sm" onClick={savePrompt} className="rounded-xl shadow-sm">Save Instructions</Button>
+                    <Button size="sm" variant="outline" onClick={() => { setEditingPrompt(false); setPromptDraft(""); }} className="rounded-xl bg-background">Cancel</Button>
                   </div>
                 </div>
               ) : (
@@ -410,8 +418,8 @@ export default function AIAgent() {
                       <>{chatbot?.system_prompt || "No system prompt generated yet. Retrain your AI agent."}</>
                     )}
                   </div>
-                  <Button variant="outline" size="sm" className="rounded-xl bg-background/50 hover:bg-background" onClick={() => { setPromptDraft(chatbot?.system_prompt || ""); setEditingPrompt(true); }} disabled={retraining}>
-                    Customize Instructions
+                  <Button variant="outline" size="sm" className="rounded-xl bg-background/50 hover:bg-background" onClick={() => { setPromptDraft(""); setEditingPrompt(true); }} disabled={retraining}>
+                    <Plus className="h-3.5 w-3.5 mr-1" /> Add Custom Instructions
                   </Button>
                 </div>
               )}

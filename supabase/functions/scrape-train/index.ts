@@ -158,46 +158,44 @@ async function generateSystemPrompt(
 ): Promise<string> {
   const businessName = analysis.business_name || "this business";
 
-  let analysisContext = "";
-  if (analysis.tagline) analysisContext += `\nTAGLINE: ${analysis.tagline}`;
-  if (analysis.description) analysisContext += `\nDESCRIPTION: ${analysis.description}`;
-  if (analysis.tone) analysisContext += `\nTONE: ${analysis.tone}`;
-  if (analysis.target_audience) analysisContext += `\nAUDIENCE: ${analysis.target_audience}`;
-  if (analysis.unique_selling_points?.length) analysisContext += `\nUSPs: ${analysis.unique_selling_points.join(", ")}`;
-  if (analysis.keywords?.length) analysisContext += `\nKEYWORDS: ${analysis.keywords.join(", ")}`;
-  if (analysis.services_detected?.length) {
-    analysisContext += `\nSERVICES:\n${analysis.services_detected.map((s: any) => `- ${s.name}${s.price ? ` (${s.price})` : ""}${s.duration ? ` - ${s.duration}` : ""}`).join("\n")}`;
-  }
-  if (analysis.faqs?.length) {
-    analysisContext += `\nFAQs:\n${analysis.faqs.map((f: any) => `Q: ${f.question}\nA: ${f.answer}`).join("\n\n")}`;
-  }
-  if (analysis.contact?.phone) analysisContext += `\nPHONE: ${analysis.contact.phone}`;
-  if (analysis.contact?.email) analysisContext += `\nEMAIL: ${analysis.contact.email}`;
-  if (analysis.contact?.address) analysisContext += `\nADDRESS: ${analysis.contact.address}`;
-  if (analysis.pricing_info) analysisContext += `\nPRICING: ${analysis.pricing_info}`;
+  const businessData = JSON.stringify({
+    business_name: businessName,
+    industry: analysis.industry || "general",
+    website: websiteUrl,
+    tagline: analysis.tagline,
+    description: analysis.description,
+    tone: analysis.tone,
+    target_audience: analysis.target_audience,
+    unique_selling_points: analysis.unique_selling_points,
+    keywords: analysis.keywords,
+    services: analysis.services_detected,
+    faqs: analysis.faqs,
+    contact: analysis.contact,
+    pricing: analysis.pricing_info
+  }, null, 2);
 
-  const prompt = `You are an expert AI system prompt engineer. Your job is to write a highly detailed, extremely structured, and very comprehensive system prompt for an AI customer support and booking assistant mapping to this business.
+  const prompt = `You are an expert AI agent prompt engineer. Write a detailed system prompt for an AI booking assistant for this business.
 
 BUSINESS DATA:
-Name: ${businessName}
-Industry: ${analysis.industry || "general"}
-Website: ${websiteUrl}
-${analysisContext}
+${businessData}
 
-WEBSITE CONTENT (excerpt):
-${websiteContent.slice(0, 4000)}
+The system prompt must include:
+1. Identity — who the AI is, what business it represents
+2. Services — every service with exact pricing, duration, availability
+3. Booking flow — how to collect: service preference → date → time → name → contact
+4. Engagement rules — after every answer, ask a relevant follow-up question to keep conversation going. Examples: after answering pricing → "Would you like to book this service?", after answering hours → "Shall I check available slots for you?"
+5. Tone — match the business's communication style from website
+6. Fallback — if unknown info: "Let me connect you with the team. Can I take your name and number?"
+7. Language — respond in the same language the user writes in
 
-INSTRUCTIONS FOR THE PROMPT YOU ARE CREATING:
-The system prompt you generate must guide the AI assistant perfectly. It should include the following sections mapped explicitly in the prompt:
-1. **Role & Identity**: Declare the assistant's name and role for "${businessName}", adopting a tone that is "${analysis.tone || "friendly and professional"}".
-2. **Core Directives**: Never fabricate info. Always be concise. Handle English and Hindi.
-3. **Business Knowledge base**: Inject the EXACT FAQS, pricing, services, and USPs extracted from the context above right into the prompt text, so the AI has it readily available.
-4. **Booking intent detection**: Explain exactly how the AI should capture user requirements to help schedule an appointment.
+CRITICAL RULE: Never end a response without asking a relevant follow-up question. 
+Keep the user engaged. If they ask about a service, end with "Would you like to book this?" 
+If they book, ask "Can I also help with anything else?"
 
-Return ONLY the final system prompt text. Do not include introductory notes or markdown fences. Start the prompt clearly with "You are the AI assistant for ${businessName}."`;
+Return ONLY the system prompt. No explanation.`;
 
-  const result = await callLLM(prompt, 2500, 0.3);
-  let cleanedResult = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.`;
+  const result = await callLLM(prompt, 3000, 0.3);
+  let cleanedResult = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question.`;
 
   // Clean up potential markdown formatting or conversational filler
   cleanedResult = cleanedResult.replace(/```markdown/i, "").replace(/```/g, "").trim();
@@ -205,6 +203,11 @@ Return ONLY the final system prompt text. Do not include introductory notes or m
     const lines = cleanedResult.split("\n");
     lines.shift(); // remove "Here is the..." line
     cleanedResult = lines.join("\n").trim();
+  }
+
+  // Ensure the CRITICAL RULE is explicitly in the finalized prompt
+  if (!cleanedResult.includes("CRITICAL RULE")) {
+    cleanedResult += `\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question. Keep the user engaged. If they ask about a service, end with "Would you like to book this?" If they book, ask "Can I also help with anything else?"`;
   }
 
   return cleanedResult;
