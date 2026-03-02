@@ -1,23 +1,24 @@
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
+import { Globe, Sparkles, Code } from "lucide-react";
 
 const steps = [
   {
     num: "01",
-    icon: "🔗",
-    title: "Paste Your URL",
-    desc: "Enter your website URL. SlotAI crawls every page, service, and FAQ in seconds.",
+    icon: Globe,
+    title: "Train Your Agent",
+    desc: "Enter your website URL. SlotAI crawls every page and subdomain, then builds your agent.",
   },
   {
     num: "02",
-    icon: "🤖",
-    title: "AI Builds the Agent",
-    desc: "Your custom AI agent is generated with personality, tone, and knowledge from your site.",
+    icon: Sparkles,
+    title: "Customize & Test It",
+    desc: "Set your services, availability, and tweak the AI's personality and responses.",
   },
   {
     num: "03",
-    icon: "🚀",
-    title: "Embed & Go Live",
-    desc: "Copy one line of code. Paste on your website. Your AI agent is live instantly.",
+    icon: Code,
+    title: "Embed or Forward",
+    desc: "Paste one script tag on your site. Or forward your phone number. Done.",
   },
 ];
 
@@ -25,45 +26,35 @@ export default function HowItWorks() {
   const ref = useScrollFadeIn();
 
   return (
-    <section ref={ref} id="how-it-works" className="fade-in-section py-20 md:py-28 landing-bg">
+    <section ref={ref} id="how-it-works" className="fade-in-section py-20 md:py-28 bg-muted">
       <div className="max-w-5xl mx-auto px-6">
         <div className="text-center mb-16">
-          <h2 className="landing-heading font-bold text-3xl sm:text-4xl md:text-5xl mb-4 text-[#e2e8f0]">
-            Live in <span className="gradient-text">3 steps</span>
+          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl mb-4">
+            Up and running in three steps.
           </h2>
-          <p className="text-[#4a5568] text-lg">
+          <p className="text-muted-foreground text-lg">
             No developers. No complex setup. Just paste and go.
           </p>
         </div>
 
-        <div className="relative">
-          {/* Dashed connecting line */}
-          <div className="hidden md:block absolute top-20 left-[16.5%] right-[16.5%] border-t-2 border-dashed border-[#6ee7b7]/20" />
+        <div className="grid md:grid-cols-3 gap-8 relative">
+          {/* Connecting line */}
+          <div className="hidden md:block absolute top-16 left-[16.5%] right-[16.5%] h-px border-t border-dashed border-border" />
 
-          <div className="grid md:grid-cols-3 gap-8">
-            {steps.map((step) => (
-              <div key={step.num} className="relative text-center">
-                {/* Giant faded number */}
-                <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[120px] font-extrabold landing-heading text-white/[0.03] leading-none select-none pointer-events-none">
-                  {step.num}
-                </span>
-                <div className="relative z-10 pt-8 flex flex-col items-center">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#6ee7b7]/10 to-[#818cf8]/10 border border-[#1e1e2e] flex items-center justify-center mb-6 text-2xl">
-                    {step.icon}
-                  </div>
-                  <h3 className="text-lg font-semibold text-[#e2e8f0] mb-2">{step.title}</h3>
-                  <p className="text-sm text-[#4a5568] max-w-[260px]">{step.desc}</p>
+          {steps.map((step) => (
+            <div key={step.num} className="relative text-center">
+              <span className="text-[80px] font-heading text-border leading-none select-none absolute -top-6 left-1/2 -translate-x-1/2 pointer-events-none">
+                {step.num}
+              </span>
+              <div className="relative z-10 flex flex-col items-center pt-8">
+                <div className="w-12 h-12 rounded-xl bg-primary text-primary-foreground flex items-center justify-center mb-5">
+                  <step.icon className="w-5 h-5" />
                 </div>
+                <h3 className="text-lg font-semibold mb-2">{step.title}</h3>
+                <p className="text-sm text-muted-foreground max-w-[260px]">{step.desc}</p>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Setup time pill */}
-        <div className="text-center mt-14">
-          <span className="landing-mono text-xs text-[#6ee7b7] bg-[#6ee7b7]/5 border border-[#6ee7b7]/10 rounded-full px-4 py-2">
-            ⚡ Average setup time: 4 minutes 32 seconds
-          </span>
+            </div>
+          ))}
         </div>
       </div>
     </section>

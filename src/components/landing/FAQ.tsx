@@ -16,12 +16,16 @@ const faqs = [
     a: "Any website! WordPress, Shopify, Wix, Squarespace, custom HTML — if you can paste a script tag, you can use SlotAI.",
   },
   {
-    q: "How does the booking flow work?",
-    a: "The AI naturally asks for service, date, time, name, and contact details through conversation. Once all details are collected, the booking is confirmed instantly and stored in your dashboard.",
+    q: "How does the voice agent work?",
+    a: "Simply forward your business phone number to SlotAI. When customers call, our AI picks up, answers questions, and books appointments — handling unlimited concurrent calls.",
   },
   {
     q: "Can I customize how the AI responds?",
-    a: "Yes! You can edit the system prompt, set the tone, personality, and specific responses. The AI adapts its personality to your brand automatically.",
+    a: "Yes! You can set the tone, personality, and specific responses. You can also add custom instructions and override answers for specific questions.",
+  },
+  {
+    q: "What happens when the AI can't answer?",
+    a: "The AI gracefully lets the customer know and offers to connect them with a human. You get notified immediately so you can follow up.",
   },
   {
     q: "Is my customer data safe?",
@@ -38,44 +42,32 @@ export default function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
-    <section ref={ref} className="fade-in-section py-20 md:py-28 landing-bg">
+    <section ref={ref} className="fade-in-section py-20 md:py-28">
       <div className="max-w-3xl mx-auto px-6">
-        <div className="text-center mb-14">
-          <h2 className="landing-heading font-bold text-3xl sm:text-4xl md:text-5xl mb-3 text-[#e2e8f0]">
-            Questions?
-            <br />
-            <span className="gradient-text">We're Glad You Asked.</span>
-          </h2>
-        </div>
+        <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-center mb-14">
+          Common questions.
+        </h2>
 
-        <div className="space-y-3">
+        <div className="divide-y divide-border">
           {faqs.map((faq, i) => (
-            <div
-              key={i}
-              className={`glass-card transition-all duration-300 ${openIndex === i ? "border-[#6ee7b7]/20" : ""
-                }`}
-            >
+            <div key={i}>
               <button
                 onClick={() => setOpenIndex(openIndex === i ? null : i)}
-                className="w-full flex items-center justify-between p-5 text-left"
+                className="w-full flex items-center justify-between py-5 text-left"
               >
-                <span className="text-sm font-medium text-[#e2e8f0] pr-4">{faq.q}</span>
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all ${openIndex === i
-                    ? "bg-gradient-to-r from-[#6ee7b7] to-[#818cf8] text-[#0a0a0f]"
-                    : "bg-white/5 text-[#4a5568]"
-                  }`}>
-                  {openIndex === i ? (
-                    <Minus className="w-3.5 h-3.5" />
-                  ) : (
-                    <Plus className="w-3.5 h-3.5" />
-                  )}
-                </div>
+                <span className="text-sm font-medium pr-4">{faq.q}</span>
+                {openIndex === i ? (
+                  <Minus className="w-4 h-4 shrink-0 text-muted-foreground" />
+                ) : (
+                  <Plus className="w-4 h-4 shrink-0 text-muted-foreground" />
+                )}
               </button>
               <div
-                className={`overflow-hidden transition-all duration-300 ${openIndex === i ? "max-h-40 pb-5 px-5" : "max-h-0"
-                  }`}
+                className={`overflow-hidden transition-all duration-300 ${
+                  openIndex === i ? "max-h-40 pb-5" : "max-h-0"
+                }`}
               >
-                <p className="text-sm text-[#4a5568] leading-relaxed">{faq.a}</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
               </div>
             </div>
           ))}

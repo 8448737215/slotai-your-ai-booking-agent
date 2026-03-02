@@ -3,8 +3,10 @@ import HeroSection from "@/components/landing/HeroSection";
 import LogoStrip from "@/components/landing/LogoStrip";
 import ProblemSolution from "@/components/landing/ProblemSolution";
 import HowItWorks from "@/components/landing/HowItWorks";
+import FeaturesGrid from "@/components/landing/FeaturesGrid";
 import LiveDemo from "@/components/landing/LiveDemo";
 import VoiceAgent from "@/components/landing/VoiceAgent";
+import DashboardPreview from "@/components/landing/DashboardPreview";
 import Testimonials from "@/components/landing/Testimonials";
 import Pricing from "@/components/landing/Pricing";
 import FAQ from "@/components/landing/FAQ";
@@ -13,29 +15,20 @@ import Footer from "@/components/landing/Footer";
 
 const Index = () => {
   return (
-    <main className="min-h-screen landing-bg landing-text">
+    <main className="min-h-screen">
       <Navbar />
-      {/* HERO */}
       <HeroSection />
-      {/* MARQUEE */}
       <LogoStrip />
-      {/* FEATURES */}
       <ProblemSolution />
-      {/* HOW IT WORKS */}
       <HowItWorks />
-      {/* LIVE DEMO */}
+      <FeaturesGrid />
       <LiveDemo />
-      {/* STATS */}
       <VoiceAgent />
-      {/* PRICING */}
-      <Pricing />
-      {/* TESTIMONIALS */}
+      <DashboardPreview />
       <Testimonials />
-      {/* FAQ */}
+      <Pricing />
       <FAQ />
-      {/* FINAL CTA */}
       <FinalCTA />
-      {/* FOOTER */}
       <Footer />
     </main>
   );

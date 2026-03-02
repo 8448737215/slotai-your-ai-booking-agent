@@ -21,49 +21,52 @@ export default function Navbar() {
 
   return (
     <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
-          ? "backdrop-blur-[20px] border-b border-[#1e1e2e] bg-[#0a0a0f]/80"
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled
+          ? "bg-background/80 backdrop-blur-md border-b border-border shadow-sm"
           : "bg-transparent"
-        }`}
+      }`}
     >
       <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#6ee7b7] to-[#818cf8] flex items-center justify-center">
-            <Zap className="w-4 h-4 text-[#0a0a0f]" />
-          </div>
-          <span className="landing-heading font-bold text-xl text-[#e2e8f0]">Slot</span>
-          <span className="landing-mono font-semibold text-xl text-[#e2e8f0]">AI</span>
+        {/* Logo */}
+        <Link to="/" className="flex items-center gap-1">
+          <Zap className="w-5 h-5 text-foreground" />
+          <span className="font-heading text-xl">Slot</span>
+          <span className="font-mono font-medium text-xl">AI</span>
         </Link>
 
+        {/* Desktop links */}
         <div className="hidden md:flex items-center gap-8">
           {navLinks.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="text-sm text-[#4a5568] hover:text-[#e2e8f0] transition-colors font-medium"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               {link.label}
             </a>
           ))}
         </div>
 
-        <div className="hidden md:flex items-center gap-4">
+        {/* Desktop CTAs */}
+        <div className="hidden md:flex items-center gap-3">
           <Link
             to="/login"
-            className="text-sm text-[#4a5568] hover:text-[#e2e8f0] transition-colors font-medium"
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             Sign In
           </Link>
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold bg-[#6ee7b7] text-[#0a0a0f] rounded-full px-5 py-2 hover:shadow-lg hover:shadow-[#6ee7b7]/20 hover:scale-[1.02] transition-all"
+            className="inline-flex items-center gap-1 text-sm font-medium bg-primary text-primary-foreground rounded-full px-5 py-2 hover:scale-[1.02] transition-transform"
           >
-            Get Started →
+            Start Free →
           </Link>
         </div>
 
+        {/* Mobile hamburger */}
         <button
-          className="md:hidden p-2 text-[#e2e8f0]"
+          className="md:hidden p-2"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle menu"
         >
@@ -71,13 +74,14 @@ export default function Navbar() {
         </button>
       </div>
 
+      {/* Mobile menu */}
       {mobileOpen && (
-        <div className="md:hidden bg-[#0a0a0f]/95 backdrop-blur-xl border-b border-[#1e1e2e] px-6 pb-6 space-y-4">
+        <div className="md:hidden bg-background/95 backdrop-blur-md border-b border-border px-6 pb-6 space-y-4">
           {navLinks.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="block text-sm text-[#4a5568] hover:text-[#e2e8f0] font-medium"
+              className="block text-sm text-muted-foreground hover:text-foreground"
               onClick={() => setMobileOpen(false)}
             >
               {link.label}
@@ -85,10 +89,10 @@ export default function Navbar() {
           ))}
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold bg-[#6ee7b7] text-[#0a0a0f] rounded-full px-5 py-2"
+            className="inline-flex items-center gap-1 text-sm font-medium bg-primary text-primary-foreground rounded-full px-5 py-2"
             onClick={() => setMobileOpen(false)}
           >
-            Get Started →
+            Start Free →
           </Link>
         </div>
       )}

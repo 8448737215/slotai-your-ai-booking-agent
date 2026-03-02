@@ -5,42 +5,40 @@ import { Check } from "lucide-react";
 
 const plans = [
   {
-    name: "Starter",
-    price: "Free",
-    desc: "Perfect to explore",
-    features: ["1 chatbot", "100 chats/mo", "50 bookings", "Basic dashboard", "Community support"],
+    name: "Free",
+    monthly: 0,
+    yearly: 0,
+    features: ["1 chatbot", "100 chats/mo", "50 bookings", "Basic dashboard", "No voice agent"],
     cta: "Get Started",
     variant: "default" as const,
   },
   {
-    name: "Growth",
-    price: "₹999",
-    desc: "For growing businesses",
+    name: "Pro",
+    monthly: 1499,
+    yearly: 1249,
     badge: "Most Popular",
     features: [
-      "3 chatbots",
+      "2 chatbots",
       "Unlimited chats",
       "Unlimited bookings",
       "Voice agent",
       "Full analytics",
       "Remove branding",
-      "Priority support",
     ],
     cta: "Start Free Trial",
     variant: "featured" as const,
   },
   {
-    name: "Scale",
-    price: "₹2,499",
-    desc: "For agencies & teams",
+    name: "Agency",
+    monthly: 4999,
+    yearly: 4166,
     features: [
       "10 chatbots",
       "Unlimited everything",
       "Voice agent",
       "White-label",
+      "Priority support",
       "Custom integrations",
-      "Dedicated manager",
-      "API access",
     ],
     cta: "Contact Sales",
     variant: "default" as const,
@@ -49,46 +47,67 @@ const plans = [
 
 export default function Pricing() {
   const ref = useScrollFadeIn();
+  const [yearly, setYearly] = useState(false);
   const navigate = useNavigate();
 
   return (
-    <section ref={ref} id="pricing" className="fade-in-section py-20 md:py-28 landing-bg">
+    <section ref={ref} id="pricing" className="fade-in-section py-20 md:py-28 bg-muted">
       <div className="max-w-5xl mx-auto px-6">
-        <div className="text-center mb-14">
-          <h2 className="landing-heading font-bold text-3xl sm:text-4xl md:text-5xl mb-4 text-[#e2e8f0]">
-            Simple <span className="gradient-text">pricing</span>
+        <div className="text-center mb-10">
+          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl mb-4">
+            Simple pricing. Serious results.
           </h2>
-          <p className="text-[#4a5568] text-lg">
-            Start free. Upgrade when you're ready.
-          </p>
+          {/* Toggle */}
+          <div className="inline-flex items-center gap-3 text-sm">
+            <span className={yearly ? "text-muted-foreground" : "font-medium"}>Monthly</span>
+            <button
+              onClick={() => setYearly(!yearly)}
+              className={`relative w-12 h-6 rounded-full transition-colors ${
+                yearly ? "bg-primary" : "bg-border"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 w-5 h-5 rounded-full bg-card shadow transition-transform ${
+                  yearly ? "translate-x-6" : "translate-x-0.5"
+                }`}
+              />
+            </button>
+            <span className={yearly ? "font-medium" : "text-muted-foreground"}>
+              Yearly <span className="text-green text-xs font-medium">2 months free</span>
+            </span>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
           {plans.map((plan) => (
             <div
               key={plan.name}
-              className={`relative rounded-2xl p-7 transition-all duration-300 ${plan.variant === "featured"
-                  ? "glass-card border-[#6ee7b7]/20 scale-[1.03] animate-glow-pulse"
-                  : "glass-card"
-                }`}
+              className={`rounded-xl p-7 ${
+                plan.variant === "featured"
+                  ? "bg-primary text-primary-foreground scale-[1.03] shadow-lg"
+                  : "bg-card border border-border"
+              }`}
             >
-              {plan.badge && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <span className="landing-mono text-[10px] font-semibold bg-gradient-to-r from-[#6ee7b7] to-[#818cf8] text-[#0a0a0f] rounded-full px-3 py-1">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-lg font-semibold">{plan.name}</h3>
+                {plan.badge && (
+                  <span className="text-xs bg-primary-foreground text-primary rounded-full px-2 py-0.5 font-medium">
                     {plan.badge}
                   </span>
-                </div>
-              )}
-              <h3 className="text-lg font-semibold text-[#e2e8f0] mb-1">{plan.name}</h3>
-              <p className="text-sm text-[#4a5568] mb-4">{plan.desc}</p>
+                )}
+              </div>
               <div className="mb-6">
-                <span className="text-4xl font-extrabold landing-heading text-[#e2e8f0]">{plan.price}</span>
-                {plan.price !== "Free" && <span className="text-sm text-[#4a5568]">/mo</span>}
+                <span className="text-4xl font-heading">
+                  ₹{yearly ? plan.yearly.toLocaleString() : plan.monthly.toLocaleString()}
+                </span>
+                <span className={`text-sm ${plan.variant === "featured" ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
+                  /mo
+                </span>
               </div>
               <ul className="space-y-3 mb-8">
                 {plan.features.map((f) => (
-                  <li key={f} className="flex items-center gap-2.5 text-sm text-[#e2e8f0]/80">
-                    <Check className="w-4 h-4 text-[#6ee7b7] shrink-0" />
+                  <li key={f} className="flex items-center gap-2 text-sm">
+                    <Check className={`w-4 h-4 shrink-0 ${plan.variant === "featured" ? "text-green-foreground" : "text-green"}`} />
                     {f}
                   </li>
                 ))}
@@ -96,10 +115,11 @@ export default function Pricing() {
               <button
                 type="button"
                 onClick={() => navigate("/login")}
-                className={`w-full rounded-full py-3 text-sm font-semibold transition-all hover:scale-[1.02] ${plan.variant === "featured"
-                    ? "bg-[#6ee7b7] text-[#0a0a0f] hover:shadow-lg hover:shadow-[#6ee7b7]/20"
-                    : "border border-[#1e1e2e] text-[#e2e8f0] hover:border-[#6ee7b7]/30 hover:bg-[#6ee7b7]/5"
-                  }`}
+                className={`w-full rounded-full py-2.5 text-sm font-medium transition-all hover:scale-[1.02] ${
+                  plan.variant === "featured"
+                    ? "bg-primary-foreground text-primary"
+                    : "bg-primary text-primary-foreground"
+                }`}
               >
                 {plan.cta}
               </button>
