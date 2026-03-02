@@ -77,6 +77,7 @@ serve(async (req) => {
 
     // Stream from OpenRouter with model fallback chain
     const models = [
+      "arcee-ai/trinity-large-preview:free",
       "meta-llama/llama-3.3-70b-instruct:free",
       "qwen/qwen3-14b:free",
     ];

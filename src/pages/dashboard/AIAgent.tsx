@@ -91,7 +91,7 @@ export default function AIAgent() {
             const parsed = JSON.parse(jsonStr);
             const content = parsed.choices?.[0]?.delta?.content;
             if (content) upsert(content);
-          } catch {}
+          } catch { }
         }
       }
     } catch (e) {
@@ -139,158 +139,158 @@ export default function AIAgent() {
         <h2 className="text-lg font-heading">AI Agent</h2>
         <Badge
           variant="outline"
-          className={`gap-1.5 ${
-            chatbot?.status === "ready" ? "text-green border-green/30"
+          className={`gap-1.5 ${chatbot?.status === "ready" ? "text-green border-green/30"
               : chatbot?.status === "training" ? "text-amber border-amber/30"
-              : "text-muted-foreground border-border"
-          }`}
+                : "text-muted-foreground border-border"
+            }`}
         >
-          <span className={`h-2 w-2 rounded-full ${
-            chatbot?.status === "ready" ? "bg-green animate-pulse-dot"
+          <span className={`h-2 w-2 rounded-full ${chatbot?.status === "ready" ? "bg-green animate-pulse-dot"
               : chatbot?.status === "training" ? "bg-amber animate-pulse"
-              : "bg-muted-foreground"
-          }`} />
+                : "bg-muted-foreground"
+            }`} />
           {chatbot?.status === "ready" ? "Ready" : chatbot?.status === "training" ? "Training..." : "Untrained"}
         </Badge>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         <div className="lg:col-span-3 space-y-6">
-          {/* Website Analysis */}
+          {/* Website Analysis Grid */}
           {Object.keys(analysis).length > 0 && (
-            <Card className="rounded-2xl">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base font-body flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-primary" /> Website Intelligence
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Business Summary */}
-                {(analysis.tagline || analysis.description) && (
-                  <div className="bg-muted rounded-xl p-3 text-sm">
-                    {analysis.tagline && <p className="font-medium">{analysis.tagline}</p>}
-                    {analysis.description && <p className="text-muted-foreground mt-1">{analysis.description}</p>}
-                    {analysis.tone && (
-                      <Badge variant="secondary" className="mt-2">{analysis.tone} tone</Badge>
-                    )}
-                    {analysis.target_audience && (
-                      <Badge variant="secondary" className="mt-2 ml-1">Audience: {analysis.target_audience}</Badge>
-                    )}
-                  </div>
+            <div className="space-y-4">
+              <h3 className="text-base font-body flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" /> Website Intelligence Extraction
+              </h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Business Info */}
+                {(analysis.tagline || analysis.description || analysis.keywords?.length > 0) && (
+                  <Card className="rounded-2xl border-primary/10 shadow-sm">
+                    <CardHeader className="pb-2 pt-4 px-4">
+                      <CardTitle className="text-sm font-medium flex items-center gap-2">
+                        <MessageSquare className="h-3.5 w-3.5" /> Brand Identity
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="px-4 pb-4 space-y-3">
+                      <div>
+                        {analysis.tagline && <p className="font-semibold text-sm">{analysis.tagline}</p>}
+                        {analysis.description && <p className="text-xs text-muted-foreground mt-1">{analysis.description}</p>}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 mt-2">
+                        {analysis.tone && <Badge variant="secondary" className="text-[10px]">{analysis.tone} tone</Badge>}
+                        {analysis.target_audience && <Badge variant="secondary" className="text-[10px]">Audience: {analysis.target_audience}</Badge>}
+                      </div>
+                      {analysis.keywords?.length > 0 && (
+                        <div className="pt-2 border-t">
+                          <p className="text-[10px] text-muted-foreground mb-1.5 uppercase font-semibold">Keywords</p>
+                          <div className="flex flex-wrap gap-1">
+                            {analysis.keywords.slice(0, 5).map((kw: string, i: number) => (
+                              <span key={i} className="text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground">{kw}</span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
                 )}
 
-                {/* Keywords */}
-                {analysis.keywords?.length > 0 && (
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1">
-                      <Tag className="h-3 w-3" /> Detected Keywords
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {analysis.keywords.map((kw: string, i: number) => (
-                        <Badge key={i} variant="outline" className="text-xs rounded-full">{kw}</Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Suggested Keywords */}
-                {analysis.suggested_keywords?.length > 0 && (
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-2">💡 Suggested Keywords (SEO)</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {analysis.suggested_keywords.map((kw: string, i: number) => (
-                        <Badge key={i} variant="secondary" className="text-xs rounded-full bg-primary/10">{kw}</Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* USPs */}
-                {analysis.unique_selling_points?.length > 0 && (
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-2">🎯 Unique Selling Points</p>
-                    <ul className="text-sm space-y-1">
-                      {analysis.unique_selling_points.map((usp: string, i: number) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <span className="text-green mt-0.5">✓</span> {usp}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Detected Services */}
+                {/* Services & Offerings */}
                 {analysis.services_detected?.length > 0 && (
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-2">🛠 Detected Services</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {analysis.services_detected.map((s: any, i: number) => (
-                        <div key={i} className="bg-muted rounded-lg p-2 text-sm">
-                          <span className="font-medium">{s.name}</span>
-                          {s.price && <span className="text-muted-foreground ml-1">• {s.price}</span>}
-                          {s.duration && <span className="text-muted-foreground ml-1">• {s.duration}</span>}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  <Card className="rounded-2xl border-primary/10 shadow-sm">
+                    <CardHeader className="pb-2 pt-4 px-4">
+                      <CardTitle className="text-sm font-medium flex items-center gap-2">
+                        <Tag className="h-3.5 w-3.5" /> Detected Services
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="px-4 pb-4">
+                      <div className="space-y-2">
+                        {analysis.services_detected.slice(0, 4).map((s: any, i: number) => (
+                          <div key={i} className="flex justify-between items-center bg-muted/50 rounded-lg p-2 text-xs">
+                            <span className="font-medium truncate max-w-[140px]">{s.name}</span>
+                            <div className="text-right flex space-x-2 text-muted-foreground">
+                              {s.duration && <span>{s.duration}</span>}
+                              {s.price && <span className="font-semibold text-foreground">{s.price}</span>}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
                 )}
 
-                {/* FAQs */}
+                {/* USPs & Features */}
+                {analysis.unique_selling_points?.length > 0 && (
+                  <Card className="rounded-2xl shadow-sm">
+                    <CardHeader className="pb-2 pt-4 px-4">
+                      <CardTitle className="text-sm font-medium flex items-center gap-2">
+                        <Sparkles className="h-3.5 w-3.5" /> Key Value Propositions
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="px-4 pb-4">
+                      <ul className="space-y-2 text-xs">
+                        {analysis.unique_selling_points.slice(0, 4).map((usp: string, i: number) => (
+                          <li key={i} className="flex items-start gap-1.5">
+                            <span className="text-green mt-0.5">•</span>
+                            <span className="text-muted-foreground leading-relaxed">{usp}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Contact & Context */}
+                {((analysis.contact && (analysis.contact.phone || analysis.contact.email)) || analysis.pricing_info) && (
+                  <Card className="rounded-2xl shadow-sm">
+                    <CardHeader className="pb-2 pt-4 px-4">
+                      <CardTitle className="text-sm font-medium flex items-center gap-2">
+                        <HelpCircle className="h-3.5 w-3.5" /> Business Context
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="px-4 pb-4 space-y-3">
+                      {analysis.contact && (
+                        <div className="text-xs space-y-1">
+                          <p className="text-[10px] text-muted-foreground uppercase font-semibold">Contact Info</p>
+                          {analysis.contact.phone && <p>📞 {analysis.contact.phone}</p>}
+                          {analysis.contact.email && <p>✉️ {analysis.contact.email}</p>}
+                          {analysis.contact.address && <p>📍 {analysis.contact.address}</p>}
+                        </div>
+                      )}
+                      {analysis.pricing_info && (
+                        <div className="text-xs border-t pt-2">
+                          <p className="text-[10px] text-muted-foreground uppercase font-semibold mb-1">Pricing Overview</p>
+                          <p className="text-muted-foreground">{analysis.pricing_info}</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* FAQs Accordion */}
                 {analysis.faqs?.length > 0 && (
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1">
-                      <HelpCircle className="h-3 w-3" /> Detected FAQs ({analysis.faqs.length})
-                    </p>
-                    <Accordion type="single" collapsible className="w-full">
-                      {analysis.faqs.map((faq: any, i: number) => (
-                        <AccordionItem key={i} value={`faq-${i}`} className="border-b-0">
-                          <AccordionTrigger className="text-sm py-2 hover:no-underline">
-                            {faq.question}
-                          </AccordionTrigger>
-                          <AccordionContent className="text-sm text-muted-foreground">
-                            {faq.answer}
-                          </AccordionContent>
-                        </AccordionItem>
-                      ))}
-                    </Accordion>
-                  </div>
+                  <Card className="rounded-2xl md:col-span-2 shadow-sm">
+                    <CardHeader className="pb-2 pt-4 px-4">
+                      <CardTitle className="text-sm font-medium flex items-center gap-2">
+                        <HelpCircle className="h-3.5 w-3.5" /> Generated FAQs ({analysis.faqs.length})
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="px-4 pb-4">
+                      <Accordion type="single" collapsible className="w-full">
+                        {analysis.faqs.map((faq: any, i: number) => (
+                          <AccordionItem key={i} value={`faq-${i}`} className="border-b-0 border border-border/50 rounded-lg mb-2 px-3 overflow-hidden">
+                            <AccordionTrigger className="text-xs py-2 hover:no-underline font-medium text-left">
+                              {faq.question}
+                            </AccordionTrigger>
+                            <AccordionContent className="text-xs text-muted-foreground pb-2">
+                              {faq.answer}
+                            </AccordionContent>
+                          </AccordionItem>
+                        ))}
+                      </Accordion>
+                    </CardContent>
+                  </Card>
                 )}
-
-                {/* Contact Info */}
-                {analysis.contact && (analysis.contact.phone || analysis.contact.email) && (
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-2">📞 Detected Contact Info</p>
-                    <div className="text-sm space-y-1 text-muted-foreground">
-                      {analysis.contact.phone && <p>Phone: {analysis.contact.phone}</p>}
-                      {analysis.contact.email && <p>Email: {analysis.contact.email}</p>}
-                      {analysis.contact.address && <p>Address: {analysis.contact.address}</p>}
-                    </div>
-                  </div>
-                )}
-
-                {/* Testimonials */}
-                {analysis.testimonials?.length > 0 && (
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-2">⭐ Testimonials Found</p>
-                    <div className="space-y-2">
-                      {analysis.testimonials.slice(0, 3).map((t: any, i: number) => (
-                        <div key={i} className="bg-muted rounded-lg p-2 text-sm italic">
-                          "{t.quote}" <span className="not-italic text-muted-foreground">— {t.author}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Pricing */}
-                {analysis.pricing_info && (
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-2">💰 Pricing Summary</p>
-                    <p className="text-sm text-muted-foreground">{analysis.pricing_info}</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           )}
 
           {/* Training Sources */}
@@ -399,9 +399,8 @@ export default function AIAgent() {
                 <div className="flex-1 overflow-y-auto p-3 space-y-3">
                   {messages.map((m, i) => (
                     <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[85%] px-3 py-2 rounded-xl text-sm ${
-                        m.role === "user" ? "bg-foreground text-primary-foreground" : "bg-muted text-foreground"
-                      }`}>
+                      <div className={`max-w-[85%] px-3 py-2 rounded-xl text-sm ${m.role === "user" ? "bg-foreground text-primary-foreground" : "bg-muted text-foreground"
+                        }`}>
                         {m.role === "assistant" && <Bot className="h-3 w-3 inline mr-1 opacity-60" />}
                         {m.content}
                       </div>

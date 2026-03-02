@@ -20,13 +20,13 @@ async function jinaReader(url: string): Promise<{ title: string; content: string
       "X-Return-Format": "markdown",
     },
   });
-  
+
   if (!res.ok) {
     const text = await res.text();
     console.error(`[Jina] Failed for ${url}: ${res.status} ${text}`);
     throw new Error(`Jina reader failed: ${res.status}`);
   }
-  
+
   const data = await res.json();
   return {
     title: data.data?.title || url,
@@ -66,6 +66,7 @@ async function embed(text: string): Promise<number[]> {
 // ── OpenRouter LLM Call ──
 async function callLLM(prompt: string, maxTokens = 2000, temp = 0.3): Promise<string> {
   const models = [
+    "arcee-ai/trinity-large-preview:free",
     "meta-llama/llama-3.3-70b-instruct:free",
     "qwen/qwen3-14b:free",
   ];
@@ -156,7 +157,7 @@ async function generateSystemPrompt(
   websiteUrl: string
 ): Promise<string> {
   const businessName = analysis.business_name || "this business";
-  
+
   let analysisContext = "";
   if (analysis.tagline) analysisContext += `\nTAGLINE: ${analysis.tagline}`;
   if (analysis.description) analysisContext += `\nDESCRIPTION: ${analysis.description}`;
@@ -175,28 +176,25 @@ async function generateSystemPrompt(
   if (analysis.contact?.address) analysisContext += `\nADDRESS: ${analysis.contact.address}`;
   if (analysis.pricing_info) analysisContext += `\nPRICING: ${analysis.pricing_info}`;
 
-  const prompt = `You are an expert AI system prompt engineer. Write a detailed system prompt for an AI chatbot assistant.
+  const prompt = `You are an expert AI system prompt engineer. Your job is to write a highly detailed, extremely structured, and very comprehensive system prompt for an AI customer support and booking assistant mapping to this business.
 
-BUSINESS: ${businessName}
-INDUSTRY: ${analysis.industry || "general"}
-WEBSITE: ${websiteUrl}
+BUSINESS DATA:
+Name: ${businessName}
+Industry: ${analysis.industry || "general"}
+Website: ${websiteUrl}
 ${analysisContext}
 
-WEBSITE CONTENT:
-${websiteContent.slice(0, 6000)}
+WEBSITE CONTENT (excerpt):
+${websiteContent.slice(0, 4000)}
 
-The system prompt must instruct the AI to:
-1. Identify as assistant for "${businessName}"
-2. Answer FAQs accurately using the data above
-3. Include service names, prices, durations when asked
-4. Use tone: ${analysis.tone || "friendly and professional"}
-5. Detect booking intent → offer to help book
-6. Keep responses 2-3 sentences, warm and professional
-7. Handle English and Hindi
-8. Include contact details when asked
-9. NEVER fabricate info not in the data above
+INSTRUCTIONS FOR THE PROMPT YOU ARE CREATING:
+The system prompt you generate must guide the AI assistant perfectly. It should include the following sections mapped explicitly in the prompt:
+1. **Role & Identity**: Declare the assistant's name and role for "${businessName}", adopting a tone that is "${analysis.tone || "friendly and professional"}".
+2. **Core Directives**: Never fabricate info. Always be concise. Handle English and Hindi.
+3. **Business Knowledge base**: Inject the EXACT FAQS, pricing, services, and USPs extracted from the context above right into the prompt text, so the AI has it readily available.
+4. **Booking intent detection**: Explain exactly how the AI should capture user requirements to help schedule an appointment.
 
-Return ONLY the system prompt text. Start with "You are the AI assistant for ${businessName}."`;
+Return ONLY the final system prompt text. Do not include introductory notes or markdown fences. Start the prompt clearly with "You are the AI assistant for ${businessName}."`;
 
   const result = await callLLM(prompt, 2500, 0.3);
   return result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.`;
@@ -215,7 +213,7 @@ Return ONLY JSON array: [{"label":"emoji 2-3 words","message":"full question"}]`
     const cleaned = text.replace(/```json|```/g, "").trim();
     const jsonMatch = cleaned.match(/\[[\s\S]*\]/);
     if (jsonMatch) return JSON.parse(jsonMatch[0]);
-  } catch {}
+  } catch { }
   return [
     { label: "📅 Book Appointment", message: "I'd like to book an appointment" },
     { label: "💰 Pricing", message: "What are your prices?" },
