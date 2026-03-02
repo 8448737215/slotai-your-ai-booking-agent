@@ -11,22 +11,16 @@ const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-// ── Jina AI Reader: scrape a URL and get clean markdown ──
+// ── Jina AI Reader ──
 async function jinaReader(url: string): Promise<{ title: string; content: string; url: string }> {
-  const jinaUrl = `https://r.jina.ai/${url}`;
-  const res = await fetch(jinaUrl, {
-    headers: {
-      Accept: "application/json",
-      "X-Return-Format": "markdown",
-    },
+  const res = await fetch(`https://r.jina.ai/${url}`, {
+    headers: { Accept: "application/json", "X-Return-Format": "markdown" },
   });
-
   if (!res.ok) {
     const text = await res.text();
     console.error(`[Jina] Failed for ${url}: ${res.status} ${text}`);
     throw new Error(`Jina reader failed: ${res.status}`);
   }
-
   const data = await res.json();
   return {
     title: data.data?.title || url,
@@ -66,7 +60,6 @@ async function embed(text: string): Promise<number[]> {
 // ── OpenRouter LLM Call ──
 async function callLLM(prompt: string, maxTokens = 2000, temp = 0.3): Promise<string> {
   const models = [
-    "arcee-ai/trinity-large-preview:free",
     "meta-llama/llama-3.3-70b-instruct:free",
     "qwen/qwen3-14b:free",
   ];
@@ -111,7 +104,7 @@ async function callLLM(prompt: string, maxTokens = 2000, temp = 0.3): Promise<st
   return "";
 }
 
-// ── Extract structured content from scraped markdown ──
+// ── Extract structured content ──
 async function extractStructuredContent(websiteContent: string): Promise<Record<string, any>> {
   const truncated = websiteContent.slice(0, 12000);
   const prompt = `Analyze this website content and extract structured business information.
@@ -124,14 +117,12 @@ Return ONLY valid JSON (no markdown, no code fences):
   "business_name": "exact name from site",
   "tagline": "main tagline or slogan",
   "description": "2-3 sentence business description",
-  "keywords": ["5-7 keywords describing what this business does"],
+  "keywords": ["5-7 keywords"],
   "suggested_keywords": ["4-5 search terms customers would use"],
   "features": ["6-8 features/services/benefits"],
   "services_detected": [{"name": "service", "price": "if found", "duration": "if found"}],
   "faqs": [{"question": "Q", "answer": "A"}],
-  "contact": {"phone": "", "email": "", "address": "", "social_links": {}},
-  "testimonials": [{"quote": "text", "author": "name"}],
-  "pricing_info": "summary of pricing",
+  "contact": {"phone": "", "email": "", "address": ""},
   "tone": "professional/casual/friendly/formal",
   "target_audience": "who the business serves",
   "unique_selling_points": ["USP1", "USP2"],
@@ -171,7 +162,6 @@ async function generateSystemPrompt(
     services: analysis.services_detected,
     faqs: analysis.faqs,
     contact: analysis.contact,
-    pricing: analysis.pricing_info
   }, null, 2);
 
   const prompt = `You are an expert AI agent prompt engineer. Write a detailed system prompt for an AI booking assistant for this business.
@@ -179,35 +169,35 @@ async function generateSystemPrompt(
 BUSINESS DATA:
 ${businessData}
 
+SCRAPED WEBSITE CONTENT (first 5000 chars):
+${websiteContent.slice(0, 5000)}
+
 The system prompt must include:
-1. Identity — who the AI is, what business it represents
-2. Services — every service with exact pricing, duration, availability
+1. Identity — who the AI is, what business it represents (use the exact business name "${businessName}")
+2. Services — every service with exact pricing, duration, availability found on the website
 3. Booking flow — how to collect: service preference → date → time → name → contact
-4. Engagement rules — after every answer, ask a relevant follow-up question to keep conversation going. Examples: after answering pricing → "Would you like to book this service?", after answering hours → "Shall I check available slots for you?"
-5. Tone — match the business's communication style from website
+4. Engagement rules — after every answer, ask a relevant follow-up question
+5. Tone — match the business's communication style: ${analysis.tone || "professional and friendly"}
 6. Fallback — if unknown info: "Let me connect you with the team. Can I take your name and number?"
 7. Language — respond in the same language the user writes in
+8. FAQs — answer these common questions accurately using website data
 
-CRITICAL RULE: Never end a response without asking a relevant follow-up question. 
-Keep the user engaged. If they ask about a service, end with "Would you like to book this?" 
-If they book, ask "Can I also help with anything else?"
+CRITICAL RULE: Never end a response without asking a relevant follow-up question.
 
-Return ONLY the system prompt. No explanation.`;
+Return ONLY the system prompt text. No explanation, no markdown fences.`;
 
   const result = await callLLM(prompt, 3000, 0.3);
   let cleanedResult = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question.`;
 
-  // Clean up potential markdown formatting or conversational filler
   cleanedResult = cleanedResult.replace(/```markdown/i, "").replace(/```/g, "").trim();
   if (cleanedResult.toLowerCase().startsWith("here is")) {
     const lines = cleanedResult.split("\n");
-    lines.shift(); // remove "Here is the..." line
+    lines.shift();
     cleanedResult = lines.join("\n").trim();
   }
 
-  // Ensure the CRITICAL RULE is explicitly in the finalized prompt
   if (!cleanedResult.includes("CRITICAL RULE")) {
-    cleanedResult += `\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question. Keep the user engaged. If they ask about a service, end with "Would you like to book this?" If they book, ask "Can I also help with anything else?"`;
+    cleanedResult += `\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question. Keep the user engaged.`;
   }
 
   return cleanedResult;
@@ -216,10 +206,7 @@ Return ONLY the system prompt. No explanation.`;
 // ── Generate Quick Prompts ──
 async function generateQuickPrompts(analysis: Record<string, any>): Promise<Array<{ label: string; message: string }>> {
   const businessName = analysis.business_name || "this business";
-  let ctx = "";
-  if (analysis.services_detected?.length) ctx += `Services: ${analysis.services_detected.map((s: any) => s.name).join(", ")}`;
-
-  const prompt = `Generate 4 chat quick-reply buttons for ${businessName} (${analysis.industry || "general"}). ${ctx}
+  const prompt = `Generate 4 chat quick-reply buttons for ${businessName} (${analysis.industry || "general"}).
 Return ONLY JSON array: [{"label":"emoji 2-3 words","message":"full question"}]`;
   try {
     const text = await callLLM(prompt, 500, 0.5);
@@ -235,11 +222,10 @@ Return ONLY JSON array: [{"label":"emoji 2-3 words","message":"full question"}]`
   ];
 }
 
-serve(async (req) => {
+serve(async (req): Promise<Response> => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    // Allow specific phases to be called
     const { business_id, chatbot_id, phase = "full" } = await req.json();
     if (!business_id || !chatbot_id) {
       return new Response(JSON.stringify({ error: "business_id and chatbot_id required" }), {
@@ -309,7 +295,7 @@ serve(async (req) => {
           console.log(`[Pipeline] ✓ Scraped: ${result.title} (${result.content.length} chars)`);
         } catch (e) {
           console.error(`[Pipeline] Jina scrape failed:`, e);
-          await updateProgress({ status: "running", current_title: "Jina scrape failed, continuing with analysis..." });
+          await updateProgress({ status: "running", current_title: "Jina scrape failed, continuing..." });
         }
 
         if (sourceId) {
@@ -343,18 +329,17 @@ serve(async (req) => {
 
     // ── PHASE: TRAIN ──
     if (phase === "train" || phase === "full") {
-      // If we jump straight to train, load existing data
       if (phase === "train") {
         const { data: cb } = await admin.from("chatbots").select("website_analysis").eq("id", chatbot_id).single();
-        websiteAnalysis = cb?.website_analysis || {};
+        websiteAnalysis = (cb?.website_analysis as Record<string, any>) || {};
 
         const { data: pgs } = await admin.from("scraped_pages").select("content").eq("chatbot_id", chatbot_id);
-        allContent = pgs?.map(p => p.content).join("\n") || "";
+        allContent = pgs?.map((p: any) => p.content).join("\n") || "";
         totalPages = pgs?.length || 0;
       }
 
-      // ── PHASE 3: Chunk + Embed ──
-      await updateProgress({ status: "embedding", current_title: `Building knowledge base...` });
+      // Chunk + Embed
+      await updateProgress({ status: "embedding", current_title: "Building knowledge base..." });
       const chunks = chunkText(allContent);
       let totalChunks = 0;
 
@@ -375,14 +360,16 @@ serve(async (req) => {
         }
       }
 
-      // ── PHASE 4: Generate System Prompt ──
+      // Generate System Prompt
       await updateProgress({ status: "generating_prompts", current_title: "Generating AI system prompt..." });
       console.log("[Pipeline] Generating system prompt...");
 
       const systemPrompt = await generateSystemPrompt(websiteAnalysis, allContent, websiteUrl);
       const quickPrompts = await generateQuickPrompts(websiteAnalysis);
 
-      // ── PHASE 5: Save Everything ──
+      console.log(`[Pipeline] System prompt generated: ${systemPrompt.length} chars`);
+
+      // Save quick prompts
       await admin.from("quick_prompts").delete().eq("chatbot_id", chatbot_id);
       for (let i = 0; i < quickPrompts.length; i++) {
         await admin.from("quick_prompts").insert({
@@ -390,7 +377,6 @@ serve(async (req) => {
         });
       }
 
-      // Update chatbot name from analysis
       const chatbotName = websiteAnalysis.business_name ? `${websiteAnalysis.business_name} Assistant` : "AI Assistant";
 
       await admin.from("chatbots").update({
@@ -410,18 +396,17 @@ serve(async (req) => {
         pages_scraped: totalPages,
       });
 
-      console.log(`[Pipeline] ✅ Complete! ${totalPages} pages | ${totalChunks} chunks`);
+      console.log(`[Pipeline] ✅ Complete! ${totalPages} pages | ${totalChunks} chunks | prompt: ${systemPrompt.length} chars`);
 
       return new Response(
-        JSON.stringify({
-          success: true,
-          pages_scraped: totalPages,
-          chunks_created: totalChunks,
-          analysis: websiteAnalysis,
-        }),
+        JSON.stringify({ success: true, pages_scraped: totalPages, chunks_created: totalChunks, analysis: websiteAnalysis }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
-    } // End of train phase block
+    }
+
+    return new Response(JSON.stringify({ success: true }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
 
   } catch (e) {
     console.error("scrape-train error:", e);
