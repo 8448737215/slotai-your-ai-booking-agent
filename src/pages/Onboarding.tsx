@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Zap, Globe, Sparkles, Check, Loader2, Copy, ExternalLink } from "lucide-react";
+import { Zap, Globe, Sparkles, Check, Loader2, Copy, ExternalLink, Bot } from "lucide-react";
 
 interface TrainingProgress {
   percentage: number;
@@ -94,7 +94,7 @@ export default function Onboarding() {
     startTraining(biz.id, chatbot?.id || null, normalizedUrl);
   };
 
-  const startTraining = async (bizId: string, cbId: string | null, url: string) => {
+  const startTraining = async (bizId: string, cbId: string | null, url: string, phase: string = "analyze") => {
     if (!cbId) {
       const { data: cb } = await supabase.from("chatbots").select("id").eq("business_id", bizId).single();
       if (!cb) { toast({ title: "Chatbot not found", variant: "destructive" }); return; }
@@ -102,16 +102,31 @@ export default function Onboarding() {
       setChatbotId(cb.id);
     }
 
-    setScraping(true);
-    setTrainingError("");
-    setProgress({ percentage: 5, pagesScraped: 0, currentTitle: "Connecting to Jina AI...", status: "running" });
+    if (phase === "analyze") {
+      setScraping(true);
+      setTrainingError("");
+      setProgress({ percentage: 5, pagesScraped: 0, currentTitle: "Connecting to Jina AI...", status: "running" });
+    } else {
+      setStep(4);
+      setScraping(true);
+      setProgress({ percentage: 50, pagesScraped: 1, currentTitle: "Creating AI agent for your business...", status: "embedding" });
+    }
 
     // Fire edge function
     supabase.functions.invoke("scrape-train", {
-      body: { business_id: bizId, chatbot_id: cbId },
-    }).then(({ error }) => {
-      if (error) console.error("scrape-train error:", error);
+      body: { business_id: bizId, chatbot_id: cbId, phase },
+    }).then(({ data, error }) => {
+      if (error) {
+        console.error("scrape-train error:", error);
+      } else if (phase === "analyze" && data?.analysis) {
+        setExtractedContent(data.analysis);
+      }
     }).catch(e => console.error("scrape-train invoke error:", e));
+  };
+
+  const createAgent = () => {
+    if (!businessId || !chatbotId) return;
+    startTraining(businessId, chatbotId, website, "train");
   };
 
   // Poll progress
@@ -128,7 +143,7 @@ export default function Onboarding() {
 
         if (prog) {
           const phasePct: Record<string, number> = {
-            running: 25, extracting: 50, embedding: 70, generating_prompts: 88, done: 100, error: 0,
+            running: 25, extracting: 50, analyzed: 100, embedding: 70, generating_prompts: 88, done: 100, error: 0,
           };
           const pct = phasePct[prog.status || "running"] ?? 10;
 
@@ -139,10 +154,15 @@ export default function Onboarding() {
             status: prog.status || "running",
           });
 
+          if (prog.status === "analyzed" && step === 2) {
+            setScraping(false);
+            setStep(3);
+          }
+
           if (prog.status === "done") {
             setScraping(false);
             await supabase.from("businesses").update({ onboarding_completed: true, onboarding_step: 3 }).eq("id", businessId!);
-            setTimeout(() => setStep(3), 1500);
+            setTimeout(() => navigate("/dashboard/agent"), 1500);
           }
           if (prog.status === "error") {
             setScraping(false);
@@ -150,24 +170,26 @@ export default function Onboarding() {
           }
         }
 
-        // Get website analysis
-        const { data: chatbot } = await supabase
-          .from("chatbots")
-          .select("website_analysis")
-          .eq("id", chatbotId)
-          .single();
-        if (chatbot?.website_analysis && typeof chatbot.website_analysis === "object" && Object.keys(chatbot.website_analysis as any).length > 2) {
-          setExtractedContent(chatbot.website_analysis as any);
-        }
+        if (step === 2) {
+          // Get website analysis continuously in phase 1
+          const { data: chatbot } = await supabase
+            .from("chatbots")
+            .select("website_analysis")
+            .eq("id", chatbotId)
+            .single();
+          if (chatbot?.website_analysis && typeof chatbot.website_analysis === "object" && Object.keys(chatbot.website_analysis as any).length > 2) {
+            setExtractedContent(chatbot.website_analysis as any);
+          }
 
-        // Get scraped content preview
-        const { data: pages } = await supabase
-          .from("scraped_pages")
-          .select("content, title")
-          .eq("chatbot_id", chatbotId)
-          .limit(1);
-        if (pages?.[0]?.content) {
-          setScrapedContent(pages[0].content.slice(0, 2000));
+          // Get scraped content preview
+          const { data: pages } = await supabase
+            .from("scraped_pages")
+            .select("content, title")
+            .eq("chatbot_id", chatbotId)
+            .limit(1);
+          if (pages?.[0]?.content) {
+            setScrapedContent(pages[0].content.slice(0, 2000));
+          }
         }
       } catch (e) {
         console.error("Poll error:", e);
@@ -177,7 +199,7 @@ export default function Onboarding() {
     poll();
     const interval = setInterval(poll, 2000);
     return () => clearInterval(interval);
-  }, [scraping, chatbotId, businessId]);
+  }, [scraping, chatbotId, businessId, step, navigate]);
 
   const finishOnboarding = async () => {
     navigate("/dashboard/agent");
@@ -218,11 +240,10 @@ export default function Onboarding() {
         <div className="space-y-6">
           {steps.map((s) => (
             <div key={s.num} className="flex items-center gap-3">
-              <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium border ${
-                s.num < step ? "bg-background text-foreground border-background"
-                  : s.num === step ? "border-background text-background animate-pulse"
+              <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium border ${s.num < step ? "bg-background text-foreground border-background"
+                : s.num === step ? "border-background text-background animate-pulse"
                   : "border-muted-foreground/40 text-muted-foreground/40"
-              }`}>
+                }`}>
                 {s.num < step ? <Check className="h-3 w-3" /> : s.num}
               </div>
               <span className={`text-sm ${s.num <= step ? "text-background" : "text-muted-foreground/40"}`}>
@@ -270,17 +291,16 @@ export default function Onboarding() {
             </div>
           )}
 
-          {/* Step 2 — Analysis Progress + Results */}
+          {/* Step 2 — Analysis Progress */}
           {step === 2 && (
             <div className="space-y-6">
-              {/* Circular progress */}
               <div className="text-center space-y-4">
                 <div className="relative w-36 h-36 mx-auto">
                   <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
                     <circle cx="50" cy="50" r="44" fill="none" strokeWidth="6" className="stroke-muted" />
                     <circle
                       cx="50" cy="50" r="44" fill="none" strokeWidth="6"
-                      className="stroke-primary transition-all duration-700"
+                      className="stroke-primary transition-all duration-700 animate-pulse"
                       strokeLinecap="round"
                       strokeDasharray={circumference}
                       strokeDashoffset={circumference - (circumference * progress.percentage) / 100}
@@ -290,127 +310,99 @@ export default function Onboarding() {
                     <span className="text-3xl font-bold text-foreground">{progress.percentage}%</span>
                   </div>
                 </div>
-                <p className="text-sm text-muted-foreground">{statusLabels[progress.status] || "Processing..."}</p>
+                <p className="text-sm font-medium animate-pulse">{statusLabels[progress.status] || "Processing..."}</p>
               </div>
-
-              {/* Scraped content preview */}
-              {scrapedContent && !extractedContent && (
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground">📄 Extracted Content Preview</p>
-                  <div className="bg-muted rounded-xl p-4 text-sm text-muted-foreground max-h-48 overflow-y-auto font-mono leading-relaxed whitespace-pre-wrap">
-                    {scrapedContent}
-                  </div>
-                </div>
-              )}
-
-              {/* Extracted content table */}
-              {extractedContent && (
-                <div className="space-y-4">
-                  <p className="text-sm font-medium text-foreground flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-primary" /> AI Analysis Results
-                  </p>
-
-                  {/* Business name */}
-                  {extractedContent.business_name && (
-                    <div className="bg-primary/5 rounded-xl p-4 border border-primary/20">
-                      <p className="font-heading text-lg text-foreground">{extractedContent.business_name}</p>
-                      {extractedContent.description && (
-                        <p className="text-sm text-muted-foreground mt-1">{extractedContent.description}</p>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="border border-border rounded-xl overflow-hidden">
-                    {[
-                      { label: "Keywords", value: extractedContent.keywords?.join(", ") },
-                      { label: "Suggested Keywords", value: extractedContent.suggested_keywords?.join(", ") },
-                      { label: "About", value: extractedContent.about || extractedContent.description },
-                      { label: "Features", value: extractedContent.features?.join(", ") },
-                      { label: "Industry", value: extractedContent.industry },
-                    ].filter(r => r.value).map((row, i) => (
-                      <div key={i} className={`flex gap-3 p-3 text-sm ${i % 2 === 0 ? "bg-muted/50" : ""}`}>
-                        <span className="font-medium text-foreground w-36 shrink-0">{row.label}</span>
-                        <span className="text-muted-foreground">{row.value}</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Detected services */}
-                  {extractedContent.services_detected && extractedContent.services_detected.length > 0 && (
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground mb-2">🛠 Detected Services</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {extractedContent.services_detected.map((s, i) => (
-                          <Badge key={i} variant="secondary" className="rounded-full text-xs">
-                            {s.name}{s.price ? ` • ${s.price}` : ""}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* FAQs */}
-                  {extractedContent.faqs && extractedContent.faqs.length > 0 && (
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground mb-2">❓ Detected FAQs ({extractedContent.faqs.length})</p>
-                      <div className="space-y-2">
-                        {extractedContent.faqs.slice(0, 3).map((faq, i) => (
-                          <div key={i} className="bg-muted rounded-lg p-3 text-sm">
-                            <p className="font-medium text-foreground">{faq.question}</p>
-                            <p className="text-muted-foreground mt-1">{faq.answer}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
 
               {/* Error */}
               {trainingError && (
                 <div className="space-y-3">
-                  <p className="text-sm text-destructive">{trainingError}</p>
-                  <Button variant="outline" onClick={() => { setStep(1); setTrainingError(""); }} className="rounded-xl">
+                  <p className="text-sm text-destructive text-center">{trainingError}</p>
+                  <Button variant="outline" onClick={() => { setStep(1); setTrainingError(""); }} className="rounded-xl w-full">
                     ← Try Again
                   </Button>
-                </div>
-              )}
-
-              {/* Done */}
-              {progress.status === "done" && (
-                <div className="text-center space-y-2">
-                  <p className="text-sm font-medium text-foreground">AI Agent created! 🎉</p>
-                  <p className="text-xs text-muted-foreground">Redirecting to your dashboard...</p>
                 </div>
               )}
             </div>
           )}
 
-          {/* Step 3 — Agent Ready */}
-          {step === 3 && (
-            <div className="space-y-6">
-              <div className="text-center space-y-2">
-                <p className="text-4xl">🎉</p>
-                <h2 className="font-heading text-2xl">Your AI Agent is Live!</h2>
-                <p className="text-muted-foreground text-sm">
-                  {extractedContent?.business_name ? `${extractedContent.business_name}'s AI assistant` : "Your AI assistant"} is ready to chat with customers.
+          {/* Step 3 — Extracted content table */}
+          {step === 3 && extractedContent && (
+            <div className="space-y-6 animate-in fade-in zoom-in-95 duration-300">
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-foreground flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-primary" /> Extraction Complete
                 </p>
+                <h2 className="text-2xl font-heading">Here is what we found:</h2>
               </div>
 
-              {/* Embed code */}
-              <div className="bg-muted rounded-xl p-4 font-mono text-sm relative">
-                <pre className="whitespace-pre-wrap text-muted-foreground">{`<script\n  src="https://cdn.slotai.in/widget.js"\n  data-bot-id="${chatbotId || "..."}"\n></script>`}</pre>
-                <Button variant="outline" size="sm" onClick={copyEmbed} className="absolute top-2 right-2 rounded-lg gap-1">
-                  {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                  {copied ? "Copied!" : "Copy"}
+              <div className="space-y-4">
+                {/* Business name */}
+                {extractedContent.business_name && (
+                  <div className="bg-primary/5 rounded-xl p-4 border border-primary/20">
+                    <p className="font-heading text-lg text-foreground">{extractedContent.business_name}</p>
+                    {extractedContent.description && (
+                      <p className="text-sm text-muted-foreground mt-1">{extractedContent.description}</p>
+                    )}
+                  </div>
+                )}
+
+                <div className="border border-border rounded-xl flex flex-col overflow-hidden">
+                  {[
+                    { label: "Phone", value: extractedContent.contact?.phone },
+                    { label: "Email", value: extractedContent.contact?.email },
+                    { label: "Industry", value: extractedContent.industry },
+                    { label: "Tone", value: extractedContent.tone },
+                  ].filter(r => r.value).map((row, i) => (
+                    <div key={i} className={`flex gap-3 p-3 text-sm ${i % 2 === 0 ? "bg-muted/50" : ""}`}>
+                      <span className="font-medium text-foreground w-28 shrink-0">{row.label}</span>
+                      <span className="text-muted-foreground">{row.value}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Detected services */}
+                {extractedContent.services_detected && extractedContent.services_detected.length > 0 && (
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground mb-2 uppercase">🛠 Services</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {extractedContent.services_detected.map((s, i) => (
+                        <Badge key={i} variant="secondary" className="rounded-full text-xs">
+                          {s.name}{s.price ? ` • ${s.price}` : ""}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <Button onClick={createAgent} className="rounded-xl w-full h-12 text-base gap-2 mt-4 shadow-md bg-green text-background hover:bg-green/90 border-0">
+                  <Zap className="h-4 w-4" /> Create My AI Agent
                 </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Step 4 — Building Agent Progress */}
+          {step === 4 && (
+            <div className="space-y-6 text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <div className="mx-auto w-24 h-24 mb-6 relative">
+                <div className="absolute inset-0 border-4 border-muted rounded-full"></div>
+                <div className="absolute inset-0 border-4 border-primary rounded-full border-t-transparent animate-spin"></div>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Bot className="h-8 w-8 text-primary animate-pulse" />
+                </div>
               </div>
 
-              <div className="flex gap-3">
-                <Button onClick={finishOnboarding} className="flex-1 rounded-xl h-12 gap-2">
-                  <ExternalLink className="h-4 w-4" /> Go to Dashboard
-                </Button>
+              <div className="space-y-2">
+                <h2 className="font-heading text-2xl">{progress.currentTitle || "Creating AI agent for that business..."}</h2>
+                <p className="text-muted-foreground">Generating custom system prompts and embedding core knowledge base...</p>
               </div>
+
+              {progress.status === "done" && (
+                <div className="bg-green/10 text-green rounded-xl p-4 mt-6 animate-in slide-in-from-bottom-2">
+                  <p className="font-semibold flex items-center justify-center gap-2"><Check className="h-5 w-5" /> AI Agent Ready!</p>
+                  <p className="text-xs mt-1">Redirecting you to the dashboard...</p>
+                </div>
+              )}
             </div>
           )}
         </div>

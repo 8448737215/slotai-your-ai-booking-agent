@@ -239,7 +239,8 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { business_id, chatbot_id } = await req.json();
+    // Allow specific phases to be called
+    const { business_id, chatbot_id, phase = "full" } = await req.json();
     if (!business_id || !chatbot_id) {
       return new Response(JSON.stringify({ error: "business_id and chatbot_id required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -254,154 +255,174 @@ serve(async (req) => {
       }, { onConflict: "chatbot_id" });
     };
 
-    await admin.from("chatbots").update({ status: "training" }).eq("id", chatbot_id);
-    await updateProgress({ status: "running", pages_found: 0, pages_scraped: 0, current_url: "", current_title: "Connecting to Jina AI Reader..." });
-
     const { data: biz } = await admin.from("businesses").select("*").eq("id", business_id).single();
     if (!biz) throw new Error("Business not found");
 
-    // Normalize URL
     let websiteUrl = biz.website_url || "";
     if (websiteUrl && !websiteUrl.startsWith("http")) {
       websiteUrl = `https://${websiteUrl}`;
       await admin.from("businesses").update({ website_url: websiteUrl }).eq("id", business_id);
     }
 
-    // Delete old training data
-    await Promise.all([
-      admin.from("documents").delete().eq("chatbot_id", chatbot_id),
-      admin.from("scraped_pages").delete().eq("chatbot_id", chatbot_id),
-      admin.from("training_sources").delete().eq("chatbot_id", chatbot_id),
-      admin.from("quick_prompts").delete().eq("chatbot_id", chatbot_id),
-    ]);
-
     let allContent = "";
     let totalPages = 0;
+    let websiteAnalysis: Record<string, any> = {};
 
-    if (websiteUrl) {
-      const { data: source } = await admin
-        .from("training_sources")
-        .insert({ chatbot_id, type: "url", source_url: websiteUrl, status: "crawling" })
-        .select("id").single();
-      const sourceId = source?.id;
+    // ── PHASE: ANALYZE ──
+    if (phase === "analyze" || phase === "full") {
+      await admin.from("chatbots").update({ status: "training" }).eq("id", chatbot_id);
+      await updateProgress({ status: "running", pages_found: 0, pages_scraped: 0, current_url: "", current_title: "Connecting to Jina AI Reader..." });
 
-      // ── PHASE 1: Scrape with Jina AI Reader ──
-      await updateProgress({ status: "running", current_title: "Reading website with Jina AI...", pages_found: 1, pages_scraped: 0 });
-      console.log(`[Pipeline] Scraping ${websiteUrl} via Jina AI Reader`);
+      // Delete old training data
+      await Promise.all([
+        admin.from("documents").delete().eq("chatbot_id", chatbot_id),
+        admin.from("scraped_pages").delete().eq("chatbot_id", chatbot_id),
+        admin.from("training_sources").delete().eq("chatbot_id", chatbot_id),
+        admin.from("quick_prompts").delete().eq("chatbot_id", chatbot_id),
+      ]);
 
-      try {
-        const result = await jinaReader(websiteUrl);
-        allContent = result.content;
-        totalPages = 1;
+      if (websiteUrl) {
+        const { data: source } = await admin
+          .from("training_sources")
+          .insert({ chatbot_id, type: "url", source_url: websiteUrl, status: "crawling" })
+          .select("id").single();
+        const sourceId = source?.id;
 
-        await admin.from("scraped_pages").insert({
-          chatbot_id, source_id: sourceId, url: result.url, title: result.title,
-          content: result.content.slice(0, 50000), word_count: result.content.split(/\s+/).length,
-        });
+        await updateProgress({ status: "running", current_title: "Reading website with Jina AI...", pages_found: 1, pages_scraped: 0 });
+        console.log(`[Pipeline] Scraping ${websiteUrl} via Jina AI Reader`);
 
-        await updateProgress({
-          status: "running", current_url: result.url, current_title: result.title,
-          pages_found: 1, pages_scraped: 1,
-        });
+        try {
+          const result = await jinaReader(websiteUrl);
+          allContent = result.content;
+          totalPages = 1;
 
-        console.log(`[Pipeline] ✓ Scraped: ${result.title} (${result.content.length} chars)`);
-      } catch (e) {
-        console.error(`[Pipeline] Jina scrape failed:`, e);
-        await updateProgress({ status: "running", current_title: "Jina scrape failed, continuing with analysis..." });
-      }
-
-      if (sourceId) {
-        await admin.from("training_sources").update({ status: "processing", pages_count: totalPages }).eq("id", sourceId);
-      }
-    }
-
-    // ── PHASE 2: Extract Structured Content ──
-    await updateProgress({ status: "extracting", current_title: "Extracting business intelligence with AI..." });
-    console.log("[Pipeline] Extracting structured content...");
-    const websiteAnalysis = await extractStructuredContent(allContent);
-    console.log("[Pipeline] Extraction complete:", Object.keys(websiteAnalysis));
-
-    // Save analysis so frontend can show it
-    await admin.from("chatbots").update({ website_analysis: websiteAnalysis }).eq("id", chatbot_id);
-
-    // Update business name/industry from analysis if detected
-    const updates: Record<string, any> = {};
-    if (websiteAnalysis.business_name && biz.name === "My Business") updates.name = websiteAnalysis.business_name;
-    if (websiteAnalysis.industry) updates.industry = websiteAnalysis.industry;
-    if (websiteAnalysis.contact?.phone && !biz.phone) updates.phone = websiteAnalysis.contact.phone;
-    if (websiteAnalysis.contact?.address && !biz.address) updates.address = websiteAnalysis.contact.address;
-    if (Object.keys(updates).length > 0) {
-      await admin.from("businesses").update(updates).eq("id", business_id);
-    }
-
-    // ── PHASE 3: Chunk + Embed ──
-    await updateProgress({ status: "embedding", current_title: `Building knowledge base...` });
-    const chunks = chunkText(allContent);
-    let totalChunks = 0;
-
-    for (let i = 0; i < chunks.length; i++) {
-      try {
-        const embedding = await embed(chunks[i]);
-        if (embedding.length > 0) {
-          await admin.from("documents").insert({
-            chatbot_id, content: chunks[i], embedding: JSON.stringify(embedding),
-            chunk_index: i, token_count: Math.ceil(chunks[i].length / 4),
-            source_url: websiteUrl || null,
+          await admin.from("scraped_pages").insert({
+            chatbot_id, source_id: sourceId, url: result.url, title: result.title,
+            content: result.content.slice(0, 50000), word_count: result.content.split(/\s+/).length,
           });
-          totalChunks++;
+
+          await updateProgress({
+            status: "running", current_url: result.url, current_title: result.title,
+            pages_found: 1, pages_scraped: 1,
+          });
+
+          console.log(`[Pipeline] ✓ Scraped: ${result.title} (${result.content.length} chars)`);
+        } catch (e) {
+          console.error(`[Pipeline] Jina scrape failed:`, e);
+          await updateProgress({ status: "running", current_title: "Jina scrape failed, continuing with analysis..." });
         }
-        if (i % 5 === 4) await new Promise((r) => setTimeout(r, 500));
-      } catch (e) {
-        console.error(`Embedding chunk ${i} failed:`, e);
+
+        if (sourceId) {
+          await admin.from("training_sources").update({ status: "processing", pages_count: totalPages }).eq("id", sourceId);
+        }
+      }
+
+      await updateProgress({ status: "extracting", current_title: "Extracting business intelligence with AI..." });
+      console.log("[Pipeline] Extracting structured content...");
+      websiteAnalysis = await extractStructuredContent(allContent);
+      console.log("[Pipeline] Extraction complete:", Object.keys(websiteAnalysis));
+
+      await admin.from("chatbots").update({ website_analysis: websiteAnalysis }).eq("id", chatbot_id);
+
+      const updates: Record<string, any> = {};
+      if (websiteAnalysis.business_name && biz.name === "My Business") updates.name = websiteAnalysis.business_name;
+      if (websiteAnalysis.industry) updates.industry = websiteAnalysis.industry;
+      if (websiteAnalysis.contact?.phone && !biz.phone) updates.phone = websiteAnalysis.contact.phone;
+      if (websiteAnalysis.contact?.address && !biz.address) updates.address = websiteAnalysis.contact.address;
+      if (Object.keys(updates).length > 0) {
+        await admin.from("businesses").update(updates).eq("id", business_id);
+      }
+
+      if (phase === "analyze") {
+        await updateProgress({ status: "analyzed", current_title: "Analysis complete. Ready to build agent." });
+        return new Response(JSON.stringify({ success: true, analysis: websiteAnalysis }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        });
       }
     }
 
-    // ── PHASE 4: Generate System Prompt ──
-    await updateProgress({ status: "generating_prompts", current_title: "Generating AI system prompt..." });
-    console.log("[Pipeline] Generating system prompt...");
+    // ── PHASE: TRAIN ──
+    if (phase === "train" || phase === "full") {
+      // If we jump straight to train, load existing data
+      if (phase === "train") {
+        const { data: cb } = await admin.from("chatbots").select("website_analysis").eq("id", chatbot_id).single();
+        websiteAnalysis = cb?.website_analysis || {};
 
-    const systemPrompt = await generateSystemPrompt(websiteAnalysis, allContent, websiteUrl);
-    const quickPrompts = await generateQuickPrompts(websiteAnalysis);
+        const { data: pgs } = await admin.from("scraped_pages").select("content").eq("chatbot_id", chatbot_id);
+        allContent = pgs?.map(p => p.content).join("\n") || "";
+        totalPages = pgs?.length || 0;
+      }
 
-    // ── PHASE 5: Save Everything ──
-    await admin.from("quick_prompts").delete().eq("chatbot_id", chatbot_id);
-    for (let i = 0; i < quickPrompts.length; i++) {
-      await admin.from("quick_prompts").insert({
-        chatbot_id, label: quickPrompts[i].label, message: quickPrompts[i].message, display_order: i,
-      });
-    }
+      // ── PHASE 3: Chunk + Embed ──
+      await updateProgress({ status: "embedding", current_title: `Building knowledge base...` });
+      const chunks = chunkText(allContent);
+      let totalChunks = 0;
 
-    // Update chatbot name from analysis
-    const chatbotName = websiteAnalysis.business_name ? `${websiteAnalysis.business_name} Assistant` : "AI Assistant";
+      for (let i = 0; i < chunks.length; i++) {
+        try {
+          const embedding = await embed(chunks[i]);
+          if (embedding.length > 0) {
+            await admin.from("documents").insert({
+              chatbot_id, content: chunks[i], embedding: JSON.stringify(embedding),
+              chunk_index: i, token_count: Math.ceil(chunks[i].length / 4),
+              source_url: websiteUrl || null,
+            });
+            totalChunks++;
+          }
+          if (i % 5 === 4) await new Promise((r) => setTimeout(r, 500));
+        } catch (e) {
+          console.error(`Embedding chunk ${i} failed:`, e);
+        }
+      }
 
-    await admin.from("chatbots").update({
-      status: "ready",
-      name: chatbotName,
-      system_prompt: systemPrompt,
-      generated_quick_prompts: quickPrompts,
-      total_pages: totalPages,
-      total_chunks: totalChunks,
-      trained_at: new Date().toISOString(),
-      website_analysis: websiteAnalysis,
-    }).eq("id", chatbot_id);
+      // ── PHASE 4: Generate System Prompt ──
+      await updateProgress({ status: "generating_prompts", current_title: "Generating AI system prompt..." });
+      console.log("[Pipeline] Generating system prompt...");
 
-    await updateProgress({
-      status: "done",
-      current_title: `✅ Done! ${totalPages} pages, ${totalChunks} chunks`,
-      pages_scraped: totalPages,
-    });
+      const systemPrompt = await generateSystemPrompt(websiteAnalysis, allContent, websiteUrl);
+      const quickPrompts = await generateQuickPrompts(websiteAnalysis);
 
-    console.log(`[Pipeline] ✅ Complete! ${totalPages} pages | ${totalChunks} chunks`);
+      // ── PHASE 5: Save Everything ──
+      await admin.from("quick_prompts").delete().eq("chatbot_id", chatbot_id);
+      for (let i = 0; i < quickPrompts.length; i++) {
+        await admin.from("quick_prompts").insert({
+          chatbot_id, label: quickPrompts[i].label, message: quickPrompts[i].message, display_order: i,
+        });
+      }
 
-    return new Response(
-      JSON.stringify({
-        success: true,
+      // Update chatbot name from analysis
+      const chatbotName = websiteAnalysis.business_name ? `${websiteAnalysis.business_name} Assistant` : "AI Assistant";
+
+      await admin.from("chatbots").update({
+        status: "ready",
+        name: chatbotName,
+        system_prompt: systemPrompt,
+        generated_quick_prompts: quickPrompts,
+        total_pages: totalPages,
+        total_chunks: totalChunks,
+        trained_at: new Date().toISOString(),
+        website_analysis: websiteAnalysis,
+      }).eq("id", chatbot_id);
+
+      await updateProgress({
+        status: "done",
+        current_title: `✅ Done! ${totalPages} pages, ${totalChunks} chunks`,
         pages_scraped: totalPages,
-        chunks_created: totalChunks,
-        analysis: websiteAnalysis,
-      }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+      });
+
+      console.log(`[Pipeline] ✅ Complete! ${totalPages} pages | ${totalChunks} chunks`);
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          pages_scraped: totalPages,
+          chunks_created: totalChunks,
+          analysis: websiteAnalysis,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    } // End of train phase block
+
   } catch (e) {
     console.error("scrape-train error:", e);
     return new Response(
