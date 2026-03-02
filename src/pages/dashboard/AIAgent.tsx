@@ -26,6 +26,9 @@ export default function AIAgent() {
   const [editingPrompt, setEditingPrompt] = useState(false);
   const [promptDraft, setPromptDraft] = useState("");
 
+  // Progress state for retraining
+  const [progress, setProgress] = useState({ percentage: 0, status: "idle", currentTitle: "" });
+
   // Parse website_analysis from chatbot
   const analysis: Record<string, any> = (chatbot as any)?.website_analysis || {};
 
@@ -42,6 +45,47 @@ export default function AIAgent() {
       content: `Hi! I'm your AI agent for ${business?.name || "your business"}. Ask me anything to test my responses.`,
     }]);
   }, [chatbot, business]);
+
+  // Poll progress during retraining
+  useEffect(() => {
+    if (!retraining || !chatbot) return;
+
+    const poll = async () => {
+      try {
+        const { data: prog } = await supabase
+          .from("scraping_progress")
+          .select("*")
+          .eq("chatbot_id", chatbot.id)
+          .single();
+
+        if (prog) {
+          const phasePct: Record<string, number> = {
+            running: 25, extracting: 50, embedding: 70, generating_prompts: 88, done: 100, error: 0,
+          };
+          const pct = phasePct[prog.status || "running"] ?? 10;
+
+          setProgress({
+            percentage: pct,
+            status: prog.status || "running",
+            currentTitle: prog.current_title || ""
+          });
+
+          if (prog.status === "done" || prog.status === "error") {
+            setRetraining(false);
+            await refetchChatbot();
+            const { data } = await supabase.from("training_sources").select("*").eq("chatbot_id", chatbot.id);
+            if (data) setSources(data);
+          }
+        }
+      } catch (e) {
+        console.error("Poll error:", e);
+      }
+    };
+
+    poll();
+    const interval = setInterval(poll, 2000);
+    return () => clearInterval(interval);
+  }, [retraining, chatbot, refetchChatbot]);
 
   const sendMessage = async () => {
     if (!input.trim() || !chatbot || streaming) return;
@@ -104,19 +148,18 @@ export default function AIAgent() {
   const retrain = async () => {
     if (!business || !chatbot) return;
     setRetraining(true);
+    setProgress({ percentage: 5, status: "running", currentTitle: "Connecting..." });
     try {
       const { error } = await supabase.functions.invoke("scrape-train", {
         body: { business_id: business.id, chatbot_id: chatbot.id },
       });
       if (error) throw error;
-      toast({ title: "Retraining complete!", description: "Your AI has been updated with fresh website data." });
-      await refetchChatbot();
-      const { data } = await supabase.from("training_sources").select("*").eq("chatbot_id", chatbot.id);
-      setSources(data || []);
+      toast({ title: "Retraining started!", description: "Your AI agent is processing new data." });
+      // State is now entirely managed by poll
     } catch (e: any) {
-      toast({ title: "Retrain failed", description: e.message, variant: "destructive" });
+      toast({ title: "Retrain command failed", description: e.message, variant: "destructive" });
+      setRetraining(false);
     }
-    setRetraining(false);
   };
 
   const savePrompt = async () => {
@@ -133,6 +176,8 @@ export default function AIAgent() {
     return "📝";
   };
 
+  const circumference = 2 * Math.PI * 24;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
@@ -140,13 +185,13 @@ export default function AIAgent() {
         <Badge
           variant="outline"
           className={`gap-1.5 ${chatbot?.status === "ready" ? "text-green border-green/30"
-              : chatbot?.status === "training" ? "text-amber border-amber/30"
-                : "text-muted-foreground border-border"
+            : chatbot?.status === "training" ? "text-amber border-amber/30"
+              : "text-muted-foreground border-border"
             }`}
         >
           <span className={`h-2 w-2 rounded-full ${chatbot?.status === "ready" ? "bg-green animate-pulse-dot"
-              : chatbot?.status === "training" ? "bg-amber animate-pulse"
-                : "bg-muted-foreground"
+            : chatbot?.status === "training" ? "bg-amber animate-pulse"
+              : "bg-muted-foreground"
             }`} />
           {chatbot?.status === "ready" ? "Ready" : chatbot?.status === "training" ? "Training..." : "Untrained"}
         </Badge>
@@ -337,51 +382,83 @@ export default function AIAgent() {
             </CardContent>
           </Card>
 
-          {/* System Prompt */}
-          <Card className="rounded-2xl">
+          {/* System Prompt Block (High Visibility) */}
+          <Card className="rounded-2xl border-primary/20 bg-primary/5 shadow-md">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base font-body">System Prompt</CardTitle>
+              <CardTitle className="text-base font-body flex gap-2 items-center">
+                <Bot className="h-4 w-4 text-primary" /> Core AI Instructions (System Prompt)
+              </CardTitle>
             </CardHeader>
             <CardContent>
               {editingPrompt ? (
-                <div className="space-y-3">
-                  <Textarea value={promptDraft} onChange={(e) => setPromptDraft(e.target.value)} rows={10} className="rounded-xl font-mono text-sm" />
+                <div className="space-y-3 animate-in fade-in zoom-in-95 duration-200">
+                  <Textarea value={promptDraft} onChange={(e) => setPromptDraft(e.target.value)} rows={12} className="rounded-xl font-mono text-xs leading-relaxed" />
                   <div className="flex gap-2">
-                    <Button size="sm" onClick={savePrompt} className="rounded-xl">Save</Button>
-                    <Button size="sm" variant="outline" onClick={() => setEditingPrompt(false)} className="rounded-xl">Cancel</Button>
+                    <Button size="sm" onClick={savePrompt} className="rounded-xl shadow-sm">Save Prompt</Button>
+                    <Button size="sm" variant="outline" onClick={() => setEditingPrompt(false)} className="rounded-xl bg-background">Cancel</Button>
                   </div>
                 </div>
               ) : (
-                <>
-                  <div className="bg-muted rounded-xl p-4 text-sm text-muted-foreground font-mono leading-relaxed max-h-40 overflow-y-auto">
-                    {chatbot?.system_prompt || "No system prompt generated yet. Train your AI first."}
+                <div className="space-y-3">
+                  <div className="bg-background rounded-xl p-4 text-xs text-muted-foreground font-mono leading-relaxed max-h-60 overflow-y-auto border border-border/50 relative group">
+                    {retraining ? (
+                      <div className="flex flex-col items-center justify-center py-6 text-muted font-medium">
+                        <Sparkles className="h-6 w-6 text-primary animate-pulse mb-2" />
+                        Generating fresh prompt...
+                      </div>
+                    ) : (
+                      <>{chatbot?.system_prompt || "No system prompt generated yet. Retrain your AI agent."}</>
+                    )}
                   </div>
-                  <Button variant="outline" size="sm" className="mt-3 rounded-xl" onClick={() => { setPromptDraft(chatbot?.system_prompt || ""); setEditingPrompt(true); }}>
-                    Edit prompt
+                  <Button variant="outline" size="sm" className="rounded-xl bg-background/50 hover:bg-background" onClick={() => { setPromptDraft(chatbot?.system_prompt || ""); setEditingPrompt(true); }} disabled={retraining}>
+                    Customize Instructions
                   </Button>
-                </>
+                </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Training Summary */}
-          <Card className="rounded-2xl">
+          {/* Training Summary & Status */}
+          <Card className="rounded-2xl shadow-sm">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base font-body">Training Summary</CardTitle>
+              <CardTitle className="text-base font-body">Training Control Center</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div><span className="text-muted-foreground">Total pages:</span> <span className="font-medium">{chatbot?.total_pages || 0}</span></div>
-                <div><span className="text-muted-foreground">Text chunks:</span> <span className="font-medium">{chatbot?.total_chunks || 0}</span></div>
-                <div><span className="text-muted-foreground">Last trained:</span> <span className="font-medium">{chatbot?.trained_at ? new Date(chatbot.trained_at).toLocaleString() : "Never"}</span></div>
-                <div><span className="text-muted-foreground">Status:</span> <span className="font-medium">{chatbot?.status || "untrained"}</span></div>
-              </div>
-              <div className="flex gap-3 mt-4">
-                <Button variant="outline" size="sm" className="rounded-xl gap-1" onClick={retrain} disabled={retraining}>
-                  {retraining ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
-                  {retraining ? "Retraining..." : "Retrain"}
-                </Button>
-              </div>
+              {retraining ? (
+                <div className="flex items-center gap-6 py-2">
+                  <div className="relative w-16 h-16 shrink-0">
+                    <svg className="w-full h-full -rotate-90" viewBox="0 0 54 54">
+                      <circle cx="27" cy="27" r="24" fill="none" strokeWidth="4" className="stroke-muted" />
+                      <circle
+                        cx="27" cy="27" r="24" fill="none" strokeWidth="4"
+                        className="stroke-primary transition-all duration-500"
+                        strokeLinecap="round"
+                        strokeDasharray={circumference}
+                        strokeDashoffset={circumference - (circumference * progress.percentage) / 100}
+                      />
+                    </svg>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="text-xs font-bold">{progress.percentage}%</span>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-foreground">Scraping & Training...</p>
+                    <p className="text-xs text-muted-foreground">{progress.currentTitle || "Connecting to website..."}</p>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-4 text-sm mb-4">
+                    <div><span className="text-muted-foreground block text-xs uppercase mb-1">Total Pages</span> <span className="font-medium">{chatbot?.total_pages || 0}</span></div>
+                    <div><span className="text-muted-foreground block text-xs uppercase mb-1">Text Chunks</span> <span className="font-medium">{chatbot?.total_chunks || 0}</span></div>
+                    <div><span className="text-muted-foreground block text-xs uppercase mb-1">Last Trained</span> <span className="font-medium">{chatbot?.trained_at ? new Date(chatbot.trained_at).toLocaleString() : "Never"}</span></div>
+                    <div><span className="text-muted-foreground block text-xs uppercase mb-1">AI Status</span> <span className="font-medium capitalize">{chatbot?.status || "untrained"}</span></div>
+                  </div>
+                  <Button variant="default" size="sm" className="rounded-xl gap-2 w-full max-w-[200px]" onClick={retrain} disabled={retraining}>
+                    <RefreshCw className="h-4 w-4" /> Start Retraining
+                  </Button>
+                </>
+              )}
             </CardContent>
           </Card>
         </div>

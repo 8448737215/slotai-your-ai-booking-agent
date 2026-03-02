@@ -197,7 +197,17 @@ The system prompt you generate must guide the AI assistant perfectly. It should 
 Return ONLY the final system prompt text. Do not include introductory notes or markdown fences. Start the prompt clearly with "You are the AI assistant for ${businessName}."`;
 
   const result = await callLLM(prompt, 2500, 0.3);
-  return result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.`;
+  let cleanedResult = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.`;
+
+  // Clean up potential markdown formatting or conversational filler
+  cleanedResult = cleanedResult.replace(/```markdown/i, "").replace(/```/g, "").trim();
+  if (cleanedResult.toLowerCase().startsWith("here is")) {
+    const lines = cleanedResult.split("\n");
+    lines.shift(); // remove "Here is the..." line
+    cleanedResult = lines.join("\n").trim();
+  }
+
+  return cleanedResult;
 }
 
 // ── Generate Quick Prompts ──

@@ -56,13 +56,43 @@ export default function LiveDemo() {
     setMessages(allMsgs);
     setInput("");
 
-    // If demo chatbot/env not configured, fallback to a simple canned reply
-    if (!SUPABASE_URL || !SUPABASE_KEY || !DEMO_CHATBOT_ID) {
+    let targetChatbotId = DEMO_CHATBOT_ID;
+
+    // Automatically find a valid trained chatbot if DEMO_CHATBOT_ID isn't configured in .env
+    if (!SUPABASE_URL || !SUPABASE_KEY) {
       appendAssistantChunk(
-        "This is a demo. The live AI chat will use your trained website data once configured.",
+        "Please connect your Supabase instance to enable live chat capabilities.",
         allMsgs,
       );
       return;
+    }
+
+    if (!targetChatbotId) {
+      try {
+        const { createClient } = await import('@supabase/supabase-js');
+        const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+        const { data: firstBot } = await supabase
+          .from("chatbots")
+          .select("id")
+          .not("status", "eq", "untrained")
+          .limit(1)
+          .single();
+        if (firstBot) {
+          targetChatbotId = firstBot.id;
+        } else {
+          appendAssistantChunk(
+            "This is a demo interface. No AI Agents have been trained on your dashboard yet! Start training an agent to see me work live.",
+            allMsgs,
+          );
+          return;
+        }
+      } catch (e) {
+        appendAssistantChunk(
+          "Config missing. Train your core AI agent first or configure VITE_DEMO_CHATBOT_ID in .env",
+          allMsgs,
+        );
+        return;
+      }
     }
 
     setStreaming(true);
@@ -75,7 +105,7 @@ export default function LiveDemo() {
           Authorization: `Bearer ${SUPABASE_KEY}`,
         },
         body: JSON.stringify({
-          chatbot_id: DEMO_CHATBOT_ID,
+          chatbot_id: targetChatbotId,
           messages: allMsgs.map((m) => ({ role: m.role, content: m.text })),
         }),
       });
@@ -156,16 +186,15 @@ export default function LiveDemo() {
               <span className="w-2 h-2 rounded-full bg-green animate-pulse-dot ml-1" />
             </div>
 
-              {/* Messages */}
+            {/* Messages */}
             <div className="px-5 py-5 h-[320px] overflow-y-auto space-y-3">
               {messages.map((msg, i) => (
                 <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                   <div
-                    className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
-                      msg.role === "user"
-                        ? "bg-primary text-primary-foreground rounded-br-md"
-                        : "bg-surface-dark-foreground/10 text-surface-dark-foreground rounded-bl-md"
-                    }`}
+                    className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${msg.role === "user"
+                      ? "bg-primary text-primary-foreground rounded-br-md"
+                      : "bg-surface-dark-foreground/10 text-surface-dark-foreground rounded-bl-md"
+                      }`}
                   >
                     {msg.text}
                   </div>
