@@ -1,25 +1,47 @@
-import { useState } from "react";
-import { Copy, Check, ExternalLink, Phone } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Copy, Check, ExternalLink, Code, Globe, Zap } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-
-const embedCode = `<!-- SlotAI Widget -->
-<script
-  src="https://cdn.slotai.in/widget.js"
-  data-bot-id="abc123xyz">
-</script>`;
-
-const platforms = ["WordPress", "Wix", "Squarespace", "Shopify", "Webflow"];
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function Embed() {
+  const { user } = useAuth();
   const [copied, setCopied] = useState(false);
-  const [enableReminders, setEnableReminders] = useState(true);
+  const [chatbotId, setChatbotId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      if (!user) return;
+      const { data: biz } = await supabase
+        .from("businesses")
+        .select("id")
+        .eq("user_id", user.id)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .single();
+
+      if (biz) {
+        const { data: cb } = await supabase
+          .from("chatbots")
+          .select("id")
+          .eq("business_id", biz.id)
+          .order("trained_at", { ascending: false, nullsFirst: false })
+          .limit(1)
+          .single();
+
+        if (cb) setChatbotId(cb.id);
+      }
+      setLoading(false);
+    })();
+  }, [user]);
+
+  const widgetOrigin = window.location.origin;
+  const embedCode = chatbotId
+    ? `<!-- SlotAI Chat Widget -->\n<script\n  src="${widgetOrigin}/widget.js"\n  data-bot-id="${chatbotId}">\n</script>`
+    : "<!-- Loading your chatbot ID... -->";
 
   const copyCode = () => {
     navigator.clipboard.writeText(embedCode);
@@ -28,119 +50,133 @@ export default function Embed() {
   };
 
   return (
-    <Tabs defaultValue="widget" className="space-y-6">
-      <TabsList className="rounded-xl bg-muted">
-        <TabsTrigger value="widget" className="rounded-lg">🌐 Website Widget</TabsTrigger>
-        <TabsTrigger value="voice" className="rounded-lg">📞 Voice Agent</TabsTrigger>
-        <TabsTrigger value="reminders" className="rounded-lg">🔔 Reminders</TabsTrigger>
-      </TabsList>
+    <div className="space-y-6">
+      {/* Hero */}
+      <div className="bg-gradient-to-r from-foreground to-foreground/80 text-primary-foreground rounded-2xl p-6">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="p-2 bg-white/10 rounded-xl">
+            <Code className="h-5 w-5" />
+          </div>
+          <h2 className="text-xl font-semibold">Add AI Chat to Your Website</h2>
+        </div>
+        <p className="text-sm opacity-80 max-w-lg">
+          Just paste one line of code and your AI booking assistant will appear on your website — ready to chat with customers and take bookings 24/7.
+        </p>
+      </div>
 
-      <TabsContent value="widget" className="space-y-6">
-        <Card className="rounded-2xl">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-body">Your embed code</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="bg-surface-dark rounded-xl p-4 relative">
-              <pre className="text-sm text-surface-dark-foreground font-mono whitespace-pre-wrap">{embedCode}</pre>
-              <Button
-                variant="ghost" size="sm"
-                className="absolute top-2 right-2 text-surface-dark-foreground hover:text-white"
-                onClick={copyCode}
-              >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                {copied ? "Copied" : "Copy"}
-              </Button>
-            </div>
-            <p className="text-sm text-muted-foreground mt-3">Paste this before the {"</body>"} tag on every page of your website.</p>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-2xl">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-body">Platform Guides</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-3">
-              {platforms.map(p => (
-                <Button key={p} variant="outline" className="rounded-xl gap-2">
-                  {p} <ExternalLink className="h-3 w-3" />
-                </Button>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </TabsContent>
-
-      <TabsContent value="voice" className="space-y-6">
-        <Card className="rounded-2xl">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-body">Your SlotAI Phone Number</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-3 bg-muted rounded-xl p-4">
-              <Phone className="h-5 w-5 text-muted-foreground" />
-              <span className="font-mono text-lg">+91 80 4567 8901</span>
-              <Button variant="ghost" size="sm" className="ml-auto"><Copy className="h-4 w-4" /></Button>
-            </div>
-            <p className="text-sm text-muted-foreground mt-3">Forward your existing business number to this number to activate the AI voice agent.</p>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-2xl">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-body">Voice Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label className="text-sm">Language</Label>
-              <div className="flex gap-3">
-                {["English", "Hindi", "Both (auto-detect)"].map(l => (
-                  <Badge key={l} variant="outline" className="cursor-pointer hover:bg-muted px-3 py-1.5">{l}</Badge>
-                ))}
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <Badge variant="secondary" className="bg-green/10 text-green gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-green" /> Voice agent active
+      {/* Embed Code */}
+      <Card className="rounded-2xl border-2 border-dashed">
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base font-body flex items-center gap-2">
+              <Zap className="h-4 w-4 text-amber-500" /> Your Embed Code
+            </CardTitle>
+            {chatbotId && (
+              <Badge variant="secondary" className="bg-green-500/10 text-green-600 text-xs">
+                ● Agent Ready
               </Badge>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="bg-muted rounded-xl p-6 text-center text-sm text-muted-foreground">
+              Loading your chatbot...
             </div>
-          </CardContent>
-        </Card>
-      </TabsContent>
+          ) : !chatbotId ? (
+            <div className="bg-amber-50 dark:bg-amber-500/10 rounded-xl p-6 text-center">
+              <p className="text-sm text-amber-700 dark:text-amber-400 font-medium">
+                ⚠️ No AI agent found. Complete the onboarding first to create your chatbot.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="bg-gray-950 rounded-xl p-4 relative group">
+                <pre className="text-sm text-green-400 font-mono whitespace-pre-wrap leading-relaxed">{embedCode}</pre>
+                <Button
+                  variant="ghost" size="sm"
+                  className="absolute top-2 right-2 text-gray-400 hover:text-white bg-gray-800/60 hover:bg-gray-700"
+                  onClick={copyCode}
+                >
+                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  {copied ? " Copied!" : " Copy"}
+                </Button>
+              </div>
+              <p className="text-sm text-muted-foreground mt-3">
+                Paste this snippet before the <code className="bg-muted px-1.5 py-0.5 rounded text-xs">&lt;/body&gt;</code> tag on every page of your website.
+              </p>
+            </>
+          )}
+        </CardContent>
+      </Card>
 
-      <TabsContent value="reminders" className="space-y-6">
-        <Card className="rounded-2xl">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-body">Automatic Reminder Calls</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <Label className="text-sm">Enable reminder calls</Label>
-              <Switch checked={enableReminders} onCheckedChange={setEnableReminders} />
+      {/* Step by Step Instructions */}
+      <Card className="rounded-2xl">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base font-body">📋 Integration Guide</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Step 1 */}
+          <div className="flex gap-3">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-foreground text-primary-foreground text-xs font-bold flex items-center justify-center">1</div>
+            <div>
+              <p className="text-sm font-medium">Copy the embed code above</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Click the "Copy" button to copy the widget script to your clipboard.</p>
             </div>
-            <div className="space-y-2">
-              <Label className="text-sm">When to call</Label>
-              <div className="space-y-2">
-                {["2 hours before appointment", "1 day before appointment"].map((t, i) => (
-                  <label key={i} className="flex items-center gap-2 text-sm">
-                    <input type="radio" name="reminder" defaultChecked={i === 0} className="accent-foreground" />
-                    {t}
-                  </label>
-                ))}
+          </div>
+          {/* Step 2 */}
+          <div className="flex gap-3">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-foreground text-primary-foreground text-xs font-bold flex items-center justify-center">2</div>
+            <div>
+              <p className="text-sm font-medium">Open your website's HTML</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Find your website's main HTML file, theme file, or page editor.</p>
+            </div>
+          </div>
+          {/* Step 3 */}
+          <div className="flex gap-3">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-foreground text-primary-foreground text-xs font-bold flex items-center justify-center">3</div>
+            <div>
+              <p className="text-sm font-medium">Paste before <code className="bg-muted px-1 py-0.5 rounded text-xs">&lt;/body&gt;</code></p>
+              <p className="text-xs text-muted-foreground mt-0.5">Place the snippet just before the closing body tag. Save and publish.</p>
+            </div>
+          </div>
+          {/* Step 4 */}
+          <div className="flex gap-3">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-green-500 text-white text-xs font-bold flex items-center justify-center">✓</div>
+            <div>
+              <p className="text-sm font-medium">Done! Your AI chat widget will appear</p>
+              <p className="text-xs text-muted-foreground mt-0.5">A chat bubble will appear on the bottom-right corner of your website, ready to help customers.</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Platform-specific guides */}
+      <Card className="rounded-2xl">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base font-body flex items-center gap-2">
+            <Globe className="h-4 w-4" /> Platform-Specific Instructions
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {[
+            { name: "WordPress", emoji: "🔷", desc: "Go to Appearance → Theme File Editor → footer.php. Paste the code before </body>. Or use a plugin like 'Insert Headers and Footers'." },
+            { name: "Shopify", emoji: "🟢", desc: "Go to Online Store → Themes → Edit code → theme.liquid. Paste the code just before the closing </body> tag." },
+            { name: "Wix", emoji: "🔵", desc: "Go to Settings → Advanced → Custom Code. Add the embed code and set it to load on all pages in the body (end)." },
+            { name: "Squarespace", emoji: "⬛", desc: "Go to Settings → Advanced → Code Injection. Paste the code in the Footer section." },
+            { name: "Webflow", emoji: "🟣", desc: "Go to Project Settings → Custom Code. Paste the code in the Footer Code section." },
+            { name: "Custom HTML", emoji: "📄", desc: "Simply paste the embed code before </body> in your HTML file. Works with any static site, React, Next.js, etc." },
+          ].map(p => (
+            <div key={p.name} className="flex items-start gap-3 p-3 rounded-xl bg-muted/50 hover:bg-muted transition-colors">
+              <span className="text-lg">{p.emoji}</span>
+              <div>
+                <p className="text-sm font-medium">{p.name}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{p.desc}</p>
               </div>
             </div>
-            <div className="space-y-2">
-              <Label className="text-sm">Reminder script preview</Label>
-              <Textarea
-                className="rounded-xl font-mono text-xs"
-                rows={4}
-                defaultValue={`Hi [Customer Name]! This is a reminder from John's Salon. You have a [Service] appointment scheduled for today at [Time]. Press 1 to confirm or 2 to cancel. Thank you!`}
-              />
-            </div>
-          </CardContent>
-        </Card>
-      </TabsContent>
-    </Tabs>
+          ))}
+        </CardContent>
+      </Card>
+    </div>
   );
 }

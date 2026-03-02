@@ -28,7 +28,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { chatbot_id, messages, session_id } = await req.json();
+    const { chatbot_id, messages, session_id, source_url } = await req.json();
 
     if (!chatbot_id || !messages?.length) {
       return new Response(JSON.stringify({ error: "chatbot_id and messages required" }), {
@@ -119,23 +119,26 @@ serve(async (req) => {
       });
     }
 
-    // Save conversation if session_id provided
+    // Save conversation and collect streamed response
+    let convId: string | null = null;
     if (session_id) {
       try {
-        // Upsert conversation
         const { data: conv } = await admin
           .from("conversations")
           .select("id")
           .eq("session_id", session_id)
           .single();
 
-        let convId: string;
         if (conv) {
           convId = conv.id;
+          await admin.from("conversations").update({
+            updated_at: new Date().toISOString(),
+            ...(source_url ? { source_url } : {}),
+          }).eq("id", convId);
         } else {
           const { data: newConv } = await admin
             .from("conversations")
-            .insert({ chatbot_id, session_id })
+            .insert({ chatbot_id, session_id, source_url: source_url || null })
             .select("id")
             .single();
           convId = newConv!.id;
@@ -152,7 +155,53 @@ serve(async (req) => {
       }
     }
 
-    return new Response(orResponse!.body, {
+    // Stream response to client while collecting full text for saving
+    const originalBody = orResponse!.body!;
+    const [streamForClient, streamForSave] = originalBody.tee();
+
+    // Background task: collect full assistant response and save to DB
+    const savePromise = (async () => {
+      if (!convId) return;
+      try {
+        const reader = streamForSave.getReader();
+        const decoder = new TextDecoder();
+        let fullText = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const chunk = decoder.decode(value, { stream: true });
+          const lines = chunk.split("\n");
+          for (const line of lines) {
+            if (!line.startsWith("data: ")) continue;
+            const data = line.slice(6).trim();
+            if (data === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(data);
+              const delta = parsed.choices?.[0]?.delta?.content;
+              if (delta) fullText += delta;
+            } catch { }
+          }
+        }
+        if (fullText) {
+          await admin.from("messages").insert({
+            conversation_id: convId,
+            role: "assistant",
+            content: fullText,
+          });
+          await admin.from("conversations").update({
+            updated_at: new Date().toISOString(),
+          }).eq("id", convId);
+        }
+      } catch (e) {
+        console.error("Save assistant message failed:", e);
+      }
+    })();
+
+    // Don't await savePromise — let it run in background
+    // EdgeRuntime will keep the promise alive after response is sent
+    savePromise.catch(e => console.error("Background save error:", e));
+
+    return new Response(streamForClient, {
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (e) {
