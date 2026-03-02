@@ -1,27 +1,35 @@
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
 
 const logos = [
-  "Glamour Studio", "MedCare Clinic", "Zen Spa", "Bistro 24",
-  "FitLife Gym", "Peak Coaching", "Urban Salon", "Dr. Patel's",
-  "The Yoga Room", "Fresh Bites",
+  { name: "Glamour Studio", emoji: "💇" },
+  { name: "MedCare Clinic", emoji: "🏥" },
+  { name: "Zen Spa", emoji: "🧖" },
+  { name: "Bistro 24", emoji: "🍽️" },
+  { name: "FitLife Gym", emoji: "💪" },
+  { name: "Peak Coaching", emoji: "🎯" },
+  { name: "Urban Salon", emoji: "✂️" },
+  { name: "Dr. Patel's", emoji: "⚕️" },
+  { name: "The Yoga Room", emoji: "🧘" },
+  { name: "Fresh Bites", emoji: "🥗" },
 ];
 
 export default function LogoStrip() {
   const ref = useScrollFadeIn();
 
   return (
-    <section ref={ref} className="fade-in-section py-12 bg-muted border-y border-border">
-      <p className="text-center text-sm text-muted-foreground mb-8">
-        Trusted by businesses across every industry
+    <section ref={ref} className="fade-in-section py-10 bg-white border-y border-gray-100">
+      <p className="text-center text-xs uppercase tracking-widest text-gray-400 mb-6 font-medium">
+        Trusted by businesses everywhere
       </p>
       <div className="overflow-hidden">
         <div className="flex animate-marquee whitespace-nowrap">
-          {[...logos, ...logos].map((name, i) => (
+          {[...logos, ...logos].map((item, i) => (
             <div
               key={i}
-              className="inline-flex items-center justify-center mx-8 opacity-40 hover:opacity-80 transition-opacity"
+              className="inline-flex items-center gap-2 mx-8 opacity-50 hover:opacity-90 transition-opacity"
             >
-              <span className="font-mono text-sm tracking-wide text-muted-foreground">{name}</span>
+              <span className="text-lg">{item.emoji}</span>
+              <span className="font-medium text-sm text-gray-500">{item.name}</span>
             </div>
           ))}
         </div>
