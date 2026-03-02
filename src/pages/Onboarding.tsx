@@ -54,11 +54,20 @@ export default function Onboarding() {
     setProgressTitle("Connecting to your website...");
     setProgressPct(10);
 
+    // Refresh session to ensure auth token is valid
+    const { data: sessionData } = await supabase.auth.getSession();
+    const currentUser = sessionData?.session?.user;
+    if (!currentUser) {
+      toast({ title: "Session expired", description: "Please log in again.", variant: "destructive" });
+      setPhase("url");
+      return;
+    }
+
     // Reuse existing business/chatbot when available to avoid duplicates
     const { data: existingBizRows } = await supabase
       .from("businesses")
       .select("id")
-      .eq("user_id", user!.id)
+      .eq("user_id", currentUser.id)
       .order("updated_at", { ascending: false })
       .limit(1);
 
@@ -86,7 +95,7 @@ export default function Onboarding() {
     } else {
       const { data: biz, error: bizErr } = await supabase
         .from("businesses")
-        .insert({ user_id: user!.id, name: "My Business", website_url: normalizedUrl, onboarding_step: 2 })
+        .insert({ user_id: currentUser.id, name: "My Business", website_url: normalizedUrl, onboarding_step: 2 })
         .select("id")
         .single();
 
