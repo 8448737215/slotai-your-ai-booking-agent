@@ -22,7 +22,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
       setChecking(false);
     }
     checkStatus();
-  }, [user]);
+  }, [user, location.pathname]);
 
   if (loading || checking) {
     return (
