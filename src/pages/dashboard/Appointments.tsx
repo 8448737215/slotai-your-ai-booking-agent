@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
-import { Calendar, List, MoreHorizontal, RefreshCw, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Calendar, List, MoreHorizontal, RefreshCw, Search, MessageSquare } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,12 +20,14 @@ interface Appointment {
   status: string;
   source: string | null;
   notes: string | null;
+  session_id: string | null;
   created_at: string;
 }
 
 export default function Appointments() {
   const { business } = useBusiness();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<Appointment | null>(null);
@@ -230,6 +233,16 @@ export default function Appointments() {
                 </div>
               ))}
               <div className="flex flex-col gap-2 pt-4">
+                {detail.session_id && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-xl gap-1"
+                    onClick={() => navigate(`/dashboard/chats?session=${detail.session_id}`)}
+                  >
+                    <MessageSquare className="h-4 w-4" /> View Chat History
+                  </Button>
+                )}
                 {detail.status === "confirmed" && (
                   <Button
                     variant="outline"

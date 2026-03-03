@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Search, Bot, User, MessageSquare, Loader2, Clock, Globe } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -101,7 +102,14 @@ export default function ChatHistory() {
       }));
 
       setConversations(enriched);
-      if (enriched.length > 0) setSelected(enriched[0]);
+      // Auto-select by session_id from query param, or first conversation
+      const sessionParam = new URLSearchParams(window.location.search).get("session");
+      if (sessionParam) {
+        const match = enriched.find(c => c.session_id === sessionParam);
+        setSelected(match || enriched[0]);
+      } else if (enriched.length > 0) {
+        setSelected(enriched[0]);
+      }
     } catch (e) {
       console.error("Load conversations failed:", e);
     }
@@ -236,8 +244,8 @@ export default function ChatHistory() {
               {selected.messages.map(m => (
                 <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                   <div className={`max-w-[80%] px-3 py-2 rounded-xl text-sm ${m.role === "user"
-                      ? "bg-foreground text-primary-foreground"
-                      : "bg-muted text-foreground"
+                    ? "bg-foreground text-primary-foreground"
+                    : "bg-muted text-foreground"
                     }`}>
                     {m.role !== "user" && <Bot className="h-3 w-3 inline mr-1 opacity-60" />}
                     {m.content}

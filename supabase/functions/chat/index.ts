@@ -15,179 +15,73 @@ const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MODEL = "arcee-ai/trinity-large-preview:free";
 const MAX_ITERATIONS = 5;
 
-// ── TOOL DEFINITIONS ──────────────────────────────────
-const BOOKING_TOOLS = [
-  {
-    type: "function" as const,
-    function: {
-      name: "check_availability",
-      description: "Check if a specific date and time slot is available for booking. Call this before confirming any booking. Returns available=true/false and nearby available slots if the requested one is taken.",
-      parameters: {
-        type: "object",
-        properties: {
-          date: { type: "string", description: "Date in YYYY-MM-DD format" },
-          time: { type: "string", description: "Time in HH:MM 24h format" },
-          service: { type: "string", description: "Service the user wants to book" },
-        },
-        required: ["date", "time"],
-      },
-    },
-  },
-  {
-    type: "function" as const,
-    function: {
-      name: "create_booking",
-      description: "Create a confirmed booking after collecting all required details and verifying availability. Only call this when you have: customer name, phone, service, date, time.",
-      parameters: {
-        type: "object",
-        properties: {
-          customer_name: { type: "string" },
-          customer_phone: { type: "string" },
-          service: { type: "string" },
-          date: { type: "string", description: "YYYY-MM-DD" },
-          time: { type: "string", description: "HH:MM" },
-          location: { type: "string", description: "Location or branch if multiple" },
-          notes: { type: "string", description: "Any special requests" },
-        },
-        required: ["customer_name", "customer_phone", "service", "date", "time"],
-      },
-    },
-  },
-  {
-    type: "function" as const,
-    function: {
-      name: "get_bookings",
-      description: "Look up existing bookings for a customer by their phone number. Use when user asks about their booking or wants to reschedule or cancel.",
-      parameters: {
-        type: "object",
-        properties: {
-          phone: { type: "string", description: "Customer phone number" },
-        },
-        required: ["phone"],
-      },
-    },
-  },
-];
-
 // ── TOOL IMPLEMENTATIONS ──────────────────────────────
 
-async function checkAvailability(
-  admin: any,
-  businessId: string,
-  date: string,
-  time: string,
-  _service?: string,
-) {
+async function checkAvailability(admin: any, businessId: string, date: string, time: string) {
   try {
-    // Check if this slot is already booked
+    const timeWithSec = time.length === 5 ? time + ":00" : time;
     const { data: existing } = await admin
       .from("appointments")
-      .select("id, appointment_time")
+      .select("id")
       .eq("business_id", businessId)
       .eq("appointment_date", date)
-      .eq("appointment_time", time + ":00")
+      .eq("appointment_time", timeWithSec)
       .eq("status", "confirmed");
 
-    // Check if slot is blocked by owner
     const { data: blocked } = await admin
       .from("blocked_slots")
       .select("id")
       .eq("business_id", businessId)
       .eq("slot_date", date)
-      .eq("slot_time", time + ":00");
+      .eq("slot_time", timeWithSec);
 
-    const isAvailable =
-      (!existing || existing.length === 0) &&
-      (!blocked || blocked.length === 0);
+    const isAvailable = (!existing || existing.length === 0) && (!blocked || blocked.length === 0);
 
     if (isAvailable) {
-      return {
-        available: true,
-        date,
-        time,
-        message: `Slot at ${time} on ${date} is available.`,
-      };
+      return { available: true, date, time, message: `Slot at ${time} on ${date} is available.` };
     }
 
-    // Find nearby available slots (same day)
-    const { data: dayBookings } = await admin
-      .from("appointments")
-      .select("appointment_time")
-      .eq("business_id", businessId)
-      .eq("appointment_date", date)
-      .eq("status", "confirmed");
-
-    const { data: dayBlocked } = await admin
-      .from("blocked_slots")
-      .select("slot_time")
-      .eq("business_id", businessId)
-      .eq("slot_date", date);
-
+    // Find alternatives
+    const { data: dayBookings } = await admin.from("appointments").select("appointment_time").eq("business_id", businessId).eq("appointment_date", date).eq("status", "confirmed");
+    const { data: dayBlocked } = await admin.from("blocked_slots").select("slot_time").eq("business_id", businessId).eq("slot_date", date);
     const taken = new Set([
       ...(dayBookings || []).map((b: any) => b.appointment_time?.slice(0, 5)),
       ...(dayBlocked || []).map((b: any) => b.slot_time?.slice(0, 5)),
     ]);
-
-    const allSlots = [
-      "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00",
-      "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00",
-    ];
+    const allSlots = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00"];
     const alternatives = allSlots.filter((s) => !taken.has(s)).slice(0, 5);
 
     return {
-      available: false,
-      date,
-      time,
-      message: `Slot at ${time} on ${date} is already taken.`,
-      alternatives:
-        alternatives.length > 0
-          ? `Available slots on ${date}: ${alternatives.join(", ")}`
-          : `No slots available on ${date}. Try another date.`,
+      available: false, date, time,
+      message: `Slot at ${time} on ${date} is taken.`,
+      alternatives: alternatives.length > 0 ? alternatives.join(", ") : "No slots available that day.",
     };
   } catch (e: any) {
     return { available: false, error: e.message };
   }
 }
 
-async function createBooking(
-  admin: any,
-  businessId: string,
-  chatbotId: string,
-  sessionId: string | null,
-  args: any,
-) {
+async function createBooking(admin: any, businessId: string, chatbotId: string, sessionId: string | null, args: any) {
   try {
-    const { data, error } = await admin
-      .from("appointments")
-      .insert({
-        business_id: businessId,
-        chatbot_id: chatbotId,
-        session_id: sessionId || null,
-        customer_name: args.customer_name,
-        customer_phone: args.customer_phone,
-        service_name: args.service,
-        appointment_date: args.date,
-        appointment_time: args.time,
-        notes: args.notes || null,
-        status: "confirmed",
-        source: "chat",
-      })
-      .select()
-      .single();
+    const { data, error } = await admin.from("appointments").insert({
+      business_id: businessId,
+      chatbot_id: chatbotId,
+      session_id: sessionId || null,
+      customer_name: args.customer_name,
+      customer_phone: args.customer_phone,
+      service_name: args.service,
+      appointment_date: args.date,
+      appointment_time: args.time,
+      notes: args.notes || null,
+      status: "confirmed",
+      source: "chat",
+    }).select().single();
 
     if (error) throw error;
-
     return {
       success: true,
       booking_id: data.id,
-      message: `Booking confirmed! ${args.customer_name} is booked for ${args.service} on ${args.date} at ${args.time}.`,
-      details: {
-        name: args.customer_name,
-        phone: args.customer_phone,
-        service: args.service,
-        date: args.date,
-        time: args.time,
-      },
+      message: `Booking confirmed! ${args.customer_name} booked for ${args.service} on ${args.date} at ${args.time}.`,
     };
   } catch (e: any) {
     return { success: false, error: e.message };
@@ -196,28 +90,11 @@ async function createBooking(
 
 async function getBookings(admin: any, businessId: string, phone: string) {
   try {
-    const { data } = await admin
-      .from("appointments")
-      .select("*")
-      .eq("business_id", businessId)
-      .eq("customer_phone", phone)
-      .eq("status", "confirmed")
-      .order("appointment_date", { ascending: true })
-      .limit(5);
-
-    if (!data || data.length === 0) {
-      return { found: false, message: `No confirmed bookings found for phone: ${phone}` };
-    }
-
+    const { data } = await admin.from("appointments").select("*").eq("business_id", businessId).eq("customer_phone", phone).eq("status", "confirmed").order("appointment_date", { ascending: true }).limit(5);
+    if (!data || data.length === 0) return { found: false, message: `No bookings found for ${phone}` };
     return {
       found: true,
-      bookings: data.map((b: any) => ({
-        id: b.id,
-        service: b.service_name,
-        date: b.appointment_date,
-        time: b.appointment_time,
-        status: b.status,
-      })),
+      bookings: data.map((b: any) => ({ service: b.service_name, date: b.appointment_date, time: b.appointment_time, status: b.status })),
     };
   } catch (e: any) {
     return { found: false, error: e.message };
@@ -229,14 +106,36 @@ async function getBookings(admin: any, businessId: string, phone: string) {
 async function embedText(text: string): Promise<number[]> {
   const res = await fetch("https://api.openai.com/v1/embeddings", {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${OPENAI_API_KEY}`,
-      "Content-Type": "application/json",
-    },
+    headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model: "text-embedding-3-small", input: text }),
   });
   const data = await res.json();
   return data.data?.[0]?.embedding || [];
+}
+
+// ── PARSE ACTION BLOCKS FROM AI TEXT ─────────────────
+
+function extractAction(text: string): { action: string; params: any; cleanText: string } | null {
+  // Look for ```action ... ``` or [ACTION] ... [/ACTION] or JSON blocks
+  const patterns = [
+    /```(?:json|action)?\s*\n?\s*(\{[\s\S]*?\})\s*\n?\s*```/i,
+    /\[ACTION\]\s*(\{[\s\S]*?\})\s*\[\/ACTION\]/i,
+    /ACTION:\s*(\{[\s\S]*?\})/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (match) {
+      try {
+        const parsed = JSON.parse(match[1]);
+        if (parsed.action) {
+          const cleanText = text.replace(match[0], "").trim();
+          return { action: parsed.action, params: parsed, cleanText };
+        }
+      } catch { }
+    }
+  }
+  return null;
 }
 
 // ── MAIN HANDLER ──────────────────────────────────────
@@ -249,23 +148,17 @@ serve(async (req) => {
 
     if (!chatbot_id || !messages?.length) {
       return new Response(JSON.stringify({ error: "chatbot_id and messages required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
     // 1. Get chatbot config
-    const { data: chatbot } = await admin
-      .from("chatbots")
-      .select("system_prompt, business_id")
-      .eq("id", chatbot_id)
-      .single();
-
+    const { data: chatbot } = await admin.from("chatbots").select("system_prompt, business_id").eq("id", chatbot_id).single();
     if (!chatbot) throw new Error("Chatbot not found");
 
-    // 2. RAG: Get relevant context from knowledge base
+    // 2. RAG context
     const lastUserMsg = [...messages].reverse().find((m: any) => m.role === "user")?.content || "";
     let context = "";
     try {
@@ -281,38 +174,54 @@ serve(async (req) => {
           context = "\n\nRelevant knowledge from website:\n" + docs.map((d: any) => d.content).join("\n---\n");
         }
       }
-    } catch (e) {
-      console.error("RAG search failed:", e);
-    }
+    } catch (e) { console.error("RAG failed:", e); }
 
-    // 3. Build system prompt with booking tools instructions
-    const systemPrompt =
-      (chatbot.system_prompt || "You are a helpful AI assistant.") +
-      context +
-      `
+    const todayStr = new Date().toISOString().split("T")[0];
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
 
-## BOOKING TOOLS
-You have access to tools to handle bookings. Use them autonomously:
-- When user wants to book → collect service, date, time, name, phone → call check_availability → if available call create_booking
-- When user asks about their booking → call get_bookings with their phone
-- Never make up availability — always call check_availability first
-- After create_booking succeeds → confirm warmly with all details
-- If slot unavailable → suggest alternatives from the tool response
-- If user says "tomorrow", convert to a YYYY-MM-DD date. Today is ${new Date().toISOString().split("T")[0]}.
-- For time, use 24h HH:MM format (e.g., 15:00 for 3 PM).`;
+    // 3. System prompt with booking instructions
+    const systemPrompt = (chatbot.system_prompt || "You are a helpful AI assistant.") + context + `
 
-    // 4. AGENTIC LOOP — keep calling AI until no more tool calls
-    const allMessages: any[] = [
-      { role: "system", content: systemPrompt },
-      ...messages,
-    ];
+## BOOKING CAPABILITIES
+You can help customers book appointments. When a customer wants to book, you MUST collect ALL of these details through conversation:
+1. **Service** they want
+2. **Date** (convert "tomorrow" to ${tomorrow}, "today" to ${todayStr})
+3. **Time** (use 24h format like 15:00 for 3 PM)
+4. **Customer name**
+5. **Phone number**
 
+IMPORTANT RULES:
+- Collect ALL 5 details before proceeding. Ask for missing ones conversationally.
+- Once you have ALL details, output an action block to check availability:
+
+\`\`\`action
+{"action": "check_availability", "date": "YYYY-MM-DD", "time": "HH:MM", "service": "service name"}
+\`\`\`
+
+- If availability check returns available, immediately output:
+
+\`\`\`action
+{"action": "create_booking", "customer_name": "Name", "customer_phone": "Phone", "service": "Service", "date": "YYYY-MM-DD", "time": "HH:MM"}
+\`\`\`
+
+- If user asks about existing bookings, ask for their phone and output:
+
+\`\`\`action
+{"action": "get_bookings", "phone": "phone number"}
+\`\`\`
+
+- NEVER make up availability. Always use the action blocks.
+- After a booking is confirmed, share ALL details: name, service, date, time, and a confirmation message.
+- Today is ${todayStr}. Tomorrow is ${tomorrow}.`;
+
+    // 4. Agentic loop
+    const allMessages: any[] = [{ role: "system", content: systemPrompt }, ...messages];
     let finalReply = "";
     let iterations = 0;
 
     while (iterations < MAX_ITERATIONS) {
       iterations++;
-      console.log(`[Chat] Agentic loop iteration ${iterations}`);
+      console.log(`[Chat] Iteration ${iterations}`);
 
       const res = await fetch(OPENROUTER_URL, {
         method: "POST",
@@ -324,144 +233,93 @@ You have access to tools to handle bookings. Use them autonomously:
         body: JSON.stringify({
           model: MODEL,
           messages: allMessages,
-          tools: BOOKING_TOOLS,
-          tool_choice: "auto",
-          max_tokens: 800,
+          stream: false,
           temperature: 0.7,
+          max_tokens: 800,
         }),
       });
 
       if (!res.ok) {
         const errText = await res.text();
-        console.error(`[Chat] AI call failed (${res.status}): ${errText}`);
+        console.error(`[Chat] AI failed (${res.status}): ${errText}`);
         throw new Error("AI model unavailable");
       }
 
       const data = await res.json();
-      const choice = data.choices?.[0];
-      const message = choice?.message;
+      const aiText = data.choices?.[0]?.message?.content || "";
+      console.log(`[Chat] AI response: ${aiText.slice(0, 200)}`);
 
-      if (!message) break;
+      // Check for action blocks in the AI's response
+      const actionResult = extractAction(aiText);
 
-      // Add assistant message to history
-      allMessages.push(message);
-
-      // If NO tool calls → AI is done, return text response
-      if (!message.tool_calls || message.tool_calls.length === 0) {
-        finalReply = message.content || "";
+      if (!actionResult) {
+        // No action block → final text response
+        finalReply = aiText;
         break;
       }
 
-      // Execute each tool call
-      for (const toolCall of message.tool_calls) {
-        const toolName = toolCall.function.name;
-        let toolArgs: any = {};
-        try {
-          toolArgs = JSON.parse(toolCall.function.arguments || "{}");
-        } catch {
-          toolArgs = {};
-        }
+      // Execute the action
+      const { action, params, cleanText } = actionResult;
+      console.log(`[Chat] Executing action: ${action}`, params);
 
-        console.log(`[Chat] Tool call: ${toolName}`, toolArgs);
+      let toolResult: any;
 
-        let toolResult: any;
-
-        if (toolName === "check_availability") {
-          toolResult = await checkAvailability(
-            admin,
-            chatbot.business_id,
-            toolArgs.date,
-            toolArgs.time,
-            toolArgs.service,
-          );
-        } else if (toolName === "create_booking") {
-          toolResult = await createBooking(
-            admin,
-            chatbot.business_id,
-            chatbot_id,
-            session_id,
-            toolArgs,
-          );
-        } else if (toolName === "get_bookings") {
-          toolResult = await getBookings(admin, chatbot.business_id, toolArgs.phone);
-        } else {
-          toolResult = { error: `Unknown tool: ${toolName}` };
-        }
-
-        console.log(`[Chat] Tool result:`, toolResult);
-
-        // Add tool result to messages
-        allMessages.push({
-          role: "tool",
-          tool_call_id: toolCall.id,
-          content: JSON.stringify(toolResult),
-        });
+      if (action === "check_availability") {
+        toolResult = await checkAvailability(admin, chatbot.business_id, params.date, params.time);
+      } else if (action === "create_booking") {
+        toolResult = await createBooking(admin, chatbot.business_id, chatbot_id, session_id, params);
+      } else if (action === "get_bookings") {
+        toolResult = await getBookings(admin, chatbot.business_id, params.phone);
+      } else {
+        finalReply = cleanText || aiText;
+        break;
       }
 
-      // Loop continues — AI reads tool results and responds
+      console.log(`[Chat] Tool result:`, JSON.stringify(toolResult));
+
+      // Add AI message (clean text) and tool result to conversation
+      allMessages.push({ role: "assistant", content: cleanText || `Executing ${action}...` });
+      allMessages.push({
+        role: "user",
+        content: `[SYSTEM] Tool result for ${action}: ${JSON.stringify(toolResult)}. Now respond to the customer naturally based on this result. If the check shows available, proceed to create the booking using an action block. If booking was created, confirm with ALL details warmly.`,
+      });
     }
 
-    // 5. Save conversation to DB
+    // 5. Save conversation
     let convId: string | null = null;
     if (session_id) {
       try {
-        const { data: conv } = await admin
-          .from("conversations")
-          .select("id")
-          .eq("session_id", session_id)
-          .single();
-
+        const { data: conv } = await admin.from("conversations").select("id").eq("session_id", session_id).single();
         if (conv) {
           convId = conv.id;
-          await admin
-            .from("conversations")
-            .update({
-              updated_at: new Date().toISOString(),
-              ...(source_url ? { source_url } : {}),
-            })
-            .eq("id", convId);
+          await admin.from("conversations").update({ updated_at: new Date().toISOString(), ...(source_url ? { source_url } : {}) }).eq("id", convId);
         } else {
-          const { data: newConv } = await admin
-            .from("conversations")
-            .insert({ chatbot_id, session_id, source_url: source_url || null })
-            .select("id")
-            .single();
+          const { data: newConv } = await admin.from("conversations").insert({ chatbot_id, session_id, source_url: source_url || null }).select("id").single();
           convId = newConv!.id;
         }
-
-        // Save user message
-        await admin.from("messages").insert({
-          conversation_id: convId,
-          role: "user",
-          content: lastUserMsg,
-        });
-
-        // Save assistant reply
+        await admin.from("messages").insert({ conversation_id: convId, role: "user", content: lastUserMsg });
         if (finalReply) {
-          await admin.from("messages").insert({
-            conversation_id: convId,
-            role: "assistant",
-            content: finalReply,
-          });
-          await admin
-            .from("conversations")
-            .update({ updated_at: new Date().toISOString() })
-            .eq("id", convId);
+          await admin.from("messages").insert({ conversation_id: convId, role: "assistant", content: finalReply });
+          await admin.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", convId);
         }
-      } catch (e) {
-        console.error("Save conversation failed:", e);
-      }
+      } catch (e) { console.error("Save conversation failed:", e); }
     }
 
-    // 6. Return final reply as SSE stream (for compatibility with existing frontend)
+    // 6. Return as SSE stream (compatible with existing frontend parser)
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
       start(controller) {
-        // Send the full reply as a single SSE chunk (non-streaming for tool-call responses)
-        const sseData = JSON.stringify({
-          choices: [{ delta: { content: finalReply } }],
-        });
-        controller.enqueue(encoder.encode(`data: ${sseData}\n\n`));
+        // Send as chunks for a more natural feel
+        const words = finalReply.split(" ");
+        let chunk = "";
+        for (let i = 0; i < words.length; i++) {
+          chunk += (i === 0 ? "" : " ") + words[i];
+          if (i % 3 === 2 || i === words.length - 1) {
+            const sseData = JSON.stringify({ choices: [{ delta: { content: chunk } }] });
+            controller.enqueue(encoder.encode(`data: ${sseData}\n\n`));
+            chunk = "";
+          }
+        }
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
         controller.close();
       },
@@ -473,8 +331,7 @@ You have access to tools to handle bookings. Use them autonomously:
   } catch (e) {
     console.error("chat error:", e);
     return new Response(JSON.stringify({ error: (e as Error).message }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
 });
