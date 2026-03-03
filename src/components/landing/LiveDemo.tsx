@@ -25,10 +25,24 @@ export default function LiveDemo() {
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const [sessionId, setSessionId] = useState(() => {
+    const stored = sessionStorage.getItem("slotai_demo_session");
+    if (stored) return stored;
+    const id = crypto.randomUUID();
+    sessionStorage.setItem("slotai_demo_session", id);
+    return id;
+  });
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, streaming]);
+
+  const clearChat = () => {
+    const newId = crypto.randomUUID();
+    sessionStorage.setItem("slotai_demo_session", newId);
+    setSessionId(newId);
+    setMessages([{ role: "assistant", text: "Hi! I'm the SlotAI demo agent. Ask me anything about SlotAI!" }]);
+  };
 
   const appendAssistantChunk = (chunk: string, baseMessages: Msg[]) => {
     setMessages((prev) => {
@@ -74,10 +88,19 @@ export default function LiveDemo() {
 
     setStreaming(true);
     try {
+      const chatHistory = allMsgs
+        .filter(m => m.text !== "Hi! I'm the SlotAI demo agent. Ask me anything about SlotAI!")
+        .map((m) => ({ role: m.role, content: m.text }));
+
       const resp = await fetch(`${SUPABASE_URL}/functions/v1/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_KEY}` },
-        body: JSON.stringify({ chatbot_id: targetChatbotId, messages: allMsgs.map((m) => ({ role: m.role, content: m.text })) }),
+        body: JSON.stringify({
+          chatbot_id: targetChatbotId,
+          messages: chatHistory,
+          session_id: sessionId,
+          source_url: window.location.href,
+        }),
       });
 
       if (!resp.ok || !resp.body) throw new Error("Chat stream failed");
@@ -150,16 +173,24 @@ export default function LiveDemo() {
               </div>
               <span className="font-medium text-sm">SlotAI Demo</span>
               <span className="w-2 h-2 rounded-full bg-green animate-pulse-dot ml-1" />
+              <div className="flex-1" />
+              {messages.length > 1 && (
+                <button
+                  onClick={clearChat}
+                  className="text-xs text-surface-dark-foreground/40 hover:text-surface-dark-foreground/80 transition-colors"
+                >
+                  New Chat
+                </button>
+              )}
             </div>
 
             <div className="px-5 py-5 h-[350px] overflow-y-auto space-y-3">
               {messages.map((msg, i) => (
                 <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
-                    msg.role === "user"
-                      ? "bg-primary text-primary-foreground rounded-br-md"
-                      : "bg-surface-dark-foreground/10 text-surface-dark-foreground rounded-bl-md"
-                  }`}>
+                  <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${msg.role === "user"
+                    ? "bg-primary text-primary-foreground rounded-br-md"
+                    : "bg-surface-dark-foreground/10 text-surface-dark-foreground rounded-bl-md"
+                    }`}>
                     {msg.text}
                   </div>
                 </div>

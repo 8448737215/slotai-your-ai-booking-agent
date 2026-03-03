@@ -40,6 +40,7 @@
             '<div class="slotai-hdr" style="background:' + c + '">' +
             '<div class="slotai-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8V4m0 0L9 7m3-3 3 3"/><rect x="4" y="8" width="16" height="12" rx="2"/><circle cx="9" cy="14" r="1.5" fill="currentColor"/><circle cx="15" cy="14" r="1.5" fill="currentColor"/></svg></div>' +
             '<span class="name">' + escHtml(config.name) + '</span>' +
+            '<button class="slotai-new-chat" id="slotai-new-chat" title="New Chat">↻</button>' +
             '<button class="close" id="slotai-close">&times;</button>' +
             '</div>' +
             '<div class="slotai-body" id="slotai-body"></div>' +
@@ -54,6 +55,7 @@
         document.getElementById("slotai-bubble").onclick = toggle;
         document.getElementById("slotai-close").onclick = toggle;
         document.getElementById("slotai-send").onclick = send;
+        document.getElementById("slotai-new-chat").onclick = newChat;
         document.getElementById("slotai-input").addEventListener("keydown", function (e) {
             if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
         });
@@ -82,6 +84,14 @@
 
     function addBotMsg(text) { messages.push({ role: "assistant", content: text }); renderMessages(); }
     function addUserMsg(text) { messages.push({ role: "user", content: text }); renderMessages(); }
+
+    function newChat() {
+        messages = [];
+        sessionId = crypto.randomUUID();
+        localStorage.setItem("slotai_session_" + botId, sessionId);
+        addBotMsg(config.welcome);
+        renderQuickPrompts();
+    }
 
     function renderMessages() {
         var body = document.getElementById("slotai-body");
@@ -216,6 +226,8 @@
             '.slotai-hdr .name{font-weight:600;font-size:15px;flex:1}' +
             '.slotai-hdr .close{background:none;border:none;color:#fff;cursor:pointer;font-size:20px;opacity:.8;transition:opacity .15s}' +
             '.slotai-hdr .close:hover{opacity:1}' +
+            '.slotai-new-chat{background:none;border:1px solid rgba(255,255,255,.3);color:#fff;cursor:pointer;font-size:14px;border-radius:8px;padding:2px 8px;opacity:.7;transition:opacity .15s;margin-left:auto}' +
+            '.slotai-new-chat:hover{opacity:1}' +
             '.slotai-avatar{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}' +
             '.slotai-avatar svg{width:20px;height:20px}' +
             '.slotai-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:#f9fafb}' +
