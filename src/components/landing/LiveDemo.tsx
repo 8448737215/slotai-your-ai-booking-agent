@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
-import { Send, Bot } from "lucide-react";
+import { Send, Bot, ArrowRight } from "lucide-react";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -15,11 +15,7 @@ const suggestedQuestions = [
 ];
 
 type MsgRole = "user" | "assistant";
-
-interface Msg {
-  role: MsgRole;
-  text: string;
-}
+interface Msg { role: MsgRole; text: string; }
 
 export default function LiveDemo() {
   const ref = useScrollFadeIn();
@@ -39,10 +35,7 @@ export default function LiveDemo() {
       const assistantIndex = prev.length === baseMessages.length + 1 ? prev.length - 1 : -1;
       if (assistantIndex >= 0 && prev[assistantIndex].role === "assistant") {
         const updated = [...prev];
-        updated[assistantIndex] = {
-          ...updated[assistantIndex],
-          text: updated[assistantIndex].text + chunk,
-        };
+        updated[assistantIndex] = { ...updated[assistantIndex], text: updated[assistantIndex].text + chunk };
         return updated;
       }
       return [...prev, { role: "assistant", text: chunk }];
@@ -58,62 +51,36 @@ export default function LiveDemo() {
 
     let targetChatbotId = DEMO_CHATBOT_ID;
 
-    // Automatically find a valid trained chatbot if DEMO_CHATBOT_ID isn't configured in .env
     if (!SUPABASE_URL || !SUPABASE_KEY) {
-      appendAssistantChunk(
-        "Please connect your Supabase instance to enable live chat capabilities.",
-        allMsgs,
-      );
+      appendAssistantChunk("Please connect your Supabase instance to enable live chat.", allMsgs);
       return;
     }
 
     if (!targetChatbotId) {
       try {
-        const { createClient } = await import('@supabase/supabase-js');
+        const { createClient } = await import("@supabase/supabase-js");
         const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-        const { data: firstBot } = await supabase
-          .from("chatbots")
-          .select("id")
-          .not("status", "eq", "untrained")
-          .limit(1)
-          .single();
-        if (firstBot) {
-          targetChatbotId = firstBot.id;
-        } else {
-          appendAssistantChunk(
-            "This is a demo interface. No AI Agents have been trained on your dashboard yet! Start training an agent to see me work live.",
-            allMsgs,
-          );
+        const { data: firstBot } = await supabase.from("chatbots").select("id").not("status", "eq", "untrained").limit(1).single();
+        if (firstBot) targetChatbotId = firstBot.id;
+        else {
+          appendAssistantChunk("No AI Agents have been trained yet! Start training an agent to see me work live.", allMsgs);
           return;
         }
-      } catch (e) {
-        appendAssistantChunk(
-          "Config missing. Train your core AI agent first or configure VITE_DEMO_CHATBOT_ID in .env",
-          allMsgs,
-        );
+      } catch {
+        appendAssistantChunk("Train your AI agent first or configure VITE_DEMO_CHATBOT_ID in .env", allMsgs);
         return;
       }
     }
 
     setStreaming(true);
-
     try {
       const resp = await fetch(`${SUPABASE_URL}/functions/v1/chat`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${SUPABASE_KEY}`,
-        },
-        body: JSON.stringify({
-          chatbot_id: targetChatbotId,
-          messages: allMsgs.map((m) => ({ role: m.role, content: m.text })),
-        }),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_KEY}` },
+        body: JSON.stringify({ chatbot_id: targetChatbotId, messages: allMsgs.map((m) => ({ role: m.role, content: m.text })) }),
       });
 
-      if (!resp.ok || !resp.body) {
-        throw new Error("Chat stream failed");
-      }
-
+      if (!resp.ok || !resp.body) throw new Error("Chat stream failed");
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -122,7 +89,6 @@ export default function LiveDemo() {
         const { done, value } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-
         let idx;
         while ((idx = buffer.indexOf("\n")) !== -1) {
           let line = buffer.slice(0, idx);
@@ -135,16 +101,13 @@ export default function LiveDemo() {
             const parsed = JSON.parse(jsonStr);
             const content = parsed.choices?.[0]?.delta?.content as string | undefined;
             if (content) appendAssistantChunk(content, allMsgs);
-          } catch {
-            // ignore malformed chunk
-          }
+          } catch { /* skip */ }
         }
       }
     } catch (e) {
       console.error(e);
       appendAssistantChunk("Sorry, something went wrong. Please try again.", allMsgs);
     }
-
     setStreaming(false);
   };
 
@@ -152,50 +115,51 @@ export default function LiveDemo() {
     <section ref={ref} id="demo" className="fade-in-section py-20 md:py-28 bg-surface-dark text-surface-dark-foreground">
       <div className="max-w-6xl mx-auto px-6">
         <div className="text-center mb-14">
+          <p className="text-sm uppercase tracking-widest text-surface-dark-foreground/40 mb-3 font-medium">Live Demo</p>
           <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl mb-4">
-            See it in action. Right now.
+            See it in action. <span className="italic">Right now.</span>
           </h2>
-          <p className="text-surface-dark-foreground/60 text-lg">
-            This demo is trained on SlotAI's own website. Ask it anything.
+          <p className="text-surface-dark-foreground/50 text-lg max-w-xl mx-auto">
+            This demo is trained on SlotAI's own website. Ask it anything — it responds in real time.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-[1fr_1.5fr] gap-10 items-start">
+        <div className="grid md:grid-cols-[1fr_1.6fr] gap-8 items-start">
           {/* Suggested questions */}
           <div>
-            <p className="text-sm text-surface-dark-foreground/50 mb-4 font-medium">Try asking:</p>
+            <p className="text-sm text-surface-dark-foreground/40 mb-4 font-medium uppercase tracking-wider">Try asking:</p>
             <div className="space-y-2">
               {suggestedQuestions.map((q) => (
                 <button
                   key={q}
                   onClick={() => sendMessage(q)}
-                  className="block w-full text-left text-sm border border-surface-dark-foreground/10 rounded-xl px-4 py-3 hover:bg-surface-dark-foreground/5 transition-colors"
+                  className="group w-full flex items-center justify-between text-left text-sm border border-surface-dark-foreground/10 rounded-xl px-4 py-3 hover:bg-surface-dark-foreground/5 transition-colors"
                 >
-                  → {q}
+                  <span>{q}</span>
+                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </button>
               ))}
             </div>
           </div>
 
           {/* Chat */}
-          <div className="rounded-2xl border border-surface-dark-foreground/10 bg-surface-dark-foreground/5 overflow-hidden">
-            {/* Header */}
+          <div className="rounded-2xl border border-surface-dark-foreground/10 bg-surface-dark-foreground/[0.03] overflow-hidden">
             <div className="flex items-center gap-2 px-5 py-3 border-b border-surface-dark-foreground/10">
-              <Bot className="w-5 h-5" />
+              <div className="w-7 h-7 rounded-full bg-surface-dark-foreground/10 flex items-center justify-center">
+                <Bot className="w-4 h-4" />
+              </div>
               <span className="font-medium text-sm">SlotAI Demo</span>
               <span className="w-2 h-2 rounded-full bg-green animate-pulse-dot ml-1" />
             </div>
 
-            {/* Messages */}
-            <div className="px-5 py-5 h-[320px] overflow-y-auto space-y-3">
+            <div className="px-5 py-5 h-[350px] overflow-y-auto space-y-3">
               {messages.map((msg, i) => (
                 <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                  <div
-                    className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${msg.role === "user"
+                  <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
+                    msg.role === "user"
                       ? "bg-primary text-primary-foreground rounded-br-md"
                       : "bg-surface-dark-foreground/10 text-surface-dark-foreground rounded-bl-md"
-                      }`}
-                  >
+                  }`}>
                     {msg.text}
                   </div>
                 </div>
@@ -212,7 +176,6 @@ export default function LiveDemo() {
               <div ref={chatEndRef} />
             </div>
 
-            {/* Input */}
             <div className="px-5 pb-5">
               <div className="flex items-center gap-2 border border-surface-dark-foreground/10 rounded-full px-4 py-2.5">
                 <input

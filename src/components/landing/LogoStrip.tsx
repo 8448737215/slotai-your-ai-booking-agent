@@ -10,8 +10,8 @@ export default function LogoStrip() {
   const ref = useScrollFadeIn();
 
   return (
-    <section ref={ref} className="fade-in-section py-12 bg-muted border-y border-border">
-      <p className="text-center text-sm text-muted-foreground mb-8">
+    <section ref={ref} className="fade-in-section py-10 border-y border-border">
+      <p className="text-center text-xs uppercase tracking-widest text-muted-foreground mb-6 font-medium">
         Trusted by businesses across every industry
       </p>
       <div className="overflow-hidden">
@@ -19,9 +19,9 @@ export default function LogoStrip() {
           {[...logos, ...logos].map((name, i) => (
             <div
               key={i}
-              className="inline-flex items-center justify-center mx-8 opacity-40 hover:opacity-80 transition-opacity"
+              className="inline-flex items-center justify-center mx-10 opacity-30 hover:opacity-70 transition-opacity"
             >
-              <span className="font-mono text-sm tracking-wide text-muted-foreground">{name}</span>
+              <span className="font-mono text-sm tracking-wide text-foreground">{name}</span>
             </div>
           ))}
         </div>

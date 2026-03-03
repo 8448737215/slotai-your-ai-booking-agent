@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X, Zap } from "lucide-react";
+import { Menu, X, Zap, ArrowRight } from "lucide-react";
 
 const navLinks = [
   { label: "Features", href: "#features" },
@@ -58,9 +58,10 @@ export default function Navbar() {
           </Link>
           <Link
             to="/login"
-            className="inline-flex items-center gap-1 text-sm font-medium bg-primary text-primary-foreground rounded-full px-5 py-2 hover:scale-[1.02] transition-transform"
+            className="inline-flex items-center gap-1.5 text-sm font-medium bg-primary text-primary-foreground rounded-full px-5 py-2 hover:scale-[1.02] transition-transform"
           >
-            Start Free →
+            Start Free
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
