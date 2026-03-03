@@ -13,7 +13,7 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MODEL = "arcee-ai/trinity-large-preview:free";
-const MAX_PAGES = 20;
+const MAX_PAGES = 8;
 
 // ━━ JINA AI READER ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

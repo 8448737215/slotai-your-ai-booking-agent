@@ -143,16 +143,23 @@ export default function AIAgent() {
   const retrain = async () => {
     if (!business || !chatbot) return;
     setRetraining(true);
-    setProgress({ percentage: 5, status: "running", currentTitle: "Connecting..." });
+    setProgress({ percentage: 0, status: "discovering", currentTitle: "🔍 Discovering pages..." });
     try {
-      const { error } = await supabase.functions.invoke("scrape-train", {
-        body: { business_id: business.id, chatbot_id: chatbot.id },
+      // Phase 1: Crawl + Analyze (stays under 150s edge function limit)
+      const { error: err1 } = await supabase.functions.invoke("scrape-train", {
+        body: { business_id: business.id, chatbot_id: chatbot.id, phase: "analyze" },
       });
-      if (error) throw error;
-      toast({ title: "Retraining started!", description: "Your AI agent is processing new data." });
-      // State is now entirely managed by poll
+      if (err1) throw err1;
+
+      // Phase 2: Embed + Generate Prompt (stays under 150s limit)
+      const { error: err2 } = await supabase.functions.invoke("scrape-train", {
+        body: { business_id: business.id, chatbot_id: chatbot.id, phase: "train" },
+      });
+      if (err2) throw err2;
+
+      toast({ title: "Training complete!", description: "Your AI agent has been retrained." });
     } catch (e: any) {
-      toast({ title: "Retrain command failed", description: e.message, variant: "destructive" });
+      toast({ title: "Training failed", description: e.message, variant: "destructive" });
       setRetraining(false);
     }
   };
