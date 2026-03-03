@@ -1,44 +1,78 @@
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
+import { X, Check, TrendingUp, TrendingDown } from "lucide-react";
 
-const features = [
-  { icon: "🌐", title: "Reads Your Website", desc: "Crawls every page, service, and FAQ automatically." },
-  { icon: "🤖", title: "Custom AI Personality", desc: "Tone, style, and responses tailored to your brand." },
-  { icon: "📅", title: "Full Booking Flow", desc: "Collects service, date, time, name, contact — done." },
-  { icon: "💬", title: "Any Language", desc: "Auto-detects and responds in 12+ languages." },
-  { icon: "⚡", title: "Live in 5 Minutes", desc: "Paste your URL, copy the embed code, go live." },
-  { icon: "🎯", title: "Keeps Users Engaged", desc: "Quick prompts, smart follow-ups, never drops off." },
-  { icon: "📊", title: "Analytics Dashboard", desc: "Every chat, booking, and insight at a glance." },
-  { icon: "🔒", title: "Private & Encrypted", desc: "Bank-level security. GDPR compliant. Your data stays yours." },
+const before = [
+  { text: "Calls go to voicemail at night", stat: "67% calls missed" },
+  { text: "Website visitors leave without booking", stat: "89% bounce rate" },
+  { text: "Receptionist answers same questions 50x/day", stat: "3hrs wasted" },
+  { text: "Missed appointments = lost revenue", stat: "₹50K/mo lost" },
+];
+
+const after = [
+  { text: "AI answers calls 24/7 in your brand voice", stat: "0 missed calls" },
+  { text: "Website visitors book instantly via chat", stat: "3x bookings" },
+  { text: "AI trained on YOUR content answers FAQs", stat: "95% resolved" },
+  { text: "Zero missed appointments with reminders", stat: "₹1.5L/mo saved" },
 ];
 
 export default function ProblemSolution() {
   const ref = useScrollFadeIn();
 
   return (
-    <section ref={ref} id="features" className="fade-in-section py-20 md:py-28 landing-bg relative">
+    <section ref={ref} className="fade-in-section py-20 md:py-28">
       <div className="max-w-6xl mx-auto px-6">
-        <div className="text-center mb-16">
-          <h2 className="landing-heading font-bold text-3xl sm:text-4xl md:text-5xl mb-4 text-[#e2e8f0]">
-            Everything your <span className="gradient-text">agent</span> knows
+        <div className="text-center mb-14">
+          <p className="text-sm uppercase tracking-widest text-muted-foreground mb-3 font-medium">The problem</p>
+          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl leading-tight">
+            Stop losing bookings to voicemail
+            <br className="hidden sm:block" /> and missed chats.
           </h2>
-          <p className="text-[#4a5568] text-lg max-w-xl mx-auto">
-            One AI agent that handles it all — from answering FAQs to booking appointments.
-          </p>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {features.map((f) => (
-            <div
-              key={f.title}
-              className="glass-card p-6 hover:-translate-y-1 transition-all duration-300 line-expand cursor-default group"
-            >
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#6ee7b7]/10 to-[#818cf8]/10 flex items-center justify-center mb-5 text-2xl">
-                {f.icon}
-              </div>
-              <h3 className="text-base font-semibold text-[#e2e8f0] mb-2">{f.title}</h3>
-              <p className="text-sm text-[#4a5568] leading-relaxed">{f.desc}</p>
+        <div className="grid md:grid-cols-2 gap-6">
+          {/* Before */}
+          <div className="rounded-2xl border border-destructive/15 bg-card p-8 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-destructive/[0.03] rounded-full blur-2xl" />
+            <div className="flex items-center gap-2 mb-6">
+              <TrendingDown className="w-5 h-5 text-destructive" />
+              <p className="text-lg font-semibold">Without SlotAI</p>
             </div>
-          ))}
+            <ul className="space-y-4">
+              {before.map((item) => (
+                <li key={item.text} className="flex items-start gap-3">
+                  <div className="w-5 h-5 rounded-full bg-destructive/10 flex items-center justify-center mt-0.5 shrink-0">
+                    <X className="w-3 h-3 text-destructive" />
+                  </div>
+                  <div className="flex-1">
+                    <span className="text-sm text-muted-foreground">{item.text}</span>
+                    <span className="block text-xs font-mono text-destructive/70 mt-0.5">{item.stat}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* After */}
+          <div className="rounded-2xl border border-green/20 bg-card p-8 relative overflow-hidden shadow-sm">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-green/[0.04] rounded-full blur-2xl" />
+            <div className="flex items-center gap-2 mb-6">
+              <TrendingUp className="w-5 h-5 text-green" />
+              <p className="text-lg font-semibold">With SlotAI</p>
+            </div>
+            <ul className="space-y-4">
+              {after.map((item) => (
+                <li key={item.text} className="flex items-start gap-3">
+                  <div className="w-5 h-5 rounded-full bg-green/10 flex items-center justify-center mt-0.5 shrink-0">
+                    <Check className="w-3 h-3 text-green" />
+                  </div>
+                  <div className="flex-1">
+                    <span className="text-sm text-foreground">{item.text}</span>
+                    <span className="block text-xs font-mono text-green/70 mt-0.5">{item.stat}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </section>

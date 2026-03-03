@@ -1,36 +1,25 @@
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
-import { Star } from "lucide-react";
+import { Star, Quote } from "lucide-react";
 
 const testimonials = [
   {
-    quote: "We used to miss at least 5-6 booking calls every night. SlotAI handles them all now. Revenue up 30% in month one.",
+    quote: "We used to miss at least 5-6 booking calls every night. SlotAI handles them all now. Revenue went up 30% in month 1.",
     name: "Priya Sharma",
-    role: "Owner, Tandoor Tales, Mumbai",
-    avatar: "PS",
+    role: "Owner, Glam Studio Delhi",
+    initials: "PS",
   },
   {
-    quote: "The AI knows our entire menu and packages. Customers love chatting with it. Setup took literally 5 minutes.",
-    name: "Dr. Meera Reddy",
-    role: "Founder, Serenity Spa, Bangalore",
-    avatar: "MR",
+    quote: "The voice agent is insane. Patients call, the AI books their appointment, and we get a notification. Zero effort on our end.",
+    name: "Dr. Rajesh Patel",
+    role: "Founder, MedCare Clinic Mumbai",
+    initials: "RP",
+    featured: true,
   },
   {
-    quote: "My salon bookings went from chaos to fully automated. The dashboard lets me see every conversation at a glance.",
+    quote: "Setup took 5 minutes. Literally pasted a script tag and our website started booking appointments on its own. Game changer.",
     name: "Ananya Verma",
-    role: "Manager, Urban Cuts, Delhi",
-    avatar: "AV",
-  },
-  {
-    quote: "Patients book appointments directly from our website now. No more back-and-forth phone calls. Brilliant product.",
-    name: "Dr. Vikram Joshi",
-    role: "Director, SmileDent Clinic, Hyderabad",
-    avatar: "VJ",
-  },
-  {
-    quote: "We embedded the widget on our yoga studio site. It handles class bookings, answers FAQs, and even suggests packages.",
-    name: "Kavya Nair",
-    role: "Founder, The Zen Room, Pune",
-    avatar: "KN",
+    role: "Manager, The Yoga Room Bangalore",
+    initials: "AV",
   },
 ];
 
@@ -38,36 +27,39 @@ export default function Testimonials() {
   const ref = useScrollFadeIn();
 
   return (
-    <section ref={ref} className="fade-in-section py-20 md:py-28 landing-bg">
+    <section ref={ref} className="fade-in-section py-20 md:py-28">
       <div className="max-w-6xl mx-auto px-6">
         <div className="text-center mb-14">
-          <h2 className="landing-heading font-bold text-3xl sm:text-4xl md:text-5xl mb-4 text-[#e2e8f0]">
-            Loved by <span className="gradient-text">businesses</span>
+          <p className="text-sm uppercase tracking-widest text-muted-foreground mb-3 font-medium">Testimonials</p>
+          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl">
+            Businesses <span className="italic">love</span> SlotAI.
           </h2>
         </div>
 
-        {/* Horizontal scroll */}
-        <div className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-4 scrollbar-hide" style={{ scrollbarWidth: 'none' }}>
+        <div className="grid md:grid-cols-3 gap-6">
           {testimonials.map((t) => (
             <div
               key={t.name}
-              className="glass-card p-6 min-w-[300px] max-w-[300px] snap-center shrink-0"
+              className={`rounded-2xl border p-7 relative ${
+                t.featured
+                  ? "border-primary bg-card shadow-lg scale-[1.02]"
+                  : "border-border bg-card hover:shadow-md transition-shadow"
+              }`}
             >
-              <div className="flex gap-0.5 mb-4">
-                {[1, 2, 3, 4, 5].map(i => (
-                  <Star key={i} className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
+              <Quote className="w-8 h-8 text-muted-foreground/10 absolute top-6 right-6" />
+              <div className="flex gap-0.5 mb-5">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star key={i} className="w-4 h-4 fill-amber text-amber" />
                 ))}
               </div>
-              <p className="text-sm text-[#e2e8f0]/80 leading-relaxed mb-6 italic">
-                "{t.quote}"
-              </p>
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#6ee7b7] to-[#818cf8] flex items-center justify-center text-xs font-bold text-[#0a0a0f]">
-                  {t.avatar}
+              <p className="text-sm leading-relaxed mb-6">"{t.quote}"</p>
+              <div className="flex items-center gap-3 pt-4 border-t border-border">
+                <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-medium">
+                  {t.initials}
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-[#e2e8f0]">{t.name}</p>
-                  <p className="text-[11px] text-[#4a5568]">{t.role}</p>
+                  <p className="text-sm font-medium">{t.name}</p>
+                  <p className="text-xs text-muted-foreground">{t.role}</p>
                 </div>
               </div>
             </div>

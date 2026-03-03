@@ -1,0 +1,176 @@
+import { useState, useEffect } from "react";
+import { Bot, Send, CalendarCheck, User } from "lucide-react";
+
+interface ChatMsg {
+  role: "bot" | "user";
+  text: string;
+  isBooking?: boolean;
+}
+
+const conversationFlow: ChatMsg[] = [
+  { role: "bot", text: "Hi! 👋 Welcome to Glamour Studio. How can I help you today?" },
+  { role: "user", text: "I'd like to book a haircut for tomorrow" },
+  { role: "bot", text: "Sure! We have these slots available tomorrow:" },
+  { role: "bot", text: "✅ 10:00 AM\n✅ 2:00 PM\n✅ 4:30 PM\n\nWhich one works for you?" },
+  { role: "user", text: "2 PM please" },
+  { role: "bot", text: "Great choice! Let me book that for you.", isBooking: true },
+  { role: "bot", text: "✨ Appointment confirmed!\n📅 Tomorrow, 2:00 PM\n💇 Haircut at Glamour Studio\n\nYou'll get a reminder 1 hour before. See you!" },
+];
+
+export default function HeroChatDemo() {
+  const [visibleMsgs, setVisibleMsgs] = useState<ChatMsg[]>([]);
+  const [typing, setTyping] = useState(false);
+  const [msgIndex, setMsgIndex] = useState(0);
+  const [booked, setBooked] = useState(false);
+
+  useEffect(() => {
+    if (msgIndex >= conversationFlow.length) return;
+
+    const msg = conversationFlow[msgIndex];
+    const delay = msgIndex === 0 ? 1000 : msg.role === "user" ? 1500 : 2000;
+
+    const t1 = setTimeout(() => {
+      if (msg.role === "bot") setTyping(true);
+    }, delay - 800);
+
+    const t2 = setTimeout(() => {
+      setTyping(false);
+      if (msg.isBooking) {
+        setBooked(true);
+        setTimeout(() => setBooked(false), 2000);
+      }
+      setVisibleMsgs((prev) => [...prev, msg]);
+      setMsgIndex((prev) => prev + 1);
+    }, delay);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [msgIndex]);
+
+  // Restart loop
+  useEffect(() => {
+    if (msgIndex >= conversationFlow.length) {
+      const restart = setTimeout(() => {
+        setVisibleMsgs([]);
+        setMsgIndex(0);
+        setBooked(false);
+      }, 5000);
+      return () => clearTimeout(restart);
+    }
+  }, [msgIndex]);
+
+  return (
+    <div className="relative flex min-h-[420px] md:min-h-[460px]">
+      {/* Fake website content */}
+      <div className="flex-1 p-6 md:p-10 hidden sm:block">
+        <div className="space-y-4">
+          <div className="h-6 w-32 rounded bg-muted" />
+          <div className="h-10 w-3/4 rounded bg-muted/70" />
+          <div className="h-4 w-full rounded bg-muted/40" />
+          <div className="h-4 w-5/6 rounded bg-muted/40" />
+          <div className="h-4 w-4/6 rounded bg-muted/40" />
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="aspect-square rounded-lg bg-muted/50" />
+            ))}
+          </div>
+          <div className="mt-4 space-y-2">
+            <div className="h-3 w-full rounded bg-muted/30" />
+            <div className="h-3 w-2/3 rounded bg-muted/30" />
+          </div>
+        </div>
+      </div>
+
+      {/* Chat widget overlay */}
+      <div className="w-full sm:w-[360px] border-l border-border bg-card flex flex-col">
+        {/* Chat header */}
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-primary text-primary-foreground">
+          <div className="w-8 h-8 rounded-full bg-primary-foreground/20 flex items-center justify-center">
+            <Bot className="w-4 h-4" />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-medium">Glamour Studio AI</p>
+            <div className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse-dot" />
+              <span className="text-xs opacity-70">Online now</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Messages */}
+        <div className="flex-1 px-4 py-4 overflow-y-auto space-y-3">
+          {visibleMsgs.map((msg, i) => (
+            <div
+              key={i}
+              className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"} ${
+                i === visibleMsgs.length - 1 ? (msg.role === "user" ? "animate-slide-in-right" : "animate-slide-in-left") : ""
+              }`}
+            >
+              {msg.role === "bot" && (
+                <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center mr-2 mt-1 shrink-0">
+                  <Bot className="w-3 h-3 text-primary-foreground" />
+                </div>
+              )}
+              <div
+                className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-line ${
+                  msg.role === "user"
+                    ? "bg-primary text-primary-foreground rounded-br-md"
+                    : "bg-muted text-foreground rounded-bl-md"
+                }`}
+              >
+                {msg.text}
+              </div>
+              {msg.role === "user" && (
+                <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center ml-2 mt-1 shrink-0">
+                  <User className="w-3 h-3 text-muted-foreground" />
+                </div>
+              )}
+            </div>
+          ))}
+
+          {typing && (
+            <div className="flex justify-start animate-slide-in-left">
+              <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center mr-2 mt-1 shrink-0">
+                <Bot className="w-3 h-3 text-primary-foreground" />
+              </div>
+              <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-3 flex gap-1">
+                <span className="w-2 h-2 rounded-full bg-muted-foreground/50 typing-dot-1" />
+                <span className="w-2 h-2 rounded-full bg-muted-foreground/50 typing-dot-2" />
+                <span className="w-2 h-2 rounded-full bg-muted-foreground/50 typing-dot-3" />
+              </div>
+            </div>
+          )}
+
+          {booked && (
+            <div className="flex justify-center animate-bounce-in">
+              <div className="flex items-center gap-2 bg-green/10 border border-green/20 text-green rounded-full px-4 py-2 text-sm font-medium">
+                <CalendarCheck className="w-4 h-4" />
+                Booking confirmed!
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Input */}
+        <div className="px-4 pb-4">
+          <div className="flex items-center gap-2 border border-border rounded-full px-3 py-2.5 bg-muted/30">
+            <input
+              type="text"
+              placeholder="Type a message..."
+              className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              disabled
+            />
+            <button className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
+              <Send className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <p className="text-[10px] text-muted-foreground text-center mt-2">
+            Powered by SlotAI
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
