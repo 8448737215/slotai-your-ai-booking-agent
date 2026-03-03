@@ -6,13 +6,18 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY")!;
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
-// ── Jina AI Reader ──
-async function jinaReader(url: string): Promise<{ title: string; content: string; url: string }> {
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+const MODEL = "arcee-ai/trinity-large-preview:free";
+const MAX_PAGES = 20;
+
+// ━━ JINA AI READER ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+async function jinaReader(url) {
   const res = await fetch(`https://r.jina.ai/${url}`, {
     headers: { Accept: "application/json", "X-Return-Format": "markdown" },
   });
@@ -26,18 +31,64 @@ async function jinaReader(url: string): Promise<{ title: string; content: string
     title: data.data?.title || url,
     content: data.data?.content || data.data?.text || "",
     url: data.data?.url || url,
+    links: data.data?.links || {},
   };
 }
 
-// ── Chunk Text ──
-function chunkText(text: string, maxChars = 1600): string[] {
+// ━━ EXTRACT INTERNAL LINKS ━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function extractInternalLinks(content, links, baseUrl) {
+  const base = new URL(baseUrl);
+  const domain = base.hostname;
+  const found = new Set();
+
+  // From Jina links object
+  if (links && typeof links === "object") {
+    for (const [text, href] of Object.entries(links)) {
+      try {
+        const u = new URL(href, baseUrl);
+        if (u.hostname === domain) found.add(u.origin + u.pathname);
+      } catch { }
+    }
+  }
+
+  // From markdown content [text](url) patterns
+  const mdLinkPattern = /\[([^\]]*)\]\(([^)]+)\)/g;
+  let match;
+  while ((match = mdLinkPattern.exec(content)) !== null) {
+    try {
+      const u = new URL(match[2], baseUrl);
+      if (u.hostname === domain) found.add(u.origin + u.pathname);
+    } catch { }
+  }
+
+  // Filter out unwanted patterns
+  const skip = [
+    /\.(png|jpg|jpeg|gif|svg|ico|css|js|pdf|zip|mp4|mp3|webp|woff|woff2|ttf|eot)$/i,
+    /\/(wp-admin|wp-login|feed|xmlrpc|wp-json|api|auth|login|signup|logout|register)\//i,
+    /#/,
+    /\?/,
+  ];
+
+  return [...found]
+    .filter(u => u !== baseUrl && u !== baseUrl + "/" && !skip.some(p => p.test(u)))
+    .slice(0, MAX_PAGES - 1); // Reserve slot for homepage
+}
+
+// ━━ CHUNKING WITH OVERLAP ━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function chunkText(text, maxChars = 1600, overlap = 200) {
   const sentences = text.split(/(?<=[.!?])\s+/);
-  const chunks: string[] = [];
+  const chunks = [];
   let current = "";
+  let prevTail = "";
+
   for (const s of sentences) {
     if ((current + " " + s).length > maxChars && current.length > 100) {
       chunks.push(current.trim());
-      current = s;
+      // Overlap: keep the tail of the current chunk
+      prevTail = current.slice(-overlap);
+      current = prevTail + " " + s;
     } else {
       current += " " + s;
     }
@@ -46,8 +97,9 @@ function chunkText(text: string, maxChars = 1600): string[] {
   return chunks;
 }
 
-// ── OpenAI Embedding ──
-async function embed(text: string): Promise<number[]> {
+// ━━ OPENAI EMBEDDING ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+async function embed(text) {
   const res = await fetch("https://api.openai.com/v1/embeddings", {
     method: "POST",
     headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
@@ -57,56 +109,27 @@ async function embed(text: string): Promise<number[]> {
   return data.data?.[0]?.embedding || [];
 }
 
-// ── OpenRouter LLM Call ──
-async function callLLM(prompt: string, maxTokens = 2000, temp = 0.3): Promise<string> {
-  const models = [
-    "arcee-ai/trinity-large-preview:free",
-  ];
+// ━━ LLM CALL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  for (const model of models) {
-    try {
-      console.log(`[LLM] Trying model: ${model}`);
-      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-          "Content-Type": "application/json",
-          "X-Title": "SlotAI",
-        },
-        body: JSON.stringify({
-          model,
-          messages: [{ role: "user", content: prompt }],
-          temperature: temp,
-          max_tokens: maxTokens,
-        }),
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        console.error(`[LLM] ${model} failed (${res.status}): ${errText}`);
-        continue;
-      }
-
-      const data = await res.json();
-      const content = data.choices?.[0]?.message?.content?.trim() || "";
-      if (content) {
-        console.log(`[LLM] ✓ ${model} returned ${content.length} chars`);
-        return content;
-      }
-      console.warn(`[LLM] ${model} returned empty content`);
-    } catch (e) {
-      console.error(`[LLM] ${model} error:`, e);
-    }
-  }
-
-  console.error("[LLM] All models failed");
-  return "";
+async function callLLM(prompt, maxTokens = 2000, temp = 0.3) {
+  try {
+    const res = await fetch(OPENROUTER_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${OPENROUTER_API_KEY}`, "Content-Type": "application/json", "X-Title": "SlotAI" },
+      body: JSON.stringify({ model: MODEL, messages: [{ role: "user", content: prompt }], temperature: temp, max_tokens: maxTokens }),
+    });
+    if (!res.ok) { console.error(`[LLM] Failed (${res.status}):`, await res.text()); return ""; }
+    const data = await res.json();
+    return data.choices?.[0]?.message?.content?.trim() || "";
+  } catch (e) { console.error("[LLM] Error:", e); return ""; }
 }
 
-// ── Extract structured content ──
-async function extractStructuredContent(websiteContent: string): Promise<Record<string, any>> {
-  const truncated = websiteContent.slice(0, 12000);
-  const prompt = `Analyze this website content and extract structured business information.
+// ━━ EXTRACT STRUCTURED CONTENT ━━━━━━━━━━━━━━━━━━━━━
+
+async function extractStructuredContent(allContent) {
+  // Send more content for better extraction (up to 20k chars from all pages)
+  const truncated = allContent.slice(0, 20000);
+  const prompt = `Analyze this website content (scraped from MULTIPLE pages) and extract structured business information.
 
 WEBSITE CONTENT:
 ${truncated}
@@ -134,50 +157,36 @@ Return ONLY valid JSON (no markdown, no code fences):
     const cleaned = raw.replace(/```json|```/g, "").trim();
     const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
     if (jsonMatch) return JSON.parse(jsonMatch[0]);
-  } catch (e) {
-    console.error("extractStructuredContent failed:", e);
-  }
+  } catch (e) { console.error("extractStructuredContent failed:", e); }
   return { keywords: [], about: "", features: [], description: "" };
 }
 
-// ── Generate System Prompt ──
-async function generateSystemPrompt(
-  analysis: Record<string, any>,
-  websiteContent: string,
-  websiteUrl: string
-): Promise<string> {
+// ━━ GENERATE SYSTEM PROMPT ━━━━━━━━━━━━━━━━━━━━━━━━━
+
+async function generateSystemPrompt(analysis, allContent, websiteUrl) {
   const businessName = analysis.business_name || "this business";
 
-  // Build rich extracted content block
   const extractedContent = JSON.stringify({
-    business_name: businessName,
-    industry: analysis.industry || "general",
-    website: websiteUrl,
-    tagline: analysis.tagline,
-    description: analysis.description,
-    about: analysis.about,
-    tone: analysis.tone,
-    target_audience: analysis.target_audience,
-    unique_selling_points: analysis.unique_selling_points,
-    keywords: analysis.keywords,
-    features: analysis.features,
-    services: analysis.services_detected,
-    faqs: analysis.faqs,
-    contact: analysis.contact,
-    pricing_info: analysis.pricing_info,
-    testimonials: analysis.testimonials,
+    business_name: businessName, industry: analysis.industry || "general",
+    website: websiteUrl, tagline: analysis.tagline, description: analysis.description,
+    about: analysis.about, tone: analysis.tone, target_audience: analysis.target_audience,
+    unique_selling_points: analysis.unique_selling_points, keywords: analysis.keywords,
+    features: analysis.features, services: analysis.services_detected,
+    faqs: analysis.faqs, contact: analysis.contact,
   }, null, 2);
 
-  const fullContent = `EXTRACTED STRUCTURED DATA:\n${extractedContent}\n\nRAW WEBSITE CONTENT (first 8000 chars):\n${websiteContent.slice(0, 8000)}`;
-
+  // Send up to 12k chars of raw content for richer prompt generation
   const prompt = `You are an expert AI agent architect. Using the website content below, write a complete, production-ready system prompt for an AI assistant for this specific business.
 
 The output must feel hand-crafted for this business — not generic. Every detail must come from the website content.
 
 ---
 
-WEBSITE CONTENT:
-${fullContent}
+EXTRACTED STRUCTURED DATA:
+${extractedContent}
+
+RAW WEBSITE CONTENT (from multiple pages):
+${allContent.slice(0, 12000)}
 
 ---
 
@@ -231,26 +240,22 @@ Never confirm a booking as complete — always say it's "noted and will be confi
 Never invent prices, hours, or services.`;
 
   const result = await callLLM(prompt, 4000, 0.3);
-  let cleanedResult = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question.`;
-
-  // Clean up markdown fences or conversational filler
-  cleanedResult = cleanedResult.replace(/```(?:markdown)?/gi, "").trim();
-  if (/^(here is|here's|below is|sure)/i.test(cleanedResult)) {
-    const lines = cleanedResult.split("\n");
+  let cleaned = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question.`;
+  cleaned = cleaned.replace(/```(?:markdown)?/gi, "").trim();
+  if (/^(here is|here's|below is|sure)/i.test(cleaned)) {
+    const lines = cleaned.split("\n");
     lines.shift();
-    cleanedResult = lines.join("\n").trim();
+    cleaned = lines.join("\n").trim();
   }
-
-  // Ensure engagement rule is always present
-  if (!cleanedResult.toLowerCase().includes("follow-up")) {
-    cleanedResult += `\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question. Keep the user engaged. If they ask about a service, end with "Would you like to book this?" If they book, ask "Can I also help with anything else?"`;
+  if (!cleaned.toLowerCase().includes("follow-up")) {
+    cleaned += `\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question. Keep the user engaged.`;
   }
-
-  return cleanedResult;
+  return cleaned;
 }
 
-// ── Generate Quick Prompts ──
-async function generateQuickPrompts(analysis: Record<string, any>): Promise<Array<{ label: string; message: string }>> {
+// ━━ GENERATE QUICK PROMPTS ━━━━━━━━━━━━━━━━━━━━━━━━
+
+async function generateQuickPrompts(analysis) {
   const businessName = analysis.business_name || "this business";
   const prompt = `Generate 4 chat quick-reply buttons for ${businessName} (${analysis.industry || "general"}).
 Return ONLY JSON array: [{"label":"emoji 2-3 words","message":"full question"}]`;
@@ -268,7 +273,9 @@ Return ONLY JSON array: [{"label":"emoji 2-3 words","message":"full question"}]`
   ];
 }
 
-serve(async (req): Promise<Response> => {
+// ━━━━━━━ MAIN HANDLER ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
@@ -281,7 +288,7 @@ serve(async (req): Promise<Response> => {
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    const updateProgress = async (patch: Record<string, any>) => {
+    const updateProgress = async (patch) => {
       await admin.from("scraping_progress").upsert({
         chatbot_id, ...patch, updated_at: new Date().toISOString(),
       }, { onConflict: "chatbot_id" });
@@ -297,13 +304,13 @@ serve(async (req): Promise<Response> => {
     }
 
     let allContent = "";
-    let totalPages = 0;
-    let websiteAnalysis: Record<string, any> = {};
+    let allPages = [];
+    let websiteAnalysis = {};
 
-    // ── PHASE: ANALYZE ──
+    // ── PHASE: ANALYZE (Crawl ALL pages) ──
     if (phase === "analyze" || phase === "full") {
       await admin.from("chatbots").update({ status: "training" }).eq("id", chatbot_id);
-      await updateProgress({ status: "running", pages_found: 0, pages_scraped: 0, current_url: "", current_title: "Connecting to Jina AI Reader..." });
+      await updateProgress({ status: "discovering", pages_found: 0, pages_scraped: 0, current_url: websiteUrl, current_title: "🔍 Discovering pages..." });
 
       // Delete old training data
       await Promise.all([
@@ -320,56 +327,120 @@ serve(async (req): Promise<Response> => {
           .select("id").single();
         const sourceId = source?.id;
 
-        await updateProgress({ status: "running", current_title: "Reading website with Jina AI...", pages_found: 1, pages_scraped: 0 });
-        console.log(`[Pipeline] Scraping ${websiteUrl} via Jina AI Reader`);
+        // ── Step 1: Crawl homepage and discover internal links ──
+        await updateProgress({ status: "crawling", current_title: "📄 Reading homepage...", current_url: websiteUrl, pages_found: 1, pages_scraped: 0 });
+        console.log(`[Crawl] Starting homepage: ${websiteUrl}`);
 
+        let homepageResult;
         try {
-          const result = await jinaReader(websiteUrl);
-          allContent = result.content;
-          totalPages = 1;
+          homepageResult = await jinaReader(websiteUrl);
+          allPages.push(homepageResult);
+          allContent += `\n\n--- PAGE: ${homepageResult.title} (${homepageResult.url}) ---\n${homepageResult.content}`;
 
           await admin.from("scraped_pages").insert({
-            chatbot_id, source_id: sourceId, url: result.url, title: result.title,
-            content: result.content.slice(0, 50000), word_count: result.content.split(/\s+/).length,
+            chatbot_id, source_id: sourceId, url: homepageResult.url,
+            title: homepageResult.title, content: homepageResult.content.slice(0, 50000),
+            word_count: homepageResult.content.split(/\s+/).length,
           });
 
           await updateProgress({
-            status: "running", current_url: result.url, current_title: result.title,
-            pages_found: 1, pages_scraped: 1,
+            status: "crawling", current_url: homepageResult.url,
+            current_title: `✅ ${homepageResult.title}`, pages_found: 1, pages_scraped: 1,
           });
-
-          console.log(`[Pipeline] ✓ Scraped: ${result.title} (${result.content.length} chars)`);
+          console.log(`[Crawl] ✓ Homepage: ${homepageResult.title} (${homepageResult.content.length} chars)`);
         } catch (e) {
-          console.error(`[Pipeline] Jina scrape failed:`, e);
-          await updateProgress({ status: "running", current_title: "Jina scrape failed, continuing..." });
+          console.error(`[Crawl] Homepage failed:`, e);
+          await updateProgress({ status: "crawling", current_title: "⚠️ Homepage scrape failed, continuing..." });
         }
 
+        // ── Step 2: Discover and crawl all internal pages ──
+        if (homepageResult) {
+          const internalLinks = extractInternalLinks(homepageResult.content, homepageResult.links, websiteUrl);
+          const totalToScrape = Math.min(internalLinks.length, MAX_PAGES - 1);
+
+          console.log(`[Crawl] Found ${internalLinks.length} internal links, will scrape up to ${totalToScrape}`);
+          await updateProgress({
+            status: "crawling", pages_found: 1 + totalToScrape, pages_scraped: 1,
+            current_title: `🔗 Found ${totalToScrape} pages to crawl...`,
+          });
+
+          for (let i = 0; i < totalToScrape; i++) {
+            const pageUrl = internalLinks[i];
+            const pageNum = i + 2; // homepage is page 1
+
+            await updateProgress({
+              status: "crawling", pages_scraped: pageNum - 1, pages_found: 1 + totalToScrape,
+              current_url: pageUrl, current_title: `📄 Scraping page ${pageNum}/${1 + totalToScrape}...`,
+            });
+
+            try {
+              const pageResult = await jinaReader(pageUrl);
+
+              // Skip near-duplicate or empty content
+              if (pageResult.content.length < 100) {
+                console.log(`[Crawl] Skip (too short): ${pageUrl}`);
+                continue;
+              }
+
+              allPages.push(pageResult);
+              allContent += `\n\n--- PAGE: ${pageResult.title} (${pageResult.url}) ---\n${pageResult.content}`;
+
+              await admin.from("scraped_pages").insert({
+                chatbot_id, source_id: sourceId, url: pageResult.url,
+                title: pageResult.title, content: pageResult.content.slice(0, 50000),
+                word_count: pageResult.content.split(/\s+/).length,
+              });
+
+              await updateProgress({
+                status: "crawling", pages_scraped: pageNum, pages_found: 1 + totalToScrape,
+                current_url: pageResult.url, current_title: `✅ ${pageResult.title}`,
+              });
+              console.log(`[Crawl] ✓ Page ${pageNum}: ${pageResult.title} (${pageResult.content.length} chars)`);
+
+              // Small delay to avoid rate limiting
+              if (i % 3 === 2) await new Promise(r => setTimeout(r, 800));
+            } catch (e) {
+              console.error(`[Crawl] Failed page ${pageUrl}:`, e);
+              await updateProgress({
+                status: "crawling", pages_scraped: pageNum,
+                current_title: `⚠️ Skipped: ${pageUrl.split("/").pop() || pageUrl}`,
+              });
+            }
+          }
+        }
+
+        const totalPages = allPages.length;
         if (sourceId) {
           await admin.from("training_sources").update({ status: "processing", pages_count: totalPages }).eq("id", sourceId);
         }
-      }
 
-      await updateProgress({ status: "extracting", current_title: "Extracting business intelligence with AI..." });
-      console.log("[Pipeline] Extracting structured content...");
-      websiteAnalysis = await extractStructuredContent(allContent);
-      console.log("[Pipeline] Extraction complete:", Object.keys(websiteAnalysis));
-
-      await admin.from("chatbots").update({ website_analysis: websiteAnalysis }).eq("id", chatbot_id);
-
-      const updates: Record<string, any> = {};
-      if (websiteAnalysis.business_name && biz.name === "My Business") updates.name = websiteAnalysis.business_name;
-      if (websiteAnalysis.industry) updates.industry = websiteAnalysis.industry;
-      if (websiteAnalysis.contact?.phone && !biz.phone) updates.phone = websiteAnalysis.contact.phone;
-      if (websiteAnalysis.contact?.address && !biz.address) updates.address = websiteAnalysis.contact.address;
-      if (Object.keys(updates).length > 0) {
-        await admin.from("businesses").update(updates).eq("id", business_id);
-      }
-
-      if (phase === "analyze") {
-        await updateProgress({ status: "analyzed", current_title: "Analysis complete. Ready to build agent." });
-        return new Response(JSON.stringify({ success: true, analysis: websiteAnalysis }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        // ── Step 3: Extract structured data from ALL scraped content ──
+        await updateProgress({
+          status: "extracting", pages_scraped: totalPages, pages_found: totalPages,
+          current_title: "🧠 Extracting business intelligence from all pages...",
         });
+        console.log(`[Pipeline] Extracting from ${totalPages} pages (${allContent.length} total chars)...`);
+        websiteAnalysis = await extractStructuredContent(allContent);
+        console.log("[Pipeline] Extraction complete:", Object.keys(websiteAnalysis));
+
+        await admin.from("chatbots").update({ website_analysis: websiteAnalysis }).eq("id", chatbot_id);
+
+        // Update business info from analysis
+        const updates = {};
+        if (websiteAnalysis.business_name && biz.name === "My Business") updates.name = websiteAnalysis.business_name;
+        if (websiteAnalysis.industry) updates.industry = websiteAnalysis.industry;
+        if (websiteAnalysis.contact?.phone && !biz.phone) updates.phone = websiteAnalysis.contact.phone;
+        if (websiteAnalysis.contact?.address && !biz.address) updates.address = websiteAnalysis.contact.address;
+        if (Object.keys(updates).length > 0) {
+          await admin.from("businesses").update(updates).eq("id", business_id);
+        }
+
+        if (phase === "analyze") {
+          await updateProgress({ status: "analyzed", current_title: `✅ Analysis complete — ${totalPages} pages analyzed.` });
+          return new Response(JSON.stringify({ success: true, analysis: websiteAnalysis }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
       }
     }
 
@@ -377,38 +448,50 @@ serve(async (req): Promise<Response> => {
     if (phase === "train" || phase === "full") {
       if (phase === "train") {
         const { data: cb } = await admin.from("chatbots").select("website_analysis").eq("id", chatbot_id).single();
-        websiteAnalysis = (cb?.website_analysis as Record<string, any>) || {};
-
-        const { data: pgs } = await admin.from("scraped_pages").select("content").eq("chatbot_id", chatbot_id);
-        allContent = pgs?.map((p: any) => p.content).join("\n") || "";
-        totalPages = pgs?.length || 0;
+        websiteAnalysis = cb?.website_analysis || {};
+        const { data: pgs } = await admin.from("scraped_pages").select("content, title, url").eq("chatbot_id", chatbot_id);
+        allContent = (pgs || []).map(p => `--- PAGE: ${p.title} (${p.url}) ---\n${p.content}`).join("\n\n");
+        allPages = pgs || [];
       }
 
-      // Chunk + Embed
-      await updateProgress({ status: "embedding", current_title: "Building knowledge base..." });
-      const chunks = chunkText(allContent);
+      const totalPages = allPages.length;
+
+      // ── Chunk + Embed with OVERLAP and METADATA ──
+      await updateProgress({ status: "embedding", current_title: "📦 Building knowledge base with smart chunking...", pages_scraped: totalPages });
+
       let totalChunks = 0;
+      for (const page of allPages) {
+        const pageContent = page.content || "";
+        const pageTitle = page.title || "Unknown";
+        const pageUrl = page.url || "";
+        const chunks = chunkText(pageContent);
 
-      for (let i = 0; i < chunks.length; i++) {
-        try {
-          const embedding = await embed(chunks[i]);
-          if (embedding.length > 0) {
-            await admin.from("documents").insert({
-              chatbot_id, content: chunks[i], embedding: JSON.stringify(embedding),
-              chunk_index: i, token_count: Math.ceil(chunks[i].length / 4),
-              source_url: websiteUrl || null,
-            });
-            totalChunks++;
+        for (let i = 0; i < chunks.length; i++) {
+          try {
+            const embedding = await embed(chunks[i]);
+            if (embedding.length > 0) {
+              await admin.from("documents").insert({
+                chatbot_id, content: chunks[i], embedding: JSON.stringify(embedding),
+                chunk_index: totalChunks, token_count: Math.ceil(chunks[i].length / 4),
+                source_url: pageUrl, metadata: { page_title: pageTitle, page_url: pageUrl },
+              });
+              totalChunks++;
+            }
+            if (totalChunks % 5 === 4) await new Promise(r => setTimeout(r, 500));
+          } catch (e) {
+            console.error(`Embedding chunk ${i} from ${pageUrl} failed:`, e);
           }
-          if (i % 5 === 4) await new Promise((r) => setTimeout(r, 500));
-        } catch (e) {
-          console.error(`Embedding chunk ${i} failed:`, e);
         }
+
+        await updateProgress({
+          status: "embedding",
+          current_title: `📦 Embedded: ${pageTitle} (${totalChunks} chunks total)`,
+        });
       }
 
-      // Generate System Prompt
-      await updateProgress({ status: "generating_prompts", current_title: "Generating AI system prompt..." });
-      console.log("[Pipeline] Generating system prompt...");
+      // ── Generate System Prompt ──
+      await updateProgress({ status: "generating_prompt", current_title: "✨ Generating AI personality & system prompt..." });
+      console.log("[Pipeline] Generating system prompt from all scraped data...");
 
       const systemPrompt = await generateSystemPrompt(websiteAnalysis, allContent, websiteUrl);
       const quickPrompts = await generateQuickPrompts(websiteAnalysis);
@@ -436,10 +519,13 @@ serve(async (req): Promise<Response> => {
         website_analysis: websiteAnalysis,
       }).eq("id", chatbot_id);
 
+      // Update training source status
+      await admin.from("training_sources").update({ status: "trained" }).eq("chatbot_id", chatbot_id);
+
       await updateProgress({
         status: "done",
-        current_title: `✅ Done! ${totalPages} pages, ${totalChunks} chunks`,
-        pages_scraped: totalPages,
+        current_title: `🎉 Done! ${totalPages} pages, ${totalChunks} knowledge chunks`,
+        pages_scraped: totalPages, pages_found: totalPages,
       });
 
       console.log(`[Pipeline] ✅ Complete! ${totalPages} pages | ${totalChunks} chunks | prompt: ${systemPrompt.length} chars`);
@@ -456,8 +542,17 @@ serve(async (req): Promise<Response> => {
 
   } catch (e) {
     console.error("scrape-train error:", e);
+    // Try to update progress with error status
+    try {
+      const { chatbot_id } = await (async () => { try { return await req.clone().json(); } catch { return {}; } })();
+      if (chatbot_id) {
+        const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+        await admin.from("scraping_progress").upsert({ chatbot_id, status: "error", current_title: `❌ Error: ${e.message}`, updated_at: new Date().toISOString() }, { onConflict: "chatbot_id" });
+        await admin.from("chatbots").update({ status: "error" }).eq("id", chatbot_id);
+      }
+    } catch { }
     return new Response(
-      JSON.stringify({ error: (e as Error).message }),
+      JSON.stringify({ error: e.message }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

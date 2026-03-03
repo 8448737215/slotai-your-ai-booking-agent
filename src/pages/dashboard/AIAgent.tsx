@@ -59,13 +59,8 @@ export default function AIAgent() {
           .single();
 
         if (prog) {
-          const phasePct: Record<string, number> = {
-            running: 25, extracting: 50, embedding: 70, generating_prompts: 88, done: 100, error: 0,
-          };
-          const pct = phasePct[prog.status || "running"] ?? 10;
-
           setProgress({
-            percentage: pct,
+            percentage: prog.pages_scraped || 0,
             status: prog.status || "running",
             currentTitle: prog.current_title || ""
           });
@@ -83,7 +78,7 @@ export default function AIAgent() {
     };
 
     poll();
-    const interval = setInterval(poll, 2000);
+    const interval = setInterval(poll, 1500);
     return () => clearInterval(interval);
   }, [retraining, chatbot, refetchChatbot]);
 
@@ -426,39 +421,79 @@ export default function AIAgent() {
             </CardContent>
           </Card>
 
-          {/* Training Summary & Status */}
+          {/* Training Control Center — Redesigned */}
           <Card className="rounded-2xl shadow-sm">
             <CardHeader className="pb-2">
               <CardTitle className="text-base font-body">Training Control Center</CardTitle>
             </CardHeader>
             <CardContent>
-              {retraining ? (
-                <div className="flex items-center gap-6 py-2">
-                  <div className="relative w-16 h-16 shrink-0">
-                    <svg className="w-full h-full -rotate-90" viewBox="0 0 54 54">
-                      <circle cx="27" cy="27" r="24" fill="none" strokeWidth="4" className="stroke-muted" />
-                      <circle
-                        cx="27" cy="27" r="24" fill="none" strokeWidth="4"
-                        className="stroke-primary transition-all duration-500"
-                        strokeLinecap="round"
-                        strokeDasharray={circumference}
-                        strokeDashoffset={circumference - (circumference * progress.percentage) / 100}
-                      />
-                    </svg>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="text-xs font-bold">{progress.percentage}%</span>
+              {retraining ? (() => {
+                const phases = [
+                  { key: "discovering", label: "Discovering", icon: "🔍" },
+                  { key: "crawling", label: "Crawling", icon: "📄" },
+                  { key: "extracting", label: "Analyzing", icon: "🧠" },
+                  { key: "embedding", label: "Embedding", icon: "📦" },
+                  { key: "generating_prompt", label: "Generating AI", icon: "✨" },
+                  { key: "done", label: "Complete", icon: "🎉" },
+                ];
+                const currentPhaseIdx = phases.findIndex(p => p.key === progress.status);
+                const phasePct = Math.max(5, Math.round(((currentPhaseIdx + 1) / phases.length) * 100));
+
+                return (
+                  <div className="space-y-5 py-2">
+                    {/* Progress bar */}
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center text-xs text-muted-foreground">
+                        <span className="font-medium">
+                          {progress.status === "crawling" ? `Crawling pages (${progress.percentage > 0 ? progress.percentage : "..."}%)` : phases[currentPhaseIdx]?.label || "Processing..."}
+                        </span>
+                        <span>{phasePct}%</span>
+                      </div>
+                      <div className="h-2 bg-muted rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-primary to-green rounded-full transition-all duration-700 ease-out"
+                          style={{ width: `${phasePct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Phase indicators */}
+                    <div className="flex items-center justify-between gap-1">
+                      {phases.map((p, i) => (
+                        <div
+                          key={p.key}
+                          className={`flex flex-col items-center gap-1 flex-1 ${i <= currentPhaseIdx ? "opacity-100" : "opacity-30"}`}
+                        >
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm ${i < currentPhaseIdx ? "bg-green/10 text-green"
+                            : i === currentPhaseIdx ? "bg-primary/10 animate-pulse"
+                              : "bg-muted"
+                            }`}>
+                            {p.icon}
+                          </div>
+                          <span className="text-[9px] text-muted-foreground text-center leading-tight">{p.label}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Live status */}
+                    <div className="bg-muted/50 rounded-xl p-3 space-y-2 border border-border/50">
+                      <div className="flex items-center gap-2">
+                        <div className="h-2 w-2 rounded-full bg-green animate-pulse" />
+                        <span className="text-xs font-medium text-foreground">{progress.currentTitle || "Processing..."}</span>
+                      </div>
+                      {progress.status === "crawling" && (
+                        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                          <span>📄 Pages scraped: <strong className="text-foreground">{progress.percentage || 0}</strong></span>
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium text-foreground">Scraping & Training...</p>
-                    <p className="text-xs text-muted-foreground">{progress.currentTitle || "Connecting to website..."}</p>
-                  </div>
-                </div>
-              ) : (
+                );
+              })() : (
                 <>
                   <div className="grid grid-cols-2 gap-4 text-sm mb-4">
                     <div><span className="text-muted-foreground block text-xs uppercase mb-1">Total Pages</span> <span className="font-medium">{chatbot?.total_pages || 0}</span></div>
-                    <div><span className="text-muted-foreground block text-xs uppercase mb-1">Text Chunks</span> <span className="font-medium">{chatbot?.total_chunks || 0}</span></div>
+                    <div><span className="text-muted-foreground block text-xs uppercase mb-1">Knowledge Chunks</span> <span className="font-medium">{chatbot?.total_chunks || 0}</span></div>
                     <div><span className="text-muted-foreground block text-xs uppercase mb-1">Last Trained</span> <span className="font-medium">{chatbot?.trained_at ? new Date(chatbot.trained_at).toLocaleString() : "Never"}</span></div>
                     <div><span className="text-muted-foreground block text-xs uppercase mb-1">AI Status</span> <span className="font-medium capitalize">{chatbot?.status || "untrained"}</span></div>
                   </div>

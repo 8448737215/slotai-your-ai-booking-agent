@@ -6,16 +6,16 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY")!;
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MODEL = "arcee-ai/trinity-large-preview:free";
 const MAX_TOOL_ROUNDS = 5;
 
-// ━━ TOOL DEFINITIONS (OpenAI function-calling format) ━━━━━━━━━
+// ━━ TOOL DEFINITIONS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 const tools = [
   {
@@ -69,9 +69,9 @@ const tools = [
   },
 ];
 
-// ━━ TOOL IMPLEMENTATIONS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━ TOOL IMPLEMENTATIONS ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-async function execTool(name: string, args: any, admin: any, businessId: string, chatbotId: string, sessionId: string | null): Promise<string> {
+async function execTool(name, args, admin, businessId, chatbotId, sessionId) {
   try {
     if (name === "check_availability") {
       const t = args.time?.length === 5 ? args.time + ":00" : args.time;
@@ -81,10 +81,9 @@ async function execTool(name: string, args: any, admin: any, businessId: string,
 
       if (isFree) return JSON.stringify({ available: true, date: args.date, time: args.time, message: `${args.time} on ${args.date} is available!` });
 
-      // Find alternatives same day
       const { data: db } = await admin.from("appointments").select("appointment_time").eq("business_id", businessId).eq("appointment_date", args.date).eq("status", "confirmed");
       const { data: bl } = await admin.from("blocked_slots").select("slot_time").eq("business_id", businessId).eq("slot_date", args.date);
-      const taken = new Set([...(db || []).map((r: any) => r.appointment_time?.slice(0, 5)), ...(bl || []).map((r: any) => r.slot_time?.slice(0, 5))]);
+      const taken = new Set([...(db || []).map(r => r.appointment_time?.slice(0, 5)), ...(bl || []).map(r => r.slot_time?.slice(0, 5))]);
       const free = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00"].filter(s => !taken.has(s)).slice(0, 5);
       return JSON.stringify({ available: false, date: args.date, time: args.time, alternatives: free, message: `${args.time} on ${args.date} is taken. Available: ${free.join(", ") || "none that day"}` });
     }
@@ -103,18 +102,18 @@ async function execTool(name: string, args: any, admin: any, businessId: string,
     if (name === "get_bookings") {
       const { data } = await admin.from("appointments").select("*").eq("business_id", businessId).eq("customer_phone", args.phone).in("status", ["confirmed", "pending"]).order("appointment_date").limit(5);
       if (!data?.length) return JSON.stringify({ found: false, message: `No bookings found for ${args.phone}` });
-      return JSON.stringify({ found: true, bookings: data.map((b: any) => ({ service: b.service_name, date: b.appointment_date, time: b.appointment_time, status: b.status })) });
+      return JSON.stringify({ found: true, bookings: data.map(b => ({ service: b.service_name, date: b.appointment_date, time: b.appointment_time, status: b.status })) });
     }
 
     return JSON.stringify({ error: `Unknown tool: ${name}` });
-  } catch (e: any) {
+  } catch (e) {
     return JSON.stringify({ error: e.message });
   }
 }
 
-// ━━ EMBEDDING (RAG) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━ EMBEDDING ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-async function embedText(text: string): Promise<number[]> {
+async function embedText(text) {
   const r = await fetch("https://api.openai.com/v1/embeddings", {
     method: "POST",
     headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
@@ -123,7 +122,20 @@ async function embedText(text: string): Promise<number[]> {
   return (await r.json()).data?.[0]?.embedding || [];
 }
 
-// ━━ MAIN HANDLER ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━ PHASE 5: CONTEXTUAL QUERY — use recent conversation for better RAG ━━
+
+function buildContextualQuery(messages) {
+  // Take last 5 messages (or fewer) and build a summary for embedding
+  const recent = messages.filter(m => m.role === "user" || m.role === "assistant").slice(-5);
+  if (recent.length <= 1) {
+    return recent[0]?.content || "";
+  }
+  // Combine recent user messages for richer context
+  const userMsgs = recent.filter(m => m.role === "user").map(m => m.content);
+  return userMsgs.join(" | ");
+}
+
+// ━━ MAIN HANDLER ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -140,14 +152,43 @@ serve(async (req) => {
     const { data: chatbot } = await admin.from("chatbots").select("system_prompt, business_id").eq("id", chatbot_id).single();
     if (!chatbot) throw new Error("Chatbot not found");
 
-    // 2. RAG context
-    const lastUserMsg = [...messages].reverse().find((m: any) => m.role === "user")?.content || "";
+    // 2. RAG context — HYBRID SEARCH (vector + full-text) with CONTEXTUAL QUERY
+    const lastUserMsg = [...messages].reverse().find(m => m.role === "user")?.content || "";
+    const contextualQuery = buildContextualQuery(messages);
     let context = "";
+
     try {
-      const emb = await embedText(lastUserMsg);
+      const emb = await embedText(contextualQuery);
       if (emb.length) {
-        const { data: docs } = await admin.rpc("match_documents", { query_embedding: JSON.stringify(emb), chatbot_id_param: chatbot_id, match_count: 5, match_threshold: 0.4 });
-        if (docs?.length) context = "\n\nKnowledge base:\n" + docs.map((d: any) => d.content).join("\n---\n");
+        // Try hybrid search first
+        let docs = [];
+        try {
+          const { data: hybridDocs } = await admin.rpc("hybrid_match_documents", {
+            query_embedding: JSON.stringify(emb),
+            query_text: lastUserMsg,
+            chatbot_id_param: chatbot_id,
+            match_count: 5,
+            match_threshold: 0.35,
+          });
+          docs = hybridDocs || [];
+        } catch (hybridErr) {
+          console.error("Hybrid search failed, falling back to vector-only:", hybridErr);
+          // Fallback to original vector search
+          const { data: vecDocs } = await admin.rpc("match_documents", {
+            query_embedding: JSON.stringify(emb),
+            chatbot_id_param: chatbot_id,
+            match_count: 5,
+            match_threshold: 0.4,
+          });
+          docs = vecDocs || [];
+        }
+
+        if (docs.length) {
+          context = "\n\nKnowledge base:\n" + docs.map(d => {
+            const source = d.metadata?.page_title ? `[Source: ${d.metadata.page_title}]` : "";
+            return `${source}\n${d.content}`;
+          }).join("\n---\n");
+        }
       }
     } catch (e) { console.error("RAG error:", e); }
 
@@ -167,7 +208,7 @@ You have booking tools available. Use them to help customers book appointments.
 - If customer asks about existing bookings, use get_bookings with their phone.`;
 
     // 4. Agentic tool-calling loop
-    const conv: any[] = [{ role: "system", content: sysPrompt }, ...messages];
+    const conv = [{ role: "system", content: sysPrompt }, ...messages];
     let finalText = "";
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
@@ -184,19 +225,16 @@ You have booking tools available. Use them to help customers book appointments.
       const msg = aiData.choices?.[0]?.message;
       if (!msg) break;
 
-      // Push the full assistant message (may contain both text + tool_calls)
       conv.push(msg);
 
       const calls = msg.tool_calls;
       if (!calls || calls.length === 0) {
-        // No tool calls → final text response
         finalText = msg.content || "";
         break;
       }
 
-      // Execute each tool call and push results
       for (const tc of calls) {
-        let args: any = {};
+        let args = {};
         try { args = JSON.parse(tc.function?.arguments || "{}"); } catch { args = {}; }
         console.log(`[Chat] Tool: ${tc.function.name}`, args);
 
@@ -205,24 +243,21 @@ You have booking tools available. Use them to help customers book appointments.
 
         conv.push({ role: "tool", tool_call_id: tc.id, content: result });
       }
-      // Loop → AI reads tool results and responds
     }
 
     // 5. Save conversation to DB
     if (session_id) {
       try {
-        let convId: string;
-        const { data: existing } = await admin.from("conversations").select("id").eq("session_id", session_id).single();
+        let convId;
+        const { data: existing } = await admin.from("conversations").select("id").eq("session_id", session_id).maybeSingle();
         if (existing) {
           convId = existing.id;
           await admin.from("conversations").update({ updated_at: new Date().toISOString(), ...(source_url ? { source_url } : {}) }).eq("id", convId);
         } else {
           const { data: newC } = await admin.from("conversations").insert({ chatbot_id, session_id, source_url: source_url || null }).select("id").single();
-          convId = newC!.id;
+          convId = newC.id;
         }
-        // Save user message
         await admin.from("messages").insert({ conversation_id: convId, role: "user", content: lastUserMsg });
-        // Save assistant reply
         if (finalText) {
           await admin.from("messages").insert({ conversation_id: convId, role: "assistant", content: finalText });
           await admin.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", convId);
@@ -248,6 +283,6 @@ You have booking tools available. Use them to help customers book appointments.
 
   } catch (e) {
     console.error("chat error:", e);
-    return new Response(JSON.stringify({ error: (e as Error).message }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ error: e.message }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 });
