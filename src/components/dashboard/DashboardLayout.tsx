@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  LayoutDashboard, Bot, CalendarDays, MessageSquare, Phone,
+  LayoutDashboard, Bot, CalendarDays, MessageSquare, Phone, Clock,
   Palette, BarChart3, Code2, Settings, Menu, Search, Bell,
   HelpCircle, ChevronDown, Zap, X, LogOut
 } from "lucide-react";
@@ -16,6 +16,7 @@ const mainNav = [
   { label: "Appointments", icon: CalendarDays, path: "/dashboard/appointments" },
   { label: "Chat History", icon: MessageSquare, path: "/dashboard/chats" },
   { label: "Call Logs", icon: Phone, path: "/dashboard/calls" },
+  { label: "Availability", icon: Clock, path: "/dashboard/availability" },
 ];
 
 const customizeNav = [
@@ -34,6 +35,7 @@ const pageTitles: Record<string, string> = {
   "/dashboard/analytics": "Analytics",
   "/dashboard/embed": "Embed & Setup",
   "/dashboard/settings": "Settings",
+  "/dashboard/availability": "Availability",
 };
 
 export default function DashboardLayout() {
@@ -52,11 +54,10 @@ export default function DashboardLayout() {
     <Link
       to={item.path}
       onClick={() => setSidebarOpen(false)}
-      className={`flex items-center gap-3 px-4 py-2.5 text-sm rounded-lg transition-colors relative ${
-        isActive(item.path)
+      className={`flex items-center gap-3 px-4 py-2.5 text-sm rounded-lg transition-colors relative ${isActive(item.path)
           ? "bg-sidebar-accent text-sidebar-primary border-l-2 border-white -ml-[2px] pl-[18px]"
           : "text-[hsl(var(--sidebar-muted))] hover:bg-sidebar-accent hover:text-sidebar-primary"
-      }`}
+        }`}
     >
       <item.icon className="h-[18px] w-[18px]" />
       <span>{item.label}</span>

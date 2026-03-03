@@ -20,6 +20,7 @@ import Customize from "./pages/dashboard/Customize";
 import Analytics from "./pages/dashboard/Analytics";
 import Embed from "./pages/dashboard/Embed";
 import Settings from "./pages/dashboard/Settings";
+import Availability from "./pages/dashboard/Availability";
 
 const queryClient = new QueryClient();
 
@@ -49,6 +50,7 @@ const App = () => (
               <Route path="analytics" element={<Analytics />} />
               <Route path="embed" element={<Embed />} />
               <Route path="settings" element={<Settings />} />
+              <Route path="availability" element={<Availability />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
