@@ -30,6 +30,8 @@ export type Database = {
           reminder_response: string | null
           reminder_sent: boolean | null
           service_id: string | null
+          service_name: string | null
+          session_id: string | null
           source: string | null
           status: string | null
         }
@@ -48,6 +50,8 @@ export type Database = {
           reminder_response?: string | null
           reminder_sent?: boolean | null
           service_id?: string | null
+          service_name?: string | null
+          session_id?: string | null
           source?: string | null
           status?: string | null
         }
@@ -66,6 +70,8 @@ export type Database = {
           reminder_response?: string | null
           reminder_sent?: boolean | null
           service_id?: string | null
+          service_name?: string | null
+          session_id?: string | null
           source?: string | null
           status?: string | null
         }
@@ -121,6 +127,41 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "availability_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      blocked_slots: {
+        Row: {
+          business_id: string
+          created_at: string | null
+          id: string
+          reason: string | null
+          slot_date: string
+          slot_time: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string | null
+          id?: string
+          reason?: string | null
+          slot_date: string
+          slot_time: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string | null
+          id?: string
+          reason?: string | null
+          slot_date?: string
+          slot_time?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blocked_slots_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
@@ -399,6 +440,7 @@ export type Database = {
           created_at: string | null
           embedding: string | null
           id: string
+          metadata: Json | null
           source_url: string | null
           token_count: number | null
         }
@@ -409,6 +451,7 @@ export type Database = {
           created_at?: string | null
           embedding?: string | null
           id?: string
+          metadata?: Json | null
           source_url?: string | null
           token_count?: number | null
         }
@@ -419,6 +462,7 @@ export type Database = {
           created_at?: string | null
           embedding?: string | null
           id?: string
+          metadata?: Json | null
           source_url?: string | null
           token_count?: number | null
         }
@@ -723,6 +767,22 @@ export type Database = {
       get_user_conversation_ids: {
         Args: { _user_id: string }
         Returns: string[]
+      }
+      hybrid_match_documents: {
+        Args: {
+          chatbot_id_param: string
+          match_count?: number
+          match_threshold?: number
+          query_embedding: string
+          query_text: string
+        }
+        Returns: {
+          content: string
+          id: string
+          metadata: Json
+          similarity: number
+          source_url: string
+        }[]
       }
       match_documents: {
         Args: {

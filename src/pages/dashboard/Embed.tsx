@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Copy, Check, ExternalLink, Code, Globe, Zap } from "lucide-react";
+import { Copy, Check, Code, Globe, Zap, Eye } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ export default function Embed() {
   const [copied, setCopied] = useState(false);
   const [chatbotId, setChatbotId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [previewActive, setPreviewActive] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -38,15 +39,37 @@ export default function Embed() {
     })();
   }, [user]);
 
-  const widgetOrigin = window.location.origin;
+  const publishedUrl = "https://snap-book-agent.lovable.app";
+
   const embedCode = chatbotId
-    ? `<!-- SlotAI Chat Widget -->\n<script\n  src="${widgetOrigin}/widget.js"\n  data-bot-id="${chatbotId}">\n</script>`
-    : "<!-- Loading your chatbot ID... -->";
+    ? `<script>\n  window.SlotAI = { chatbotId: "${chatbotId}" }\n</script>\n<script src="${publishedUrl}/widget.js" async></script>`
+    : "";
 
   const copyCode = () => {
     navigator.clipboard.writeText(embedCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const togglePreview = () => {
+    if (previewActive) {
+      // Remove widget
+      const root = document.getElementById("slotai-widget-root");
+      if (root) root.remove();
+      const style = document.getElementById("slotai-styles");
+      if (style) style.remove();
+      (window as any).__slotai_loaded = false;
+      setPreviewActive(false);
+    } else {
+      // Load widget on this page
+      (window as any).SlotAI = { chatbotId };
+      (window as any).__slotai_loaded = false;
+      const s = document.createElement("script");
+      s.src = "/widget.js";
+      s.async = true;
+      document.body.appendChild(s);
+      setPreviewActive(true);
+    }
   };
 
   return (
@@ -60,7 +83,7 @@ export default function Embed() {
           <h2 className="text-xl font-semibold">Add AI Chat to Your Website</h2>
         </div>
         <p className="text-sm opacity-80 max-w-lg">
-          Just paste one line of code and your AI booking assistant will appear on your website — ready to chat with customers and take bookings 24/7.
+          Just paste two lines of code and your AI booking assistant will appear on your website — ready to chat with customers and take bookings 24/7.
         </p>
       </div>
 
@@ -102,9 +125,15 @@ export default function Embed() {
                   {copied ? " Copied!" : " Copy"}
                 </Button>
               </div>
-              <p className="text-sm text-muted-foreground mt-3">
-                Paste this snippet before the <code className="bg-muted px-1.5 py-0.5 rounded text-xs">&lt;/body&gt;</code> tag on every page of your website.
-              </p>
+              <div className="flex items-center gap-3 mt-3">
+                <p className="text-sm text-muted-foreground flex-1">
+                  Paste this snippet before the <code className="bg-muted px-1.5 py-0.5 rounded text-xs">&lt;/body&gt;</code> tag on every page of your website.
+                </p>
+                <Button variant="outline" size="sm" onClick={togglePreview} className="gap-1.5 shrink-0">
+                  <Eye className="h-4 w-4" />
+                  {previewActive ? "Hide Preview" : "Preview Widget"}
+                </Button>
+              </div>
             </>
           )}
         </CardContent>
@@ -116,38 +145,22 @@ export default function Embed() {
           <CardTitle className="text-base font-body">📋 Integration Guide</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Step 1 */}
-          <div className="flex gap-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-foreground text-primary-foreground text-xs font-bold flex items-center justify-center">1</div>
-            <div>
-              <p className="text-sm font-medium">Copy the embed code above</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Click the "Copy" button to copy the widget script to your clipboard.</p>
+          {[
+            { step: "1", title: "Copy the embed code above", desc: 'Click the "Copy" button to copy the two-line widget script to your clipboard.' },
+            { step: "2", title: "Open your website's HTML", desc: "Find your website's main HTML file, theme file, or page editor." },
+            { step: "3", title: <>Paste before <code className="bg-muted px-1 py-0.5 rounded text-xs">&lt;/body&gt;</code></>, desc: "Place the snippet just before the closing body tag. Save and publish." },
+            { step: "✓", title: "Done! Your AI chat widget will appear", desc: "A chat bubble will appear on the bottom-right corner of your website, ready to help customers.", done: true },
+          ].map((s, i) => (
+            <div key={i} className="flex gap-3">
+              <div className={`flex-shrink-0 w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center ${s.done ? "bg-green-500 text-white" : "bg-foreground text-primary-foreground"}`}>
+                {s.step}
+              </div>
+              <div>
+                <p className="text-sm font-medium">{s.title}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{s.desc}</p>
+              </div>
             </div>
-          </div>
-          {/* Step 2 */}
-          <div className="flex gap-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-foreground text-primary-foreground text-xs font-bold flex items-center justify-center">2</div>
-            <div>
-              <p className="text-sm font-medium">Open your website's HTML</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Find your website's main HTML file, theme file, or page editor.</p>
-            </div>
-          </div>
-          {/* Step 3 */}
-          <div className="flex gap-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-foreground text-primary-foreground text-xs font-bold flex items-center justify-center">3</div>
-            <div>
-              <p className="text-sm font-medium">Paste before <code className="bg-muted px-1 py-0.5 rounded text-xs">&lt;/body&gt;</code></p>
-              <p className="text-xs text-muted-foreground mt-0.5">Place the snippet just before the closing body tag. Save and publish.</p>
-            </div>
-          </div>
-          {/* Step 4 */}
-          <div className="flex gap-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-green-500 text-white text-xs font-bold flex items-center justify-center">✓</div>
-            <div>
-              <p className="text-sm font-medium">Done! Your AI chat widget will appear</p>
-              <p className="text-xs text-muted-foreground mt-0.5">A chat bubble will appear on the bottom-right corner of your website, ready to help customers.</p>
-            </div>
-          </div>
+          ))}
         </CardContent>
       </Card>
 

@@ -6,10 +6,10 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY")!;
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MODEL = "arcee-ai/trinity-large-preview:free";
@@ -71,7 +71,18 @@ const tools = [
 
 // ━━ TOOL IMPLEMENTATIONS ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-async function execTool(name, args, admin, businessId, chatbotId, sessionId) {
+interface ToolArgs {
+  date?: string;
+  time?: string;
+  service?: string;
+  customer_name?: string;
+  customer_phone?: string;
+  phone?: string;
+  notes?: string;
+}
+
+// deno-lint-ignore no-explicit-any
+async function execTool(name: string, args: ToolArgs, admin: any, businessId: string, chatbotId: string, sessionId: string): Promise<string> {
   try {
     if (name === "check_availability") {
       const t = args.time?.length === 5 ? args.time + ":00" : args.time;
@@ -83,7 +94,10 @@ async function execTool(name, args, admin, businessId, chatbotId, sessionId) {
 
       const { data: db } = await admin.from("appointments").select("appointment_time").eq("business_id", businessId).eq("appointment_date", args.date).eq("status", "confirmed");
       const { data: bl } = await admin.from("blocked_slots").select("slot_time").eq("business_id", businessId).eq("slot_date", args.date);
-      const taken = new Set([...(db || []).map(r => r.appointment_time?.slice(0, 5)), ...(bl || []).map(r => r.slot_time?.slice(0, 5))]);
+      const taken = new Set([
+        ...(db || []).map((r: { appointment_time?: string }) => r.appointment_time?.slice(0, 5)),
+        ...(bl || []).map((r: { slot_time?: string }) => r.slot_time?.slice(0, 5)),
+      ]);
       const free = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00"].filter(s => !taken.has(s)).slice(0, 5);
       return JSON.stringify({ available: false, date: args.date, time: args.time, alternatives: free, message: `${args.time} on ${args.date} is taken. Available: ${free.join(", ") || "none that day"}` });
     }
@@ -102,18 +116,18 @@ async function execTool(name, args, admin, businessId, chatbotId, sessionId) {
     if (name === "get_bookings") {
       const { data } = await admin.from("appointments").select("*").eq("business_id", businessId).eq("customer_phone", args.phone).in("status", ["confirmed", "pending"]).order("appointment_date").limit(5);
       if (!data?.length) return JSON.stringify({ found: false, message: `No bookings found for ${args.phone}` });
-      return JSON.stringify({ found: true, bookings: data.map(b => ({ service: b.service_name, date: b.appointment_date, time: b.appointment_time, status: b.status })) });
+      return JSON.stringify({ found: true, bookings: data.map((b: { service_name?: string; appointment_date?: string; appointment_time?: string; status?: string }) => ({ service: b.service_name, date: b.appointment_date, time: b.appointment_time, status: b.status })) });
     }
 
     return JSON.stringify({ error: `Unknown tool: ${name}` });
-  } catch (e) {
-    return JSON.stringify({ error: e.message });
+  } catch (e: unknown) {
+    return JSON.stringify({ error: (e as Error).message });
   }
 }
 
 // ━━ EMBEDDING ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-async function embedText(text) {
+async function embedText(text: string): Promise<number[]> {
   const r = await fetch("https://api.openai.com/v1/embeddings", {
     method: "POST",
     headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
@@ -124,14 +138,17 @@ async function embedText(text) {
 
 // ━━ PHASE 5: CONTEXTUAL QUERY — use recent conversation for better RAG ━━
 
-function buildContextualQuery(messages) {
-  // Take last 5 messages (or fewer) and build a summary for embedding
-  const recent = messages.filter(m => m.role === "user" || m.role === "assistant").slice(-5);
+interface ChatMessage {
+  role: string;
+  content: string;
+}
+
+function buildContextualQuery(messages: ChatMessage[]): string {
+  const recent = messages.filter((m: ChatMessage) => m.role === "user" || m.role === "assistant").slice(-5);
   if (recent.length <= 1) {
     return recent[0]?.content || "";
   }
-  // Combine recent user messages for richer context
-  const userMsgs = recent.filter(m => m.role === "user").map(m => m.content);
+  const userMsgs = recent.filter((m: ChatMessage) => m.role === "user").map((m: ChatMessage) => m.content);
   return userMsgs.join(" | ");
 }
 
@@ -153,15 +170,15 @@ serve(async (req) => {
     if (!chatbot) throw new Error("Chatbot not found");
 
     // 2. RAG context — HYBRID SEARCH (vector + full-text) with CONTEXTUAL QUERY
-    const lastUserMsg = [...messages].reverse().find(m => m.role === "user")?.content || "";
+    const lastUserMsg = [...messages].reverse().find((m: ChatMessage) => m.role === "user")?.content || "";
     const contextualQuery = buildContextualQuery(messages);
     let context = "";
 
     try {
       const emb = await embedText(contextualQuery);
       if (emb.length) {
-        // Try hybrid search first
-        let docs = [];
+        // deno-lint-ignore no-explicit-any
+        let docs: any[] = [];
         try {
           const { data: hybridDocs } = await admin.rpc("hybrid_match_documents", {
             query_embedding: JSON.stringify(emb),
@@ -173,7 +190,6 @@ serve(async (req) => {
           docs = hybridDocs || [];
         } catch (hybridErr) {
           console.error("Hybrid search failed, falling back to vector-only:", hybridErr);
-          // Fallback to original vector search
           const { data: vecDocs } = await admin.rpc("match_documents", {
             query_embedding: JSON.stringify(emb),
             chatbot_id_param: chatbot_id,
@@ -184,7 +200,8 @@ serve(async (req) => {
         }
 
         if (docs.length) {
-          context = "\n\nKnowledge base:\n" + docs.map(d => {
+          // deno-lint-ignore no-explicit-any
+          context = "\n\nKnowledge base:\n" + docs.map((d: any) => {
             const source = d.metadata?.page_title ? `[Source: ${d.metadata.page_title}]` : "";
             return `${source}\n${d.content}`;
           }).join("\n---\n");
@@ -208,7 +225,8 @@ You have booking tools available. Use them to help customers book appointments.
 - If customer asks about existing bookings, use get_bookings with their phone.`;
 
     // 4. Agentic tool-calling loop
-    const conv = [{ role: "system", content: sysPrompt }, ...messages];
+    // deno-lint-ignore no-explicit-any
+    const conv: any[] = [{ role: "system", content: sysPrompt }, ...messages];
     let finalText = "";
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
@@ -234,7 +252,7 @@ You have booking tools available. Use them to help customers book appointments.
       }
 
       for (const tc of calls) {
-        let args = {};
+        let args: ToolArgs = {};
         try { args = JSON.parse(tc.function?.arguments || "{}"); } catch { args = {}; }
         console.log(`[Chat] Tool: ${tc.function.name}`, args);
 
@@ -248,14 +266,14 @@ You have booking tools available. Use them to help customers book appointments.
     // 5. Save conversation to DB
     if (session_id) {
       try {
-        let convId;
+        let convId: string;
         const { data: existing } = await admin.from("conversations").select("id").eq("session_id", session_id).maybeSingle();
         if (existing) {
           convId = existing.id;
           await admin.from("conversations").update({ updated_at: new Date().toISOString(), ...(source_url ? { source_url } : {}) }).eq("id", convId);
         } else {
           const { data: newC } = await admin.from("conversations").insert({ chatbot_id, session_id, source_url: source_url || null }).select("id").single();
-          convId = newC.id;
+          convId = newC!.id;
         }
         await admin.from("messages").insert({ conversation_id: convId, role: "user", content: lastUserMsg });
         if (finalText) {
@@ -281,8 +299,8 @@ You have booking tools available. Use them to help customers book appointments.
 
     return new Response(stream, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
 
-  } catch (e) {
+  } catch (e: unknown) {
     console.error("chat error:", e);
-    return new Response(JSON.stringify({ error: e.message }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ error: (e as Error).message }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 });

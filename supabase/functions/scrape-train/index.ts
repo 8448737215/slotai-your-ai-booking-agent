@@ -6,10 +6,10 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY")!;
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MODEL = "arcee-ai/trinity-large-preview:free";
@@ -17,7 +17,7 @@ const MAX_PAGES = 8;
 
 // ━━ JINA AI READER ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-async function jinaReader(url) {
+async function jinaReader(url: string) {
   const res = await fetch(`https://r.jina.ai/${url}`, {
     headers: { Accept: "application/json", "X-Return-Format": "markdown" },
   });
@@ -37,16 +37,16 @@ async function jinaReader(url) {
 
 // ━━ EXTRACT INTERNAL LINKS ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-function extractInternalLinks(content, links, baseUrl) {
+function extractInternalLinks(content: string, links: Record<string, string>, baseUrl: string): string[] {
   const base = new URL(baseUrl);
   const domain = base.hostname;
-  const found = new Set();
+  const found = new Set<string>();
 
   // From Jina links object
   if (links && typeof links === "object") {
-    for (const [text, href] of Object.entries(links)) {
+    for (const [_text, href] of Object.entries(links)) {
       try {
-        const u = new URL(href, baseUrl);
+        const u = new URL(href as string, baseUrl);
         if (u.hostname === domain) found.add(u.origin + u.pathname);
       } catch { }
     }
@@ -71,22 +71,21 @@ function extractInternalLinks(content, links, baseUrl) {
   ];
 
   return [...found]
-    .filter(u => u !== baseUrl && u !== baseUrl + "/" && !skip.some(p => p.test(u)))
-    .slice(0, MAX_PAGES - 1); // Reserve slot for homepage
+    .filter((u: string) => u !== baseUrl && u !== baseUrl + "/" && !skip.some(p => p.test(u)))
+    .slice(0, MAX_PAGES - 1);
 }
 
 // ━━ CHUNKING WITH OVERLAP ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-function chunkText(text, maxChars = 1600, overlap = 200) {
+function chunkText(text: string, maxChars = 1600, overlap = 200): string[] {
   const sentences = text.split(/(?<=[.!?])\s+/);
-  const chunks = [];
+  const chunks: string[] = [];
   let current = "";
   let prevTail = "";
 
   for (const s of sentences) {
     if ((current + " " + s).length > maxChars && current.length > 100) {
       chunks.push(current.trim());
-      // Overlap: keep the tail of the current chunk
       prevTail = current.slice(-overlap);
       current = prevTail + " " + s;
     } else {
@@ -99,7 +98,7 @@ function chunkText(text, maxChars = 1600, overlap = 200) {
 
 // ━━ OPENAI EMBEDDING ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-async function embed(text) {
+async function embed(text: string): Promise<number[]> {
   const res = await fetch("https://api.openai.com/v1/embeddings", {
     method: "POST",
     headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
@@ -111,7 +110,7 @@ async function embed(text) {
 
 // ━━ LLM CALL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-async function callLLM(prompt, maxTokens = 2000, temp = 0.3) {
+async function callLLM(prompt: string, maxTokens = 2000, temp = 0.3): Promise<string> {
   try {
     const res = await fetch(OPENROUTER_URL, {
       method: "POST",
@@ -126,8 +125,24 @@ async function callLLM(prompt, maxTokens = 2000, temp = 0.3) {
 
 // ━━ EXTRACT STRUCTURED CONTENT ━━━━━━━━━━━━━━━━━━━━━
 
-async function extractStructuredContent(allContent) {
-  // Send more content for better extraction (up to 20k chars from all pages)
+interface WebsiteAnalysis {
+  business_name?: string;
+  tagline?: string;
+  description?: string;
+  keywords?: string[];
+  suggested_keywords?: string[];
+  features?: string[];
+  services_detected?: { name: string; price?: string; duration?: string }[];
+  faqs?: { question: string; answer: string }[];
+  contact?: { phone?: string; email?: string; address?: string };
+  tone?: string;
+  target_audience?: string;
+  unique_selling_points?: string[];
+  industry?: string;
+  about?: string;
+}
+
+async function extractStructuredContent(allContent: string): Promise<WebsiteAnalysis> {
   const truncated = allContent.slice(0, 20000);
   const prompt = `Analyze this website content (scraped from MULTIPLE pages) and extract structured business information.
 
@@ -163,7 +178,7 @@ Return ONLY valid JSON (no markdown, no code fences):
 
 // ━━ GENERATE SYSTEM PROMPT ━━━━━━━━━━━━━━━━━━━━━━━━━
 
-async function generateSystemPrompt(analysis, allContent, websiteUrl) {
+async function generateSystemPrompt(analysis: WebsiteAnalysis, allContent: string, websiteUrl: string): Promise<string> {
   const businessName = analysis.business_name || "this business";
 
   const extractedContent = JSON.stringify({
@@ -175,7 +190,6 @@ async function generateSystemPrompt(analysis, allContent, websiteUrl) {
     faqs: analysis.faqs, contact: analysis.contact,
   }, null, 2);
 
-  // Send up to 12k chars of raw content for richer prompt generation
   const prompt = `You are an expert AI agent architect. Using the website content below, write a complete, production-ready system prompt for an AI assistant for this specific business.
 
 The output must feel hand-crafted for this business — not generic. Every detail must come from the website content.
@@ -255,7 +269,7 @@ Never invent prices, hours, or services.`;
 
 // ━━ GENERATE QUICK PROMPTS ━━━━━━━━━━━━━━━━━━━━━━━━
 
-async function generateQuickPrompts(analysis) {
+async function generateQuickPrompts(analysis: WebsiteAnalysis): Promise<{ label: string; message: string }[]> {
   const businessName = analysis.business_name || "this business";
   const prompt = `Generate 4 chat quick-reply buttons for ${businessName} (${analysis.industry || "general"}).
 Return ONLY JSON array: [{"label":"emoji 2-3 words","message":"full question"}]`;
@@ -288,7 +302,8 @@ serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    const updateProgress = async (patch) => {
+    // deno-lint-ignore no-explicit-any
+    const updateProgress = async (patch: any) => {
       await admin.from("scraping_progress").upsert({
         chatbot_id, ...patch, updated_at: new Date().toISOString(),
       }, { onConflict: "chatbot_id" });
@@ -304,8 +319,9 @@ serve(async (req) => {
     }
 
     let allContent = "";
-    let allPages = [];
-    let websiteAnalysis = {};
+    // deno-lint-ignore no-explicit-any
+    let allPages: any[] = [];
+    let websiteAnalysis: WebsiteAnalysis = {};
 
     // ── PHASE: ANALYZE (Crawl ALL pages) ──
     if (phase === "analyze" || phase === "full") {
@@ -403,7 +419,7 @@ serve(async (req) => {
               console.error(`[Crawl] Failed page ${pageUrl}:`, e);
               await updateProgress({
                 status: "crawling", pages_scraped: pageNum,
-                current_title: `⚠️ Skipped: ${pageUrl.split("/").pop() || pageUrl}`,
+                current_title: `⚠️ Skipped: ${(pageUrl as string).split("/").pop() || pageUrl}`,
               });
             }
           }
@@ -426,7 +442,8 @@ serve(async (req) => {
         await admin.from("chatbots").update({ website_analysis: websiteAnalysis }).eq("id", chatbot_id);
 
         // Update business info from analysis
-        const updates = {};
+        // deno-lint-ignore no-explicit-any
+        const updates: Record<string, any> = {};
         if (websiteAnalysis.business_name && biz.name === "My Business") updates.name = websiteAnalysis.business_name;
         if (websiteAnalysis.industry) updates.industry = websiteAnalysis.industry;
         if (websiteAnalysis.contact?.phone && !biz.phone) updates.phone = websiteAnalysis.contact.phone;
@@ -450,7 +467,7 @@ serve(async (req) => {
         const { data: cb } = await admin.from("chatbots").select("website_analysis").eq("id", chatbot_id).single();
         websiteAnalysis = cb?.website_analysis || {};
         const { data: pgs } = await admin.from("scraped_pages").select("content, title, url").eq("chatbot_id", chatbot_id);
-        allContent = (pgs || []).map(p => `--- PAGE: ${p.title} (${p.url}) ---\n${p.content}`).join("\n\n");
+        allContent = (pgs || []).map((p: { content: string; title: string; url: string }) => `--- PAGE: ${p.title} (${p.url}) ---\n${p.content}`).join("\n\n");
         allPages = pgs || [];
       }
 
@@ -540,19 +557,19 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
 
-  } catch (e) {
+  } catch (e: unknown) {
     console.error("scrape-train error:", e);
     // Try to update progress with error status
     try {
-      const { chatbot_id } = await (async () => { try { return await req.clone().json(); } catch { return {}; } })();
+      const { chatbot_id } = await (async () => { try { return await req.clone().json(); } catch { return {} as { chatbot_id?: string }; } })();
       if (chatbot_id) {
         const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-        await admin.from("scraping_progress").upsert({ chatbot_id, status: "error", current_title: `❌ Error: ${e.message}`, updated_at: new Date().toISOString() }, { onConflict: "chatbot_id" });
+        await admin.from("scraping_progress").upsert({ chatbot_id, status: "error", current_title: `❌ Error: ${(e as Error).message}`, updated_at: new Date().toISOString() }, { onConflict: "chatbot_id" });
         await admin.from("chatbots").update({ status: "error" }).eq("id", chatbot_id);
       }
     } catch { }
     return new Response(
-      JSON.stringify({ error: e.message }),
+      JSON.stringify({ error: (e as Error).message }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
