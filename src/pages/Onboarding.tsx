@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Zap, Globe, Sparkles, Check, Loader2, Bot } from "lucide-react";
+import { Zap, Globe, Sparkles, Check, Bot, FileText, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
 
 interface ExtractedContent {
   business_name?: string;
@@ -25,7 +25,13 @@ interface ExtractedContent {
   unique_selling_points?: string[];
 }
 
-type FlowPhase = "url" | "fetching" | "preview" | "creating" | "done";
+interface ScrapedPage {
+  title: string;
+  url: string;
+  word_count?: number;
+}
+
+type FlowPhase = "url" | "crawling" | "preview" | "creating" | "done";
 
 export default function Onboarding() {
   const { user } = useAuth();
@@ -38,9 +44,27 @@ export default function Onboarding() {
   const [chatbotId, setChatbotId] = useState<string | null>(null);
   const [extractedContent, setExtractedContent] = useState<ExtractedContent | null>(null);
   const [progressTitle, setProgressTitle] = useState("");
-  const [progressPct, setProgressPct] = useState(0);
+  const [progressStatus, setProgressStatus] = useState("");
+  const [pagesFound, setPagesFound] = useState(0);
+  const [pagesScraped, setPagesScraped] = useState(0);
+  const [currentUrl, setCurrentUrl] = useState("");
+  const [scrapedPages, setScrapedPages] = useState<ScrapedPage[]>([]);
+  const [showAllPages, setShowAllPages] = useState(false);
+  const [favicon, setFavicon] = useState<string | null>(null);
 
-  // ── Step 1: Fetch website ──
+  // Get favicon from URL
+  useEffect(() => {
+    if (website.trim()) {
+      let url = website.trim();
+      if (!url.startsWith("http")) url = `https://${url}`;
+      try {
+        const domain = new URL(url).origin;
+        setFavicon(`https://www.google.com/s2/favicons?domain=${domain}&sz=64`);
+      } catch { setFavicon(null); }
+    }
+  }, [website]);
+
+  // ── Step 1: Crawl website (fast — no training) ──
   const handleFetch = async () => {
     if (!website.trim()) {
       toast({ title: "Please enter your website URL", variant: "destructive" });
@@ -50,11 +74,12 @@ export default function Onboarding() {
     let normalizedUrl = website.trim();
     if (!normalizedUrl.startsWith("http")) normalizedUrl = `https://${normalizedUrl}`;
 
-    setPhase("fetching");
+    setPhase("crawling");
     setProgressTitle("Connecting to your website...");
-    setProgressPct(10);
+    setProgressStatus("discovering");
+    setPagesFound(0);
+    setPagesScraped(0);
 
-    // Refresh session to ensure auth token is valid
     const { data: sessionData } = await supabase.auth.getSession();
     const currentUser = sessionData?.session?.user;
     if (!currentUser) {
@@ -63,7 +88,7 @@ export default function Onboarding() {
       return;
     }
 
-    // Reuse existing business/chatbot when available to avoid duplicates
+    // Reuse or create business
     const { data: existingBizRows } = await supabase
       .from("businesses")
       .select("id")
@@ -72,20 +97,15 @@ export default function Onboarding() {
       .limit(1);
 
     const existingBizId = existingBizRows?.[0]?.id;
-
     let bizId: string;
+
     if (existingBizId) {
       const { data: updatedBiz, error: updateBizErr } = await supabase
         .from("businesses")
-        .update({
-          website_url: normalizedUrl,
-          onboarding_step: 2,
-          onboarding_completed: false,
-        })
+        .update({ website_url: normalizedUrl, onboarding_step: 2, onboarding_completed: false })
         .eq("id", existingBizId)
         .select("id")
         .single();
-
       if (updateBizErr || !updatedBiz) {
         toast({ title: "Error", description: updateBizErr?.message || "Could not update business", variant: "destructive" });
         setPhase("url");
@@ -98,7 +118,6 @@ export default function Onboarding() {
         .insert({ user_id: currentUser.id, name: "My Business", website_url: normalizedUrl, onboarding_step: 2 })
         .select("id")
         .single();
-
       if (bizErr || !biz) {
         toast({ title: "Error", description: bizErr?.message || "Could not create business", variant: "destructive" });
         setPhase("url");
@@ -109,6 +128,7 @@ export default function Onboarding() {
 
     setBizId(bizId);
 
+    // Reuse or create chatbot
     const { data: existingChatbotRows } = await supabase
       .from("chatbots")
       .select("id")
@@ -125,7 +145,6 @@ export default function Onboarding() {
         .insert({ business_id: bizId, name: "AI Assistant" })
         .select("id")
         .single();
-
       if (chatbotErr || !chatbot) {
         toast({ title: "Error", description: chatbotErr?.message || "Could not create chatbot", variant: "destructive" });
         setPhase("url");
@@ -136,7 +155,7 @@ export default function Onboarding() {
 
     setChatbotId(cbId);
 
-    // Fire analyze phase
+    // Fire analyze phase — crawl only
     supabase.functions.invoke("scrape-train", {
       body: { business_id: bizId, chatbot_id: cbId, phase: "analyze" },
     }).then(({ data }) => {
@@ -144,12 +163,12 @@ export default function Onboarding() {
     }).catch(e => console.error("scrape-train error:", e));
   };
 
-  // ── Step 2: Create agent ──
+  // ── Step 2: Create agent (train) ──
   const handleCreateAgent = () => {
     if (!businessId || !chatbotId) return;
     setPhase("creating");
     setProgressTitle("Generating AI system prompt...");
-    setProgressPct(55);
+    setProgressStatus("embedding");
 
     supabase.functions.invoke("scrape-train", {
       body: { business_id: businessId, chatbot_id: chatbotId, phase: "train" },
@@ -158,7 +177,7 @@ export default function Onboarding() {
 
   // ── Poll progress ──
   useEffect(() => {
-    if ((phase !== "fetching" && phase !== "creating") || !chatbotId) return;
+    if ((phase !== "crawling" && phase !== "creating") || !chatbotId) return;
 
     const poll = async () => {
       try {
@@ -170,15 +189,22 @@ export default function Onboarding() {
 
         if (!prog) return;
 
-        const phasePct: Record<string, number> = {
-          running: 30, extracting: 60, analyzed: 100,
-          embedding: 70, generating_prompts: 88, done: 100, error: 0,
-        };
-        setProgressPct(phasePct[prog.status || "running"] ?? 15);
         setProgressTitle(prog.current_title || "Processing...");
+        setProgressStatus(prog.status || "running");
+        if (prog.pages_found) setPagesFound(prog.pages_found);
+        if (prog.pages_scraped) setPagesScraped(prog.pages_scraped);
+        if (prog.current_url) setCurrentUrl(prog.current_url);
+
+        // Fetch scraped pages list
+        const { data: pages } = await supabase
+          .from("scraped_pages")
+          .select("title, url, word_count")
+          .eq("chatbot_id", chatbotId)
+          .order("created_at");
+        if (pages) setScrapedPages(pages);
 
         // Analyze done → show preview
-        if (prog.status === "analyzed" && phase === "fetching") {
+        if (prog.status === "analyzed" && phase === "crawling") {
           const { data: cb } = await supabase.from("chatbots").select("website_analysis").eq("id", chatbotId).single();
           if (cb?.website_analysis && typeof cb.website_analysis === "object") {
             setExtractedContent(cb.website_analysis as any);
@@ -190,7 +216,7 @@ export default function Onboarding() {
         if (prog.status === "done" && phase === "creating") {
           setPhase("done");
           await supabase.from("businesses").update({ onboarding_completed: true, onboarding_step: 3 }).eq("id", businessId!);
-          setTimeout(() => navigate("/dashboard/agent", { replace: true }), 1200);
+          setTimeout(() => navigate("/dashboard/agent", { replace: true }), 1500);
         }
 
         if (prog.status === "error") {
@@ -203,11 +229,29 @@ export default function Onboarding() {
     };
 
     poll();
-    const interval = setInterval(poll, 2000);
+    const interval = setInterval(poll, 1500);
     return () => clearInterval(interval);
   }, [phase, chatbotId, businessId, navigate, toast]);
 
-  const circumference = 2 * Math.PI * 44;
+  // ── Progress phases config ──
+  const crawlPhases = [
+    { key: "discovering", label: "Discovering", icon: "🔍" },
+    { key: "crawling", label: "Crawling", icon: "📄" },
+    { key: "extracting", label: "Analyzing", icon: "🧠" },
+    { key: "analyzed", label: "Complete", icon: "✅" },
+  ];
+
+  const trainPhases = [
+    { key: "embedding", label: "Embedding", icon: "📦" },
+    { key: "generating_prompt", label: "Generating AI", icon: "✨" },
+    { key: "done", label: "Complete", icon: "🎉" },
+  ];
+
+  const activePhases = phase === "creating" ? trainPhases : crawlPhases;
+  const currentPhaseIdx = activePhases.findIndex(p => p.key === progressStatus);
+  const phasePct = Math.max(5, Math.round(((Math.max(0, currentPhaseIdx) + 1) / activePhases.length) * 100));
+
+  const displayedPages = showAllPages ? scrapedPages : scrapedPages.slice(0, 4);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -242,28 +286,109 @@ export default function Onboarding() {
           </div>
         )}
 
-        {/* ── Phase: Fetching (spinner) ── */}
-        {phase === "fetching" && (
-          <div className="space-y-6 text-center animate-in fade-in duration-300">
-            <div className="relative w-36 h-36 mx-auto">
-              <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="44" fill="none" strokeWidth="6" className="stroke-muted" />
-                <circle
-                  cx="50" cy="50" r="44" fill="none" strokeWidth="6"
-                  className="stroke-primary transition-all duration-700"
-                  strokeLinecap="round"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={circumference - (circumference * progressPct) / 100}
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <Loader2 className="h-8 w-8 text-primary animate-spin" />
+        {/* ── Phase: Crawling (premium progress UI) ── */}
+        {phase === "crawling" && (
+          <div className="space-y-6 animate-in fade-in duration-300">
+            <div className="text-center space-y-2">
+              <h2 className="font-heading text-2xl">Scanning your website</h2>
+              <p className="text-sm text-muted-foreground">Discovering and reading all pages...</p>
+            </div>
+
+            {/* Website identity */}
+            <div className="flex items-center gap-3 bg-muted/50 rounded-xl p-4 border border-border">
+              {favicon && (
+                <img src={favicon} alt="" className="w-10 h-10 rounded-lg border border-border bg-background p-1" onError={() => setFavicon(null)} />
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-sm truncate">{website}</p>
+                <p className="text-xs text-muted-foreground">
+                  {pagesScraped > 0 ? `${pagesScraped} of ${pagesFound} pages scraped` : "Connecting..."}
+                </p>
               </div>
             </div>
-            <div>
-              <p className="font-medium text-foreground">Fetching your website...</p>
-              <p className="text-sm text-muted-foreground mt-1 animate-pulse">{progressTitle}</p>
+
+            {/* Progress bar + phases */}
+            <div className="space-y-3">
+              <div className="flex justify-between items-center text-xs text-muted-foreground">
+                <span className="font-medium">
+                  {activePhases[currentPhaseIdx]?.label || "Starting..."}
+                </span>
+                <span>{phasePct}%</span>
+              </div>
+              <div className="h-2 bg-muted rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-primary to-green rounded-full transition-all duration-700 ease-out"
+                  style={{ width: `${phasePct}%` }}
+                />
+              </div>
+
+              {/* Phase step indicators */}
+              <div className="flex items-center justify-between gap-1">
+                {activePhases.map((p, i) => (
+                  <div
+                    key={p.key}
+                    className={`flex flex-col items-center gap-1 flex-1 transition-opacity duration-300 ${i <= currentPhaseIdx ? "opacity-100" : "opacity-30"}`}
+                  >
+                    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm transition-all duration-300 ${i < currentPhaseIdx ? "bg-green/10 text-green"
+                        : i === currentPhaseIdx ? "bg-primary/10 animate-pulse ring-2 ring-primary/20"
+                          : "bg-muted"
+                      }`}>
+                      {p.icon}
+                    </div>
+                    <span className="text-[10px] text-muted-foreground text-center leading-tight">{p.label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
+
+            {/* Live status box */}
+            <div className="bg-muted/50 rounded-xl p-3 border border-border/50 space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-green animate-pulse" />
+                <span className="text-xs font-medium text-foreground truncate">{progressTitle}</span>
+              </div>
+              {currentUrl && (
+                <p className="text-[11px] text-muted-foreground truncate pl-4">
+                  📍 {currentUrl}
+                </p>
+              )}
+            </div>
+
+            {/* Scraped pages list */}
+            {scrapedPages.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-muted-foreground uppercase">Pages Found</p>
+                <div className="bg-background rounded-xl border border-border overflow-hidden">
+                  {displayedPages.map((page, i) => (
+                    <div
+                      key={i}
+                      className={`flex items-center gap-3 px-4 py-3 text-sm ${i < displayedPages.length - 1 ? "border-b border-border/50" : ""} animate-in fade-in slide-in-from-top-1`}
+                      style={{ animationDelay: `${i * 80}ms` }}
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <FileText className="h-3.5 w-3.5 text-primary" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-xs truncate">{page.title || "Untitled Page"}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">{page.url}</p>
+                      </div>
+                      {page.word_count && (
+                        <span className="text-[10px] text-muted-foreground whitespace-nowrap">{page.word_count} words</span>
+                      )}
+                      <Check className="h-3.5 w-3.5 text-green flex-shrink-0" />
+                    </div>
+                  ))}
+                </div>
+                {scrapedPages.length > 4 && (
+                  <button
+                    onClick={() => setShowAllPages(!showAllPages)}
+                    className="flex items-center gap-1 text-xs text-primary hover:underline mx-auto"
+                  >
+                    {showAllPages ? <><ChevronUp className="h-3 w-3" /> Show less</> : <><ChevronDown className="h-3 w-3" /> Show all {scrapedPages.length} pages</>}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -271,24 +396,31 @@ export default function Onboarding() {
         {phase === "preview" && extractedContent && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="text-center space-y-1">
-              <div className="flex items-center justify-center gap-2 text-primary">
+              <div className="flex items-center justify-center gap-2 text-green">
                 <Check className="h-5 w-5" />
                 <span className="font-medium text-sm">Website analyzed successfully</span>
               </div>
               <h2 className="font-heading text-2xl">Here's what we found</h2>
             </div>
 
+            {/* Website identity card */}
+            <div className="flex items-center gap-3 bg-muted/50 rounded-xl p-4 border border-border">
+              {favicon && (
+                <img src={favicon} alt="" className="w-10 h-10 rounded-lg border border-border bg-background p-1" onError={() => setFavicon(null)} />
+              )}
+              <div className="flex-1">
+                <p className="font-heading text-lg text-foreground">{extractedContent.business_name || website}</p>
+                {extractedContent.tagline && (
+                  <p className="text-xs text-muted-foreground italic">"{extractedContent.tagline}"</p>
+                )}
+              </div>
+              {extractedContent.industry && (
+                <Badge variant="secondary" className="text-[10px] shrink-0">{extractedContent.industry}</Badge>
+              )}
+            </div>
+
             {/* Business card */}
             <div className="bg-muted/50 rounded-2xl p-5 border border-border space-y-4">
-              {extractedContent.business_name && (
-                <div>
-                  <p className="font-heading text-lg text-foreground">{extractedContent.business_name}</p>
-                  {extractedContent.tagline && (
-                    <p className="text-sm text-muted-foreground italic">"{extractedContent.tagline}"</p>
-                  )}
-                </div>
-              )}
-
               {extractedContent.description && (
                 <p className="text-sm text-muted-foreground leading-relaxed">{extractedContent.description}</p>
               )}
@@ -296,14 +428,13 @@ export default function Onboarding() {
               {/* Info rows */}
               <div className="border border-border rounded-xl overflow-hidden">
                 {[
-                  { label: "Industry", value: extractedContent.industry },
                   { label: "Tone", value: extractedContent.tone },
                   { label: "Audience", value: extractedContent.target_audience },
                   { label: "Phone", value: extractedContent.contact?.phone },
                   { label: "Email", value: extractedContent.contact?.email },
                 ].filter(r => r.value).map((row, i) => (
                   <div key={i} className={`flex gap-3 px-4 py-2.5 text-sm ${i % 2 === 0 ? "bg-background" : ""}`}>
-                    <span className="font-medium text-foreground w-24 shrink-0">{row.label}</span>
+                    <span className="font-medium text-foreground w-20 shrink-0">{row.label}</span>
                     <span className="text-muted-foreground">{row.value}</span>
                   </div>
                 ))}
@@ -350,25 +481,104 @@ export default function Onboarding() {
               )}
             </div>
 
+            {/* Scraped pages summary */}
+            {scrapedPages.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-muted-foreground uppercase">
+                    {scrapedPages.length} Pages Crawled
+                  </p>
+                  <a
+                    href={website.startsWith("http") ? website : `https://${website}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-xs text-primary hover:underline"
+                  >
+                    <ExternalLink className="h-3 w-3" /> Visit site
+                  </a>
+                </div>
+                <div className="bg-background rounded-xl border border-border overflow-hidden max-h-40 overflow-y-auto">
+                  {scrapedPages.map((page, i) => (
+                    <div key={i} className={`flex items-center gap-2 px-3 py-2 text-xs ${i < scrapedPages.length - 1 ? "border-b border-border/50" : ""}`}>
+                      <Check className="h-3 w-3 text-green flex-shrink-0" />
+                      <span className="truncate">{page.title || page.url}</span>
+                      {page.word_count && (
+                        <span className="text-muted-foreground ml-auto whitespace-nowrap">{page.word_count}w</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <Button onClick={handleCreateAgent} className="rounded-xl w-full h-12 text-base gap-2 shadow-md">
               <Bot className="h-4 w-4" /> Create My AI Agent
             </Button>
           </div>
         )}
 
-        {/* ── Phase: Creating agent (spinner) ── */}
+        {/* ── Phase: Creating agent (training progress) ── */}
         {phase === "creating" && (
-          <div className="space-y-6 text-center animate-in fade-in duration-300">
-            <div className="mx-auto w-28 h-28 relative">
-              <div className="absolute inset-0 border-4 border-muted rounded-full" />
-              <div className="absolute inset-0 border-4 border-primary rounded-full border-t-transparent animate-spin" />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Bot className="h-10 w-10 text-primary animate-pulse" />
+          <div className="space-y-6 animate-in fade-in duration-300">
+            <div className="text-center space-y-2">
+              <h2 className="font-heading text-2xl">Creating your AI agent</h2>
+              <p className="text-sm text-muted-foreground">Training on {scrapedPages.length} pages of your website data...</p>
+            </div>
+
+            {/* Website identity */}
+            <div className="flex items-center gap-3 bg-muted/50 rounded-xl p-4 border border-border">
+              {favicon && (
+                <img src={favicon} alt="" className="w-10 h-10 rounded-lg border border-border bg-background p-1" onError={() => setFavicon(null)} />
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-sm">{extractedContent?.business_name || website}</p>
+                <p className="text-xs text-muted-foreground">{scrapedPages.length} pages • Generating AI personality</p>
+              </div>
+              <Bot className="h-6 w-6 text-primary animate-pulse" />
+            </div>
+
+            {/* Progress bar + train phases */}
+            <div className="space-y-3">
+              <div className="flex justify-between items-center text-xs text-muted-foreground">
+                <span className="font-medium">
+                  {trainPhases.find(p => p.key === progressStatus)?.label || "Processing..."}
+                </span>
+                <span>{phasePct}%</span>
+              </div>
+              <div className="h-2 bg-muted rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-primary to-green rounded-full transition-all duration-700 ease-out"
+                  style={{ width: `${phasePct}%` }}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-1">
+                {trainPhases.map((p, i) => {
+                  const idx = trainPhases.findIndex(tp => tp.key === progressStatus);
+                  return (
+                    <div
+                      key={p.key}
+                      className={`flex flex-col items-center gap-1 flex-1 transition-opacity duration-300 ${i <= idx ? "opacity-100" : "opacity-30"}`}
+                    >
+                      <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm transition-all duration-300 ${i < idx ? "bg-green/10 text-green"
+                          : i === idx ? "bg-primary/10 animate-pulse ring-2 ring-primary/20"
+                            : "bg-muted"
+                        }`}>
+                        {p.icon}
+                      </div>
+                      <span className="text-[10px] text-muted-foreground text-center leading-tight">{p.label}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-            <div>
-              <h2 className="font-heading text-xl">Creating your AI agent...</h2>
-              <p className="text-sm text-muted-foreground mt-2 animate-pulse">{progressTitle}</p>
+
+            {/* Live status */}
+            <div className="bg-muted/50 rounded-xl p-3 border border-border/50">
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-green animate-pulse" />
+                <span className="text-xs font-medium text-foreground">{progressTitle}</span>
+              </div>
             </div>
           </div>
         )}
