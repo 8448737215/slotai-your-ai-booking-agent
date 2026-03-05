@@ -19,19 +19,26 @@
     var isOpen = false;
     var isBusy = false;
     var hasUserSent = false;
-    var cfg = { name: "AI Agent", welcome: "Hi! 👋 How can I help you today?", color: "#6ee7b7", prompts: [], logo: null };
+    var cfg = { name: "AI Assistant", welcome: "Hi! 👋 How can I help you today?", color: "#f97316", prompts: [], logo: null };
 
     function genId() { return "s_" + Math.random().toString(36).slice(2) + Date.now(); }
     function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
-
     function hexToRgb(hex) {
         hex = hex.replace("#", "");
         if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
         return { r: parseInt(hex.slice(0, 2), 16), g: parseInt(hex.slice(2, 4), 16), b: parseInt(hex.slice(4, 6), 16) };
     }
     function getLuminance(r, g, b) { return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
+    function todayLabel() {
+        var d = new Date();
+        var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        var h = d.getHours(), m = d.getMinutes();
+        var ampm = h >= 12 ? "PM" : "AM";
+        h = h % 12 || 12;
+        return days[d.getDay()] + " " + h + ":" + (m < 10 ? "0" : "") + m + " " + ampm;
+    }
 
-    /* ═══════════ INJECT BRAND COLOR AS CSS VARS ═══════════ */
+    /* ═══════════ INJECT BRAND COLOR ═══════════ */
     function injectBrandColor(hex) {
         var rgb = hexToRgb(hex);
         var old = document.getElementById("sai-brand-vars");
@@ -41,9 +48,9 @@
         s.textContent =
             "#sai-widget{" +
             "--sai-brand:" + hex + ";" +
-            "--sai-brand-dim:rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + ",0.13);" +
-            "--sai-brand-mid:rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + ",0.3);" +
-            "--sai-user-text:" + (getLuminance(rgb.r, rgb.g, rgb.b) > 0.5 ? "#0a0a0f" : "#ffffff") + ";" +
+            "--sai-brand-light:rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + ",0.08);" +
+            "--sai-brand-mid:rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + ",0.2);" +
+            "--sai-brand-text:" + (getLuminance(rgb.r, rgb.g, rgb.b) > 0.55 ? "#1a1a1a" : "#ffffff") + ";" +
             "}";
         document.head.appendChild(s);
     }
@@ -53,197 +60,180 @@
         var s = document.createElement("style");
         s.id = "sai-css";
         s.textContent = [
-            '@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap");',
+            '@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");',
 
             /* reset */
-            '#sai-widget,#sai-widget *{margin:0;padding:0;box-sizing:border-box;font-family:"DM Sans",-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased}',
+            '#sai-widget,#sai-widget *{margin:0;padding:0;box-sizing:border-box;font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5}',
 
-            /* CSS vars — defaults overridden by injectBrandColor */
+            /* vars */
             '#sai-widget{' +
-            '--sai-brand:#6ee7b7;--sai-brand-dim:rgba(110,231,183,0.13);--sai-brand-mid:rgba(110,231,183,0.3);' +
-            '--sai-bg:#0f0f13;--sai-surface:#17171d;--sai-surface2:#1e1e27;' +
-            '--sai-border:rgba(255,255,255,0.07);--sai-text:#f0f0f5;--sai-muted:#6b6b80;' +
-            '--sai-user-text:#0a0a0f;' +
+            '--sai-brand:#f97316;--sai-brand-light:rgba(249,115,22,0.08);--sai-brand-mid:rgba(249,115,22,0.2);--sai-brand-text:#ffffff;' +
+            '--sai-bg:#ffffff;--sai-surface:#f7f7f8;--sai-border:#e5e5ea;--sai-text:#1a1a1a;--sai-muted:#8e8e93;--sai-bot-bg:#f0f0f5;' +
             '}',
 
             /* ── LAUNCHER ── */
-            '#sai-launcher{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:16px;background:var(--sai-brand);color:var(--sai-user-text);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:99998;transition:transform .2s ease,box-shadow .2s ease;border:1px solid rgba(255,255,255,0.12);box-shadow:0 8px 32px var(--sai-brand-mid),0 2px 8px rgba(0,0,0,0.4)}',
-            '#sai-launcher:hover{transform:scale(1.06) translateY(-2px);box-shadow:0 12px 40px var(--sai-brand-mid),0 4px 12px rgba(0,0,0,0.5)}',
-            '#sai-launcher:active{transform:scale(0.97)}',
-            '#sai-launcher svg{width:26px;height:26px;transition:transform .3s ease}',
-            '#sai-launcher.sai-open svg{transform:rotate(90deg)}',
-            '#sai-unread{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#f87171;border:2px solid var(--sai-bg);display:none;animation:sai-pulse-dot 1.5s ease-in-out infinite}',
-            '@keyframes sai-pulse-dot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:.7}}',
+            '#sai-launcher{position:fixed;bottom:24px;right:24px;width:60px;height:60px;border-radius:50%;background:var(--sai-brand);color:var(--sai-brand-text);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:99998;transition:all .25s cubic-bezier(.34,1.56,.64,1);border:none;box-shadow:0 4px 20px rgba(0,0,0,.15)}',
+            '#sai-launcher:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(0,0,0,.2)}',
+            '#sai-launcher:active{transform:scale(.95)}',
+            '#sai-launcher svg{width:28px;height:28px;fill:currentColor;transition:transform .3s}',
+            '#sai-unread{position:absolute;top:0;right:0;width:12px;height:12px;border-radius:50%;background:#ef4444;border:2px solid #fff;display:none;animation:sai-pop .4s cubic-bezier(.34,1.56,.64,1)}',
+            '@keyframes sai-pop{0%{transform:scale(0)}60%{transform:scale(1.4)}100%{transform:scale(1)}}',
 
             /* ── WINDOW ── */
-            '#sai-window{position:fixed;bottom:92px;right:24px;width:400px;height:580px;max-height:calc(100vh - 120px);max-width:calc(100vw - 32px);background:var(--sai-bg);border:1px solid var(--sai-border);border-radius:24px;box-shadow:0 32px 80px rgba(0,0,0,0.6),0 0 0 1px rgba(255,255,255,0.04),inset 0 1px 0 rgba(255,255,255,0.06);display:flex;flex-direction:column;overflow:hidden;z-index:99999;transform:scale(0.96) translateY(12px);opacity:0;transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .2s ease;pointer-events:none}',
-            '#sai-window.sai-open{transform:scale(1) translateY(0);opacity:1;pointer-events:all}',
+            '#sai-window{position:fixed;bottom:96px;right:24px;width:380px;height:560px;max-height:calc(100vh - 120px);max-width:calc(100vw - 32px);background:var(--sai-bg);border:1px solid var(--sai-border);border-radius:20px;box-shadow:0 12px 60px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.06);display:flex;flex-direction:column;overflow:hidden;z-index:99999;transform:translateY(16px) scale(.95);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none}',
+            '#sai-window.sai-open{transform:translateY(0) scale(1);opacity:1;pointer-events:all}',
 
             /* ── HEADER ── */
-            '#sai-header{padding:16px 18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--sai-border);background:var(--sai-surface);flex-shrink:0}',
-            '.sai-avatar-wrap{position:relative;flex-shrink:0}',
-            '.sai-avatar-ring{width:40px;height:40px;border-radius:12px;background:var(--sai-brand-dim);border:1.5px solid var(--sai-brand-mid);display:flex;align-items:center;justify-content:center;overflow:hidden}',
-            '.sai-avatar-ring img{width:100%;height:100%;object-fit:cover}',
-            '.sai-avatar-letter{font-size:16px;font-weight:600;color:var(--sai-brand);font-family:"DM Sans",sans-serif}',
-            '.sai-online-dot{position:absolute;bottom:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#4ade80;border:2px solid var(--sai-surface)}',
-            '.sai-header-info{flex:1;min-width:0}',
-            '.sai-agent-name{font-size:14px;font-weight:600;color:var(--sai-text);letter-spacing:-0.01em}',
-            '.sai-agent-status{font-size:11px;color:var(--sai-muted);display:flex;align-items:center;gap:5px;margin-top:1px}',
-            '.sai-status-pulse{width:6px;height:6px;border-radius:50%;background:var(--sai-brand);animation:sai-pulse 2s ease-in-out infinite}',
-            '@keyframes sai-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}',
-            '.sai-header-actions{display:flex;gap:4px;margin-left:auto}',
-            '.sai-header-actions button{width:32px;height:32px;border-radius:8px;background:transparent;border:none;color:var(--sai-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s}',
-            '.sai-header-actions button:hover{background:var(--sai-surface2);color:var(--sai-text)}',
-            '.sai-header-actions button svg{width:16px;height:16px}',
+            '#sai-header{padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--sai-border);background:var(--sai-bg);flex-shrink:0}',
+            '#sai-avatar{width:42px;height:42px;border-radius:50%;background:var(--sai-surface);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;border:2px solid var(--sai-border);position:relative}',
+            '#sai-avatar img{width:100%;height:100%;object-fit:cover}',
+            '#sai-avatar-letter{font-size:17px;font-weight:700;color:var(--sai-brand)}',
+            '.sai-online{position:absolute;bottom:0;right:0;width:10px;height:10px;border-radius:50%;background:#22c55e;border:2px solid var(--sai-bg)}',
+            '.sai-hdr-info{flex:1;min-width:0}',
+            '.sai-hdr-name{font-size:15px;font-weight:700;color:var(--sai-text);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+            '.sai-hdr-sub{font-size:12px;color:var(--sai-muted);display:flex;align-items:center;gap:4px}',
+            '.sai-hdr-sub .sai-dot{width:6px;height:6px;border-radius:50%;background:#22c55e}',
+            '#sai-close-btn{width:32px;height:32px;border-radius:50%;background:transparent;border:none;color:var(--sai-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}',
+            '#sai-close-btn:hover{background:var(--sai-surface);color:var(--sai-text)}',
+            '#sai-close-btn svg{width:18px;height:18px}',
 
             /* ── MESSAGES ── */
-            '#sai-messages{flex:1;overflow-y:auto;padding:20px 16px;display:flex;flex-direction:column;gap:12px;background:var(--sai-bg);scroll-behavior:smooth}',
-            '#sai-messages::-webkit-scrollbar{width:3px}',
+            '#sai-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:4px;background:var(--sai-bg)}',
+            '#sai-messages::-webkit-scrollbar{width:4px}',
+            '#sai-messages::-webkit-scrollbar-thumb{background:#d1d1d6;border-radius:4px}',
             '#sai-messages::-webkit-scrollbar-track{background:transparent}',
-            '#sai-messages::-webkit-scrollbar-thumb{background:var(--sai-surface2);border-radius:2px}',
 
-            /* bot msg */
-            '.sai-msg-bot{display:flex;align-items:flex-start;gap:8px;align-self:flex-start;max-width:85%;animation:sai-msg-in .2s ease}',
-            '.sai-msg-bot-icon{width:28px;height:28px;border-radius:8px;background:var(--sai-brand-dim);border:1px solid var(--sai-brand-mid);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;font-size:12px;color:var(--sai-brand);font-weight:600;overflow:hidden}',
-            '.sai-msg-bot-icon img{width:100%;height:100%;object-fit:cover}',
-            '.sai-msg-bot-bubble{background:var(--sai-surface);border:1px solid var(--sai-border);border-radius:4px 16px 16px 16px;padding:11px 14px;font-size:13.5px;line-height:1.6;color:var(--sai-text);word-wrap:break-word;white-space:pre-wrap}',
+            /* date separator */
+            '.sai-date-sep{text-align:center;margin:8px 0 12px}',
+            '.sai-date-sep span{font-size:11px;color:var(--sai-muted);background:var(--sai-surface);padding:3px 12px;border-radius:10px;font-weight:500}',
 
-            /* user msg */
-            '.sai-msg-user{align-self:flex-end;max-width:80%;animation:sai-msg-in .2s ease}',
-            '.sai-msg-user-bubble{background:var(--sai-brand);color:var(--sai-user-text);border-radius:16px 4px 16px 16px;padding:11px 14px;font-size:13.5px;line-height:1.6;font-weight:500;word-wrap:break-word}',
+            /* bot row */
+            '.sai-bot-row{display:flex;align-items:flex-end;gap:8px;max-width:88%;align-self:flex-start;animation:sai-in .25s ease}',
+            '.sai-bot-ava{width:30px;height:30px;border-radius:50%;background:var(--sai-surface);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;border:1px solid var(--sai-border)}',
+            '.sai-bot-ava img{width:100%;height:100%;object-fit:cover}',
+            '.sai-bot-ava-letter{font-size:11px;font-weight:700;color:var(--sai-brand)}',
+            '.sai-bot-bubble{background:var(--sai-bot-bg);border-radius:0 16px 16px 16px;padding:12px 16px;font-size:14px;color:var(--sai-text);word-wrap:break-word;white-space:pre-wrap;line-height:1.55}',
 
-            '@keyframes sai-msg-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}',
+            /* bot timestamp */
+            '.sai-bot-time{font-size:10px;color:var(--sai-muted);margin-left:38px;margin-top:2px;margin-bottom:8px}',
+
+            /* user bubble */
+            '.sai-user-row{max-width:80%;align-self:flex-end;animation:sai-in .25s ease}',
+            '.sai-user-bubble{background:var(--sai-brand);color:var(--sai-brand-text);border-radius:16px 16px 0 16px;padding:12px 16px;font-size:14px;font-weight:500;word-wrap:break-word;white-space:pre-wrap;line-height:1.55}',
+
+            '@keyframes sai-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}',
 
             /* typing */
-            '.sai-typing{display:flex;align-items:flex-start;gap:8px;align-self:flex-start;animation:sai-msg-in .2s ease}',
-            '.sai-typing-bubble{background:var(--sai-surface);border:1px solid var(--sai-border);border-radius:4px 16px 16px 16px;padding:14px 18px;display:flex;gap:5px;align-items:center}',
-            '.sai-typing-bubble span{width:5px;height:5px;border-radius:50%;background:var(--sai-muted);animation:sai-bounce 1.2s ease-in-out infinite}',
-            '.sai-typing-bubble span:nth-child(2){animation-delay:.2s}',
-            '.sai-typing-bubble span:nth-child(3){animation-delay:.4s}',
-            '@keyframes sai-bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}',
+            '.sai-typing-row{display:flex;align-items:flex-end;gap:8px;align-self:flex-start;animation:sai-in .25s ease}',
+            '.sai-typing-dots{background:var(--sai-bot-bg);border-radius:0 16px 16px 16px;padding:14px 20px;display:flex;gap:4px;align-items:center}',
+            '.sai-typing-dots span{width:6px;height:6px;border-radius:50%;background:#b0b0b8;animation:sai-bounce 1.4s infinite ease-in-out}',
+            '.sai-typing-dots span:nth-child(2){animation-delay:.15s}',
+            '.sai-typing-dots span:nth-child(3){animation-delay:.3s}',
+            '@keyframes sai-bounce{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-6px);opacity:1}}',
 
             /* booking card */
-            '.sai-booking{display:flex;align-items:flex-start;gap:8px;align-self:flex-start;max-width:90%;animation:sai-msg-in .2s ease}',
-            '.sai-booking-card{border-radius:4px 16px 16px 16px;overflow:hidden;border:1px solid var(--sai-brand-mid);background:var(--sai-surface)}',
-            '.sai-booking-header{padding:10px 14px;background:var(--sai-brand-dim);font-size:12px;font-weight:600;color:var(--sai-brand);display:flex;align-items:center;gap:6px}',
-            '.sai-booking-header svg{width:14px;height:14px;stroke:var(--sai-brand);fill:none;stroke-width:2}',
+            '.sai-booking-row{display:flex;align-items:flex-end;gap:8px;max-width:88%;align-self:flex-start;animation:sai-in .25s ease}',
+            '.sai-booking-card{border-radius:0 16px 16px 16px;overflow:hidden;border:1px solid var(--sai-brand-mid);background:var(--sai-bg)}',
+            '.sai-booking-head{padding:10px 14px;background:var(--sai-brand-light);font-size:13px;font-weight:600;color:var(--sai-brand);display:flex;align-items:center;gap:6px}',
+            '.sai-booking-head svg{width:15px;height:15px;stroke:var(--sai-brand);fill:none;stroke-width:2}',
             '.sai-booking-body{padding:12px 14px;font-size:13px;color:var(--sai-text);line-height:1.6;white-space:pre-wrap}',
 
             /* ── QUICK PROMPTS ── */
-            '#sai-quick-wrap{padding:0 16px 12px;flex-shrink:0;border-top:1px solid var(--sai-border);padding-top:10px}',
-            '.sai-quick-label{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--sai-muted);margin-bottom:8px}',
-            '#sai-quick-scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-bottom:2px}',
-            '#sai-quick-scroll::-webkit-scrollbar{display:none}',
-            '.sai-chip{display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:20px;border:1px solid var(--sai-border);background:var(--sai-surface);color:var(--sai-text);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .15s ease;font-family:"DM Sans",sans-serif;flex-shrink:0}',
-            '.sai-chip:hover{background:var(--sai-brand-dim);border-color:var(--sai-brand-mid);color:var(--sai-brand);transform:translateY(-1px)}',
-            '.sai-chip-emoji{font-size:13px}',
+            '#sai-prompts{padding:8px 16px 12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;flex-shrink:0}',
+            '.sai-prompt-btn{padding:9px 18px;border-radius:20px;border:1.5px solid var(--sai-border);background:var(--sai-bg);color:var(--sai-text);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;font-family:inherit;white-space:nowrap}',
+            '.sai-prompt-btn:hover{border-color:var(--sai-brand);color:var(--sai-brand);background:var(--sai-brand-light)}',
 
-            /* ── INPUT BAR ── */
-            '#sai-input-bar{padding:12px 16px 14px;background:var(--sai-bg);border-top:1px solid var(--sai-border);flex-shrink:0}',
-            '.sai-input-wrap{display:flex;align-items:center;gap:8px;background:var(--sai-surface);border:1px solid var(--sai-border);border-radius:14px;padding:4px 4px 4px 14px;transition:border-color .2s,box-shadow .2s}',
-            '.sai-input-wrap:focus-within{border-color:var(--sai-brand-mid);box-shadow:0 0 0 3px var(--sai-brand-dim)}',
-            '#sai-input{flex:1;background:transparent;border:none;outline:none;font-size:13.5px;color:var(--sai-text);font-family:"DM Sans",sans-serif;padding:8px 0;min-width:0}',
+            /* ── INPUT ── */
+            '#sai-input-bar{padding:10px 12px 12px;display:flex;align-items:center;gap:8px;border-top:1px solid var(--sai-border);background:var(--sai-bg);flex-shrink:0}',
+            '#sai-home-btn{width:36px;height:36px;border-radius:50%;background:var(--sai-brand);border:none;color:var(--sai-brand-text);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .15s}',
+            '#sai-home-btn:hover{opacity:.85}',
+            '#sai-home-btn svg{width:16px;height:16px}',
+            '#sai-input{flex:1;border:1.5px solid var(--sai-border);border-radius:22px;padding:10px 16px;font-size:14px;outline:none;background:var(--sai-bg);color:var(--sai-text);font-family:inherit;transition:border-color .2s}',
             '#sai-input::placeholder{color:var(--sai-muted)}',
-            '#sai-send{width:36px;height:36px;border-radius:10px;background:var(--sai-brand);border:none;color:var(--sai-user-text);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s ease;flex-shrink:0}',
-            '#sai-send:hover:not(:disabled){transform:scale(1.05);box-shadow:0 4px 12px var(--sai-brand-mid)}',
+            '#sai-input:focus{border-color:var(--sai-brand)}',
+            '#sai-send{width:36px;height:36px;border-radius:50%;border:none;background:transparent;color:var(--sai-brand);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}',
+            '#sai-send:hover:not(:disabled){background:var(--sai-brand-light)}',
             '#sai-send:disabled{opacity:.3;cursor:not-allowed}',
-            '#sai-send svg{width:16px;height:16px}',
+            '#sai-send svg{width:20px;height:20px}',
 
             /* ── FOOTER ── */
-            '#sai-footer{text-align:center;padding:6px 16px 10px;font-size:10px;color:var(--sai-muted);background:var(--sai-bg);opacity:.7}',
-            '#sai-footer a{color:var(--sai-muted);text-decoration:none;font-weight:500;transition:color .15s}',
-            '#sai-footer a:hover{color:var(--sai-brand)}',
+            '#sai-footer{text-align:center;padding:4px 16px 8px;font-size:10px;color:var(--sai-muted)}',
+            '#sai-footer a{color:var(--sai-brand);text-decoration:none;font-weight:600}',
+            '#sai-footer a:hover{text-decoration:underline}',
 
             /* ── MOBILE ── */
-            '@media(max-width:520px){#sai-window{bottom:0;right:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none}#sai-launcher{bottom:20px;right:20px}}'
+            '@media(max-width:520px){#sai-window{bottom:0;right:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none}#sai-launcher{bottom:20px;right:20px;width:56px;height:56px}}'
         ].join("\n");
         document.head.appendChild(s);
     }
-
-    /* ═══════════ SVG ICONS ═══════════ */
-    var ICON = {
-        spark: '<svg viewBox="0 0 24 24" fill="none" width="26" height="26"><path d="M12 3C7.03 3 3 6.69 3 11.25c0 2.4 1.1 4.57 2.88 6.1L5 21l4.14-1.55A9.7 9.7 0 0012 19.5c4.97 0 9-3.69 9-8.25S16.97 3 12 3z" fill="currentColor" opacity="0.15"/><circle cx="8.5" cy="11.5" r="1.2" fill="currentColor"/><circle cx="12" cy="11.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="11.5" r="1.2" fill="currentColor"/><path d="M12 2L13.5 5h3l-2.5 2 1 3L12 8.5 9 10l1-3L7.5 5h3z" fill="currentColor" opacity="0.6"/></svg>',
-        close: '<svg viewBox="0 0 24 24" fill="none" width="26" height="26"><line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-        refresh: '<svg viewBox="0 0 24 24" fill="none"><path d="M1 4v6h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-        x: '<svg viewBox="0 0 24 24" fill="none"><line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-        send: '<svg viewBox="0 0 24 24" fill="none" width="16" height="16"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-        check: '<svg viewBox="0 0 24 24" fill="none" width="14" height="14"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-    };
 
     /* ═══════════ HTML ═══════════ */
     function buildHTML() {
         var root = document.createElement("div");
         root.id = "sai-widget";
 
-        var letter = cfg.name ? cfg.name[0].toUpperCase() : "A";
-        var avatarContent = cfg.logo
+        var avatarInner = cfg.logo
             ? '<img src="' + esc(cfg.logo) + '" alt=""/>'
-            : '<span class="sai-avatar-letter">' + letter + '</span>';
+            : '<span id="sai-avatar-letter">' + (cfg.name ? cfg.name[0].toUpperCase() : "A") + '</span>';
 
         root.innerHTML =
-            /* Launcher */
+            /* Launcher — chat bubble icon */
             '<button id="sai-launcher" aria-label="Open chat">' +
-            ICON.spark +
+            '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' +
             '<span id="sai-unread"></span>' +
             '</button>' +
 
             /* Window */
             '<div id="sai-window">' +
+
             /* Header */
             '<div id="sai-header">' +
-            '<div class="sai-avatar-wrap">' +
-            '<div class="sai-avatar-ring" id="sai-avatar">' + avatarContent + '</div>' +
-            '<span class="sai-online-dot"></span>' +
+            '<div id="sai-avatar">' + avatarInner + '<span class="sai-online"></span></div>' +
+            '<div class="sai-hdr-info">' +
+            '<div class="sai-hdr-name" id="sai-name">' + esc(cfg.name) + '</div>' +
+            '<div class="sai-hdr-sub"><span class="sai-dot"></span> Your AI Assistant</div>' +
             '</div>' +
-            '<div class="sai-header-info">' +
-            '<div class="sai-agent-name" id="sai-name">' + esc(cfg.name) + '</div>' +
-            '<div class="sai-agent-status">' +
-            '<span class="sai-status-pulse"></span>' +
-            'AI Agent · Ready to help' +
-            '</div>' +
-            '</div>' +
-            '<div class="sai-header-actions">' +
-            '<button id="sai-refresh" title="New conversation">' + ICON.refresh + '</button>' +
-            '<button id="sai-close" title="Close">' + ICON.x + '</button>' +
-            '</div>' +
+            '<button id="sai-close-btn" title="Close">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+            '</button>' +
             '</div>' +
 
             /* Messages */
             '<div id="sai-messages"></div>' +
 
             /* Quick prompts */
-            '<div id="sai-quick-wrap" style="display:none">' +
-            '<div class="sai-quick-label">Suggested questions</div>' +
-            '<div id="sai-quick-scroll"></div>' +
-            '</div>' +
+            '<div id="sai-prompts"></div>' +
 
             /* Input */
             '<div id="sai-input-bar">' +
-            '<div class="sai-input-wrap">' +
-            '<input id="sai-input" type="text" placeholder="Ask anything..." autocomplete="off"/>' +
-            '<button id="sai-send" disabled>' + ICON.send + '</button>' +
-            '</div>' +
+            '<button id="sai-home-btn" title="New chat">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>' +
+            '</button>' +
+            '<input id="sai-input" type="text" placeholder="Type your message" autocomplete="off"/>' +
+            '<button id="sai-send" disabled title="Send">' +
+            '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>' +
+            '</button>' +
             '</div>' +
 
             /* Footer */
-            '<div id="sai-footer"><a href="https://slotai.in" target="_blank" rel="noopener">Powered by SlotAI</a></div>' +
+            '<div id="sai-footer">Powered by <a href="https://slotai.in" target="_blank" rel="noopener">SlotAI</a></div>' +
             '</div>';
 
         document.body.appendChild(root);
     }
 
-    /* ═══════════ BOT ICON ═══════════ */
-    function botIconHTML() {
-        if (cfg.logo) return '<img src="' + esc(cfg.logo) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px"/>';
-        return '<span style="font-size:12px;font-weight:600;color:var(--sai-brand)">' + (cfg.name ? cfg.name[0].toUpperCase() : "A") + '</span>';
+    /* ═══════════ AVATAR mini icon ═══════════ */
+    function botAvaHTML() {
+        if (cfg.logo) return '<img src="' + esc(cfg.logo) + '" alt=""/>';
+        return '<span class="sai-bot-ava-letter">' + (cfg.name ? cfg.name[0].toUpperCase() : "A") + '</span>';
     }
 
     /* ═══════════ EVENTS ═══════════ */
     function bind() {
         document.getElementById("sai-launcher").onclick = toggle;
-        document.getElementById("sai-close").onclick = closeWin;
+        document.getElementById("sai-close-btn").onclick = closeWin;
         document.getElementById("sai-send").onclick = send;
-        document.getElementById("sai-refresh").onclick = reset;
+        document.getElementById("sai-home-btn").onclick = reset;
         var inp = document.getElementById("sai-input");
         inp.addEventListener("keydown", function (e) {
             if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
@@ -260,8 +250,9 @@
         document.getElementById("sai-window").classList.add("sai-open");
         document.getElementById("sai-unread").style.display = "none";
         var btn = document.getElementById("sai-launcher");
-        btn.classList.add("sai-open");
-        btn.innerHTML = ICON.close + '<span id="sai-unread" style="display:none"></span>';
+        btn.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+            '<span id="sai-unread" style="display:none"></span>';
         setTimeout(function () { var i = document.getElementById("sai-input"); if (i) i.focus(); }, 300);
     }
 
@@ -269,8 +260,18 @@
         isOpen = false;
         document.getElementById("sai-window").classList.remove("sai-open");
         var btn = document.getElementById("sai-launcher");
-        btn.classList.remove("sai-open");
-        btn.innerHTML = ICON.spark + '<span id="sai-unread" style="display:none"></span>';
+        btn.innerHTML =
+            '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" fill="currentColor"/></svg>' +
+            '<span id="sai-unread" style="display:none"></span>';
+    }
+
+    /* ═══════════ ADD DATE SEPARATOR ═══════════ */
+    function addDateSep() {
+        var c = document.getElementById("sai-messages");
+        var sep = document.createElement("div");
+        sep.className = "sai-date-sep";
+        sep.innerHTML = "<span>Today</span>";
+        c.appendChild(sep);
     }
 
     /* ═══════════ MESSAGES ═══════════ */
@@ -281,23 +282,30 @@
         var isBooking = text.indexOf("Booking confirmed") !== -1 || text.indexOf("booking confirmed") !== -1 || text.indexOf("appointment has been") !== -1;
 
         if (isBooking) {
-            var wrap = document.createElement("div");
-            wrap.className = "sai-booking";
-            wrap.innerHTML =
-                '<div class="sai-msg-bot-icon">' + botIconHTML() + '</div>' +
+            var row = document.createElement("div");
+            row.className = "sai-booking-row";
+            row.innerHTML =
+                '<div class="sai-bot-ava">' + botAvaHTML() + '</div>' +
                 '<div class="sai-booking-card">' +
-                '<div class="sai-booking-header">' + ICON.check + ' Booking Confirmed!</div>' +
+                '<div class="sai-booking-head"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Booking Confirmed!</div>' +
                 '<div class="sai-booking-body">' + esc(text) + '</div>' +
                 '</div>';
-            c.appendChild(wrap);
+            c.appendChild(row);
         } else {
-            var wrap = document.createElement("div");
-            wrap.className = "sai-msg-bot";
-            wrap.innerHTML =
-                '<div class="sai-msg-bot-icon">' + botIconHTML() + '</div>' +
-                '<div class="sai-msg-bot-bubble">' + esc(text) + '</div>';
-            c.appendChild(wrap);
+            var row = document.createElement("div");
+            row.className = "sai-bot-row";
+            row.innerHTML =
+                '<div class="sai-bot-ava">' + botAvaHTML() + '</div>' +
+                '<div class="sai-bot-bubble">' + esc(text) + '</div>';
+            c.appendChild(row);
         }
+
+        /* Timestamp */
+        var ts = document.createElement("div");
+        ts.className = "sai-bot-time";
+        ts.textContent = todayLabel();
+        c.appendChild(ts);
+
         scrollDown();
         showUnread();
     }
@@ -305,22 +313,22 @@
     function addUserMsg(text) {
         var c = document.getElementById("sai-messages");
         if (!c) return;
-        var wrap = document.createElement("div");
-        wrap.className = "sai-msg-user";
-        wrap.innerHTML = '<div class="sai-msg-user-bubble">' + esc(text) + '</div>';
-        c.appendChild(wrap);
+        var row = document.createElement("div");
+        row.className = "sai-user-row";
+        row.innerHTML = '<div class="sai-user-bubble">' + esc(text) + '</div>';
+        c.appendChild(row);
         scrollDown();
     }
 
     function showTyping() {
         var c = document.getElementById("sai-messages");
-        var t = document.createElement("div");
-        t.id = "sai-typing";
-        t.className = "sai-typing";
-        t.innerHTML =
-            '<div class="sai-msg-bot-icon">' + botIconHTML() + '</div>' +
-            '<div class="sai-typing-bubble"><span></span><span></span><span></span></div>';
-        c.appendChild(t);
+        var row = document.createElement("div");
+        row.id = "sai-typing";
+        row.className = "sai-typing-row";
+        row.innerHTML =
+            '<div class="sai-bot-ava">' + botAvaHTML() + '</div>' +
+            '<div class="sai-typing-dots"><span></span><span></span><span></span></div>';
+        c.appendChild(row);
         scrollDown();
     }
 
@@ -343,31 +351,25 @@
 
     /* ═══════════ QUICK PROMPTS ═══════════ */
     function showPrompts(prompts) {
-        var wrap = document.getElementById("sai-quick-wrap");
-        var scroll = document.getElementById("sai-quick-scroll");
-        if (!wrap || !scroll || !prompts || !prompts.length) return;
-        scroll.innerHTML = "";
+        var wrap = document.getElementById("sai-prompts");
+        if (!wrap || !prompts || !prompts.length) return;
+        wrap.innerHTML = "";
         prompts.forEach(function (p) {
-            var chip = document.createElement("button");
-            chip.className = "sai-chip";
-            /* Split emoji from label */
-            var label = p.label || "";
-            var emojiMatch = label.match(/^(\p{Emoji_Presentation}|\p{Emoji}\uFE0F?)/u);
-            var emoji = emojiMatch ? emojiMatch[0] : "";
-            var text = emoji ? label.slice(emoji.length).trim() : label;
-            chip.innerHTML = (emoji ? '<span class="sai-chip-emoji">' + emoji + '</span>' : '') + '<span>' + esc(text) + '</span>';
-            chip.onclick = function () {
+            var btn = document.createElement("button");
+            btn.className = "sai-prompt-btn";
+            btn.textContent = p.label || p.message;
+            btn.onclick = function () {
                 document.getElementById("sai-input").value = p.message;
                 send();
             };
-            scroll.appendChild(chip);
+            wrap.appendChild(btn);
         });
-        wrap.style.display = "block";
+        wrap.style.display = "flex";
     }
 
     function hidePrompts() {
-        var wrap = document.getElementById("sai-quick-wrap");
-        if (wrap) wrap.style.display = "none";
+        var wrap = document.getElementById("sai-prompts");
+        if (wrap) { wrap.innerHTML = ""; wrap.style.display = "none"; }
     }
 
     /* ═══════════ RESET ═══════════ */
@@ -389,7 +391,6 @@
 
         inp.value = "";
         document.getElementById("sai-send").disabled = true;
-
         if (!hasUserSent) { hasUserSent = true; hidePrompts(); }
 
         addUserMsg(text);
@@ -422,17 +423,17 @@
             var botText = "";
 
             var c = document.getElementById("sai-messages");
-            var msgWrap = document.createElement("div");
-            msgWrap.className = "sai-msg-bot";
-            var iconDiv = document.createElement("div");
-            iconDiv.className = "sai-msg-bot-icon";
-            iconDiv.innerHTML = botIconHTML();
+            var msgRow = document.createElement("div");
+            msgRow.className = "sai-bot-row";
+            var avaDiv = document.createElement("div");
+            avaDiv.className = "sai-bot-ava";
+            avaDiv.innerHTML = botAvaHTML();
             var bubble = document.createElement("div");
-            bubble.className = "sai-msg-bot-bubble";
+            bubble.className = "sai-bot-bubble";
             bubble.textContent = "";
-            msgWrap.appendChild(iconDiv);
-            msgWrap.appendChild(bubble);
-            c.appendChild(msgWrap);
+            msgRow.appendChild(avaDiv);
+            msgRow.appendChild(bubble);
+            c.appendChild(msgRow);
 
             while (true) {
                 var chunk = await reader.read();
@@ -450,16 +451,22 @@
                 }
             }
 
-            /* Post-process: booking card upgrade */
+            /* Booking card upgrade */
             if (botText && (botText.indexOf("Booking confirmed") !== -1 || botText.indexOf("booking confirmed") !== -1 || botText.indexOf("appointment has been") !== -1)) {
-                msgWrap.className = "sai-booking";
-                msgWrap.innerHTML =
-                    '<div class="sai-msg-bot-icon">' + botIconHTML() + '</div>' +
+                msgRow.className = "sai-booking-row";
+                msgRow.innerHTML =
+                    '<div class="sai-bot-ava">' + botAvaHTML() + '</div>' +
                     '<div class="sai-booking-card">' +
-                    '<div class="sai-booking-header">' + ICON.check + ' Booking Confirmed!</div>' +
+                    '<div class="sai-booking-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Booking Confirmed!</div>' +
                     '<div class="sai-booking-body">' + esc(botText) + '</div>' +
                     '</div>';
             }
+
+            /* Timestamp */
+            var ts = document.createElement("div");
+            ts.className = "sai-bot-time";
+            ts.textContent = todayLabel();
+            c.appendChild(ts);
 
             if (!botText) { bubble.textContent = "I couldn\u2019t generate a response. Please try again."; botText = bubble.textContent; }
             history.push({ role: "assistant", content: botText });
@@ -476,28 +483,26 @@
         document.getElementById("sai-send").disabled = !inp2.value.trim();
     }
 
-    /* ═══════════ WELCOME ═══════════ */
+    /* ═══════════ WELCOME MESSAGE ═══════════ */
     function welcome() {
+        addDateSep();
         if (history.length === 0 && cfg.welcome) addBotMsg(cfg.welcome);
     }
 
-    /* ═══════════ UPDATE DOM WITH CONFIG ═══════════ */
+    /* ═══════════ APPLY CONFIG ═══════════ */
     function applyConfig() {
-        /* Name */
         var nameEl = document.getElementById("sai-name");
         if (nameEl) nameEl.textContent = cfg.name;
 
-        /* Avatar */
         var av = document.getElementById("sai-avatar");
         if (av) {
+            var online = '<span class="sai-online"></span>';
             if (cfg.logo) {
-                av.innerHTML = '<img src="' + esc(cfg.logo) + '" alt=""/>';
+                av.innerHTML = '<img src="' + esc(cfg.logo) + '" alt=""/>' + online;
             } else {
-                av.innerHTML = '<span class="sai-avatar-letter">' + (cfg.name ? cfg.name[0].toUpperCase() : "A") + '</span>';
+                av.innerHTML = '<span id="sai-avatar-letter">' + (cfg.name ? cfg.name[0].toUpperCase() : "A") + '</span>' + online;
             }
         }
-
-        /* Brand color */
         injectBrandColor(cfg.color);
     }
 
