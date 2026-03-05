@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Bot, CalendarDays, MessageSquare, Phone, Clock,
@@ -47,6 +47,11 @@ export default function DashboardLayout() {
   const currentPath = location.pathname;
   const pageTitle = pageTitles[currentPath] || "Dashboard";
   const initials = (user?.user_metadata?.full_name || user?.email || "U").slice(0, 1).toUpperCase();
+
+  // Scroll to top on route change
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentPath]);
 
   const isActive = (path: string) => currentPath === path;
 
