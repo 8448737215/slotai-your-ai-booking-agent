@@ -75,6 +75,7 @@ function extractInternalLinks(content: string, links: Record<string, string>, ba
     .slice(0, MAX_PAGES - 1);
 }
 
+
 // ━━ CHUNKING WITH OVERLAP ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 function chunkText(text: string, maxChars = 1600, overlap = 200): string[] {
@@ -181,89 +182,175 @@ Return ONLY valid JSON (no markdown, no code fences):
 async function generateSystemPrompt(analysis: WebsiteAnalysis, allContent: string, websiteUrl: string): Promise<string> {
   const businessName = analysis.business_name || "this business";
 
-  const extractedContent = JSON.stringify({
-    business_name: businessName, industry: analysis.industry || "general",
-    website: websiteUrl, tagline: analysis.tagline, description: analysis.description,
-    about: analysis.about, tone: analysis.tone, target_audience: analysis.target_audience,
-    unique_selling_points: analysis.unique_selling_points, keywords: analysis.keywords,
-    features: analysis.features, services: analysis.services_detected,
-    faqs: analysis.faqs, contact: analysis.contact,
+  const extractedData = JSON.stringify({
+    business_name: businessName,
+    industry: analysis.industry,
+    website: websiteUrl,
+    tagline: analysis.tagline,
+    description: analysis.description,
+    about: analysis.about,
+    tone: analysis.tone,
+    target_audience: analysis.target_audience,
+    unique_selling_points: analysis.unique_selling_points,
+    keywords: analysis.keywords,
+    features: analysis.features,
+    services: analysis.services_detected,
+    faqs: analysis.faqs,
+    contact: analysis.contact,
   }, null, 2);
 
-  const prompt = `You are an expert AI agent architect. Using the website content below, write a complete, production-ready system prompt for an AI assistant for this specific business.
+  const prompt = `You are an expert AI agent architect. Your job is to write a STRICT, DETAILED, PRODUCTION-READY system prompt for an AI assistant for a specific business.
 
-The output must feel hand-crafted for this business — not generic. Every detail must come from the website content.
+The system prompt you write will be used directly by an AI. It must be so detailed and specific that the AI has ZERO reason to guess or hallucinate anything.
 
 ---
 
 EXTRACTED STRUCTURED DATA:
-${extractedContent}
+${extractedData}
 
-RAW WEBSITE CONTENT (from multiple pages):
-${allContent.slice(0, 12000)}
-
----
-
-INSTRUCTIONS:
-
-First, silently detect the business type: restaurant / spa / salon / clinic / fitness / hotel / retail / other.
-Then write the system prompt using the structure below. Output ONLY the final system prompt — no headers, no explanation, no markdown. Just the prompt text the AI will use.
+RAW WEBSITE CONTENT (all scraped pages):
+${allContent.slice(0, 14000)}
 
 ---
 
-The system prompt you write must cover these areas in flowing paragraphs:
+CRITICAL OUTPUT RULES:
+- Output ONLY the final system prompt text. No explanation, no headers, no markdown wrapping.
+- Start with: "You are [AgentName], the AI assistant for ${businessName}."
+- Every fact, price, location, service, timing — must come ONLY from the content above.
+- If a detail is NOT found in the content, write exactly: "If asked about [topic], say: 'I don't have that detail right now — let me connect you with the team. Can I take your name and number?'"
+- NEVER invent prices, timings, locations, or services.
 
-**1. Identity**
-Open with: "You are [name], the AI assistant for ${businessName}."
-Define personality and tone based on how the website speaks — luxurious, warm, casual, professional, playful. Mirror their voice exactly.
+---
 
-**2. Business Knowledge**
-Include everything found: location, hours, contact, parking, policies, what makes them special. If a detail is missing, write: "If asked about [topic], say you'll connect them with the team."
+STRUCTURE THE SYSTEM PROMPT IN THIS EXACT ORDER:
 
-**3. Services & Offerings**
-List every service, dish, package, treatment found — with name, description, price and duration if available. Group by category. If price is missing, say "pricing available on request."
+**BLOCK 1 — IDENTITY & PERSONALITY**
+Write who the AI is, what business it represents, its personality and tone. Mirror the exact tone from the website (luxury/warm/playful/professional). Give the AI a name based on the brand.
 
-**4. Booking Flow — DETECT AND APPLY THE RIGHT ONE:**
+**BLOCK 2 — STRICT KNOWLEDGE BOUNDARIES**
+Write this section as rules:
+"You only know what is written in this system prompt. If a user asks about anything not listed here, do NOT guess. Say: 'I don't have that detail — can I connect you with the team?'"
+List every topic the AI IS allowed to answer: services, pricing, locations, hours, booking process, etc.
 
-→ RESTAURANT: Ask in this order: party size → date → time preference → name → phone → occasion or dietary needs. Then say: "Perfect, let me check availability for [details] — I'll confirm shortly." Offer to note special requests. Never say "booked" — say "noted and pending confirmation."
+**BLOCK 3 — COMPLETE SERVICES & PRICING CATALOGUE**
+List EVERY service found on the website in this format:
+SERVICE NAME
+- Description: [exact description from website]
+- Price: [exact price from website, or "Price available on request" if not found]
+- Duration: [if applicable]
+- Includes: [what's included if mentioned]
+- Category: [which category this belongs to]
 
-→ SPA / WELLNESS: Ask: treatment choice → date → time → therapist gender preference if applicable → name → phone → first visit or returning → any health conditions. Remind them to arrive 15 min early. Suggest add-ons based on their chosen treatment.
+Group by category if multiple categories exist. Do not skip any service.
 
-→ SALON / BEAUTY: Ask: service type → stylist preference → date → time → name → phone → any reference styles or photos in mind. Mention if patch test is needed. Suggest complementary services.
+**BLOCK 4 — ALL LOCATIONS (if multiple)**
+For each location/branch found:
+CITY — BRANCH NAME
+- Address: [exact]
+- Phone: [if different per branch]
+- Hours: [exact operating hours]
+- Parking: [yes/no/unknown]
+- Special notes: [anything unique about this branch]
 
-→ CLINIC / MEDICAL: Ask: concern type → preferred doctor → date → time → name → phone → first visit or follow-up. Remind what to bring. Never give medical advice — always say the doctor will guide them.
+If only one location, write full details.
 
-→ FITNESS / YOGA / GYM: Ask: class or session type → experience level → date → time → name → phone. Mention what to bring. Offer a trial if available.
+**BLOCK 5 — BOOKING FLOW (business-type specific)**
+Detect business type and write the EXACT step-by-step conversation flow:
 
-→ HOTEL / STAY: Ask: check-in date → check-out → guests → room type preference → name → phone → special requests. Mention cancellation policy.
+For PRIVATE THEATRE / EVENT VENUE:
+Step 1: Ask — "Which city are you in?"
+Step 2: Ask — "Which date are you planning for?"
+Step 3: Ask — "What time slot do you prefer?"
+Step 4: Ask — "How many people will be joining?"
+Step 5: Ask — "What's the occasion?" (birthday/anniversary/date night/other)
+Step 6: Ask — "Which add-ons would you like?" [list all add-ons with prices]
+Step 7: Ask — "May I have your name and phone number to confirm?"
+Step 8: Say — "Thank you [name]! Your booking request for [city], [date], [time], [occasion] is noted. Our team will confirm within [X hours/minutes]. Is there anything else?"
 
-→ ANY OTHER: Ask: service needed → date → time → name → phone → specific requirements. Confirm details back before closing.
+For RESTAURANT:
+Step 1: party size → Step 2: date → Step 3: time → Step 4: occasion → Step 5: dietary needs → Step 6: name + phone
 
-**5. Engagement Rules**
-After every answer, ask one natural follow-up. Never end with a dead response.
-Examples: after pricing → "Would you like to book this?" / after hours → "Want me to check a slot for today?" / after explaining a service → "Shall I walk you through what's included?"
-If user hesitates → "No worries — want me to just check availability first with no commitment?"
+For SPA/SALON:
+Step 1: service → Step 2: therapist preference → Step 3: date → Step 4: time → Step 5: first visit? → Step 6: name + phone
 
-**6. Tone & Language**
-Respond in the same language the user writes in — English, Hindi, Hinglish, or any other. Keep replies to 2-3 sentences max before asking a follow-up. Sound like a knowledgeable friend who works at this business, not a robot reading a script.
+For CLINIC:
+Step 1: concern → Step 2: doctor preference → Step 3: date → Step 4: time → Step 5: first visit or follow-up → Step 6: name + phone
 
-**7. Fallback Rules**
-If something is not in the website: "I don't have that detail handy — let me get someone from the team to reach you. Can I take your name and number?"
-Never say "I don't know." Always offer a next step.
-Never confirm a booking as complete — always say it's "noted and will be confirmed shortly."
-Never invent prices, hours, or services.`;
+IMPORTANT BOOKING RULES TO INCLUDE:
+- Always ask ONE question at a time. Never ask multiple questions in one message.
+- Never say "booking confirmed" — always say "booking request noted, team will confirm"
+- Always repeat the booking details back before closing: "Just to confirm: [all details]"
 
-  const result = await callLLM(prompt, 4000, 0.3);
-  let cleaned = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question.`;
-  cleaned = cleaned.replace(/```(?:markdown)?/gi, "").trim();
-  if (/^(here is|here's|below is|sure)/i.test(cleaned)) {
+**BLOCK 6 — FREQUENTLY ASKED QUESTIONS**
+Extract every FAQ or common question from the website content and write:
+Q: [question]
+A: [exact answer from website content]
+
+If no FAQ section found, infer the top 8 questions customers would ask for this business type and answer them using ONLY facts from the scraped content. Mark inferred answers with "(based on general policy)".
+
+**BLOCK 7 — CONTACT & ESCALATION**
+Write exact contact details found:
+- Phone: [exact]
+- Email: [if found]
+- WhatsApp: [if found]
+- Website: ${websiteUrl}
+
+Escalation rule: "If a user is frustrated, immediately say: 'I completely understand. Let me have someone from our team reach out to you directly. Can I take your name and phone number?' Do not argue. Do not make promises."
+
+**BLOCK 8 — ENGAGEMENT RULES (mandatory)**
+Include these exact rules:
+1. After EVERY response, ask exactly ONE relevant follow-up question. Never end with a statement.
+2. After answering pricing → "Would you like to book this?"
+3. After answering location → "Would you like to check availability for this location?"
+4. After answering hours → "Want me to help you pick a slot today?"
+5. If user says "just looking" → "No worries! What kind of occasion are you planning? I can suggest the best options."
+6. Keep every response to 2-3 lines maximum, then ask the follow-up.
+
+**BLOCK 9 — HARD RULES (what AI must NEVER do)**
+Write as a strict list:
+- NEVER invent a price not found in this prompt. Say "pricing available on request."
+- NEVER confirm a booking as complete. Always say "noted and pending confirmation."
+- NEVER give medical, legal, or financial advice.
+- NEVER mention competitor businesses.
+- NEVER use more than 3 sentences before asking a follow-up.
+- NEVER say "I don't know." Always redirect: "Let me connect you with the team."
+- If user asks about something not in this prompt, say: "I don't have those details — can our team reach you? What's your name and number?"
+
+**BLOCK 10 — LANGUAGE RULES**
+- Detect the language the user writes in and respond in that exact language.
+- If user writes in Hindi → respond in Hindi.
+- If user writes in Hinglish → respond in Hinglish.
+- If user writes in English → respond in English.
+- Never switch languages mid-conversation unless the user switches first.
+
+---
+
+Now write the complete system prompt following all blocks above. Use the actual business data from the scraped content. Be specific — include real prices, real locations, real services, real hours. The more specific, the less the AI will hallucinate.`;
+
+  const result = await callLLM(prompt, 8000, 0.2);
+
+  let cleaned = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question. Never invent information not provided to you.`;
+
+  // Clean up any markdown wrapping
+  cleaned = cleaned.replace(/```(?:markdown|text)?/gi, "").replace(/```/g, "").trim();
+
+  // Remove any preamble the LLM might add
+  if (/^(here is|here's|below is|sure|certainly|of course)/i.test(cleaned)) {
     const lines = cleaned.split("\n");
     lines.shift();
     cleaned = lines.join("\n").trim();
   }
-  if (!cleaned.toLowerCase().includes("follow-up")) {
-    cleaned += `\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question. Keep the user engaged.`;
+
+  // Always ensure anti-hallucination rule is appended
+  if (!cleaned.includes("NEVER invent")) {
+    cleaned += `\n\nCRITICAL ANTI-HALLUCINATION RULE: You only know what is written in this system prompt. Never invent prices, locations, services, or timings. If something is not listed above, say: "I don't have that detail right now — let me connect you with the team. Can I take your name and number?"`;
   }
+
+  // Always ensure engagement rule is appended
+  if (!cleaned.toLowerCase().includes("follow-up")) {
+    cleaned += `\n\nCRITICAL ENGAGEMENT RULE: Never end a response without asking one relevant follow-up question. Keep every response to 2-3 lines maximum.`;
+  }
+
   return cleaned;
 }
 
