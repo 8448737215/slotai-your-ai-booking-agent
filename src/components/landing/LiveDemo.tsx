@@ -6,12 +6,11 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 const DEMO_CHATBOT_ID = import.meta.env.VITE_DEMO_CHATBOT_ID as string | undefined;
 
-const suggestedQuestions = [
-  "What does SlotAI do?",
-  "How do I embed the widget?",
-  "What's in the free plan?",
-  "Can it work for my clinic?",
-  "How does voice calling work?",
+const quickPrompts = [
+  { label: "📅 Schedule a demo", message: "I'd like to schedule a demo of SlotAI" },
+  { label: "💰 Pricing plans", message: "What are the pricing plans?" },
+  { label: "🔌 How to embed?", message: "How do I embed the widget on my website?" },
+  { label: "🎙️ Voice calling", message: "How does voice calling work?" },
 ];
 
 type MsgRole = "user" | "assistant";
@@ -20,12 +19,13 @@ interface Msg { role: MsgRole; text: string; }
 export default function LiveDemo() {
   const ref = useScrollFadeIn();
   const [messages, setMessages] = useState<Msg[]>([
-    { role: "assistant", text: "Hi! I'm the SlotAI demo agent. Ask me anything about SlotAI!" },
+    { role: "assistant", text: "Hi! 👋 I'm the SlotAI demo agent. Ask me anything about SlotAI — pricing, features, how it works, or try booking a demo!" },
   ]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
+  const [showPrompts, setShowPrompts] = useState(true);
   const chatEndRef = useRef<HTMLDivElement>(null);
-  const [sessionId, setSessionId] = useState(() => {
+  const [sessionId] = useState(() => {
     const stored = sessionStorage.getItem("slotai_demo_session");
     if (stored) return stored;
     const id = crypto.randomUUID();
@@ -36,13 +36,6 @@ export default function LiveDemo() {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, streaming]);
-
-  const clearChat = () => {
-    const newId = crypto.randomUUID();
-    sessionStorage.setItem("slotai_demo_session", newId);
-    setSessionId(newId);
-    setMessages([{ role: "assistant", text: "Hi! I'm the SlotAI demo agent. Ask me anything about SlotAI!" }]);
-  };
 
   const appendAssistantChunk = (chunk: string, baseMessages: Msg[]) => {
     setMessages((prev) => {
@@ -57,11 +50,12 @@ export default function LiveDemo() {
   };
 
   const sendMessage = async (text: string) => {
-    if (!text.trim()) return;
+    if (!text.trim() || streaming) return;
     const userMsg: Msg = { role: "user", text };
     const allMsgs = [...messages, userMsg];
     setMessages(allMsgs);
     setInput("");
+    setShowPrompts(false);
 
     let targetChatbotId = DEMO_CHATBOT_ID;
 
@@ -77,11 +71,11 @@ export default function LiveDemo() {
         const { data: firstBot } = await supabase.from("chatbots").select("id").not("status", "eq", "untrained").limit(1).single();
         if (firstBot) targetChatbotId = firstBot.id;
         else {
-          appendAssistantChunk("No AI Agents have been trained yet! Start training an agent to see me work live.", allMsgs);
+          appendAssistantChunk("No AI Agents have been trained yet. Train one first to see this demo work live.", allMsgs);
           return;
         }
       } catch {
-        appendAssistantChunk("Train your AI agent first or configure VITE_DEMO_CHATBOT_ID in .env", allMsgs);
+        appendAssistantChunk("Configure VITE_DEMO_CHATBOT_ID in .env to power this demo.", allMsgs);
         return;
       }
     }
@@ -89,7 +83,7 @@ export default function LiveDemo() {
     setStreaming(true);
     try {
       const chatHistory = allMsgs
-        .filter(m => m.text !== "Hi! I'm the SlotAI demo agent. Ask me anything about SlotAI!")
+        .filter(m => m.text !== messages[0]?.text)
         .map((m) => ({ role: m.role, content: m.text }));
 
       const resp = await fetch(`${SUPABASE_URL}/functions/v1/chat`, {
@@ -143,87 +137,117 @@ export default function LiveDemo() {
             See it in action. <span className="italic">Right now.</span>
           </h2>
           <p className="text-surface-dark-foreground/50 text-lg max-w-xl mx-auto">
-            This demo is trained on SlotAI's own website. Ask it anything — it responds in real time.
+            This is a real AI agent trained on SlotAI. Chat with it — it responds in real time.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-[1fr_1.6fr] gap-8 items-start">
-          {/* Suggested questions */}
-          <div>
-            <p className="text-sm text-surface-dark-foreground/40 mb-4 font-medium uppercase tracking-wider">Try asking:</p>
-            <div className="space-y-2">
-              {suggestedQuestions.map((q) => (
-                <button
-                  key={q}
-                  onClick={() => sendMessage(q)}
-                  className="group w-full flex items-center justify-between text-left text-sm border border-surface-dark-foreground/10 rounded-xl px-4 py-3 hover:bg-surface-dark-foreground/5 transition-colors"
-                >
-                  <span>{q}</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Chat */}
-          <div className="rounded-2xl border border-surface-dark-foreground/10 bg-surface-dark-foreground/[0.03] overflow-hidden">
-            <div className="flex items-center gap-2 px-5 py-3 border-b border-surface-dark-foreground/10">
-              <div className="w-7 h-7 rounded-full bg-surface-dark-foreground/10 flex items-center justify-center">
-                <Bot className="w-4 h-4" />
+        {/* Chat interface - dark themed like reference */}
+        <div className="max-w-lg mx-auto">
+          <div className="rounded-2xl overflow-hidden" style={{ background: "#0a0a12", border: "1px solid rgba(255,255,255,0.06)", boxShadow: "0 25px 80px rgba(0,0,0,0.5)" }}>
+            {/* Header */}
+            <div className="p-5 pb-3">
+              <div className="flex items-center gap-3">
+                <span className="w-2.5 h-2.5 rounded-full bg-green animate-pulse-dot" />
+                <h3 className="text-xl font-bold text-white tracking-tight">SlotAI Agent</h3>
               </div>
-              <span className="font-medium text-sm">SlotAI Demo</span>
-              <span className="w-2 h-2 rounded-full bg-green animate-pulse-dot ml-1" />
-              <div className="flex-1" />
-              {messages.length > 1 && (
-                <button
-                  onClick={clearChat}
-                  className="text-xs text-surface-dark-foreground/40 hover:text-surface-dark-foreground/80 transition-colors"
-                >
-                  New Chat
-                </button>
-              )}
+              <p className="text-xs text-gray-500 ml-[22px] mt-0.5">Ready to help</p>
             </div>
 
-            <div className="px-5 py-5 h-[350px] overflow-y-auto space-y-3">
+            {/* Messages */}
+            <div className="px-4 py-3 h-[360px] overflow-y-auto space-y-2" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,0.06) transparent" }}>
               {messages.map((msg, i) => (
-                <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${msg.role === "user"
-                    ? "bg-primary text-primary-foreground rounded-br-md"
-                    : "bg-surface-dark-foreground/10 text-surface-dark-foreground rounded-bl-md"
-                    }`}>
-                    {msg.text}
+                <div key={i}>
+                  {msg.role === "assistant" && (
+                    <div className="flex items-center gap-2 mb-1.5 mt-3">
+                      <div className="w-6 h-6 rounded-full bg-[#1e1e2e] flex items-center justify-center">
+                        <Bot className="w-3 h-3 text-gray-400" />
+                      </div>
+                      <span className="text-[11px] font-semibold text-gray-500">AI Agent</span>
+                      <span className="text-[10px] text-gray-600">· {new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
+                    </div>
+                  )}
+                  <div className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                    <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-[13.5px] leading-relaxed whitespace-pre-wrap ${
+                      msg.role === "user"
+                        ? "bg-primary text-primary-foreground rounded-br-md"
+                        : "text-gray-300 rounded-bl-md"
+                    }`} style={msg.role === "assistant" ? { background: "#141420" } : {}}>
+                      {msg.text}
+                    </div>
                   </div>
                 </div>
               ))}
+
+              {/* Quick prompts inside chat */}
+              {showPrompts && (
+                <div className="flex flex-col gap-2 mt-3">
+                  {quickPrompts.map((p) => (
+                    <button
+                      key={p.label}
+                      onClick={() => sendMessage(p.message)}
+                      className="group flex items-center gap-3 w-full text-left text-[13px] font-medium rounded-xl px-4 py-3 transition-all"
+                      style={{
+                        border: "1px solid rgba(255,255,255,0.06)",
+                        background: "rgba(255,255,255,0.02)",
+                        color: "#a78bfa",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = "rgba(167,139,250,0.08)";
+                        e.currentTarget.style.borderColor = "rgba(167,139,250,0.2)";
+                        e.currentTarget.style.transform = "translateX(4px)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = "rgba(255,255,255,0.02)";
+                        e.currentTarget.style.borderColor = "rgba(255,255,255,0.06)";
+                        e.currentTarget.style.transform = "translateX(0)";
+                      }}
+                    >
+                      <span className="text-[14px] opacity-50">↳</span>
+                      <span>{p.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {streaming && (
-                <div className="flex justify-start">
-                  <div className="bg-surface-dark-foreground/10 rounded-2xl rounded-bl-md px-4 py-3 flex gap-1">
-                    <span className="w-2 h-2 rounded-full bg-surface-dark-foreground/40 typing-dot-1" />
-                    <span className="w-2 h-2 rounded-full bg-surface-dark-foreground/40 typing-dot-2" />
-                    <span className="w-2 h-2 rounded-full bg-surface-dark-foreground/40 typing-dot-3" />
-                  </div>
+                <div className="flex gap-1.5 px-4 py-3">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary typing-dot-1" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary typing-dot-2" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary typing-dot-3" />
                 </div>
               )}
               <div ref={chatEndRef} />
             </div>
 
-            <div className="px-5 pb-5">
-              <div className="flex items-center gap-2 border border-surface-dark-foreground/10 rounded-full px-4 py-2.5">
+            {/* Input */}
+            <div className="px-4 pb-4 pt-2" style={{ borderTop: "1px solid rgba(255,255,255,0.04)" }}>
+              <div className="flex items-center gap-3">
                 <input
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && !streaming && sendMessage(input)}
-                  placeholder="Type a message..."
-                  className="flex-1 bg-transparent text-sm outline-none placeholder:text-surface-dark-foreground/30 text-surface-dark-foreground"
+                  placeholder="Type your message..."
+                  className="flex-1 rounded-xl px-4 py-3 text-sm outline-none"
+                  style={{
+                    background: "rgba(255,255,255,0.03)",
+                    border: "1px solid rgba(255,255,255,0.06)",
+                    color: "#f1f5f9",
+                  }}
                 />
                 <button
                   onClick={() => !streaming && sendMessage(input)}
-                  className="w-7 h-7 rounded-full bg-surface-dark-foreground text-surface-dark flex items-center justify-center hover:scale-105 transition-transform"
+                  disabled={streaming}
+                  className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center hover:scale-105 transition-transform disabled:opacity-30"
                 >
-                  <Send className="w-3.5 h-3.5" />
+                  <Send className="w-4 h-4" />
                 </button>
               </div>
+            </div>
+
+            {/* Footer */}
+            <div className="text-center py-2" style={{ borderTop: "1px solid rgba(255,255,255,0.04)" }}>
+              <span className="text-[10px] text-gray-600">Powered by SlotAI</span>
             </div>
           </div>
         </div>

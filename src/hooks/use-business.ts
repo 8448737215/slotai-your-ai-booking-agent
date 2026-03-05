@@ -26,6 +26,7 @@ interface Chatbot {
   trained_at: string | null;
   show_booking: boolean | null;
   generated_quick_prompts: any;
+  bot_avatar_url: string | null;
 }
 
 export function useBusiness() {

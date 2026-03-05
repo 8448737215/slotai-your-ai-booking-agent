@@ -1,45 +1,113 @@
+import { useEffect, useState } from "react";
 import { CalendarDays, MessageSquare, Phone, AlertTriangle, ArrowUp, ArrowDown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, Area, AreaChart, PieChart, Pie, Cell } from "recharts";
-
-const stats = [
-  { label: "Bookings", value: "127", sub: "this month", trend: "↑ 23% vs last mo", trendUp: true, icon: CalendarDays },
-  { label: "Chats Today", value: "34", sub: "AI handled all", trend: "↑ 8 vs yesterday", trendUp: true, icon: MessageSquare },
-  { label: "Calls Today", value: "12", sub: "AI handled all", trend: "↑ 3 vs yesterday", trendUp: true, icon: Phone },
-  { label: "Unanswered", value: "3", sub: "need attention", trend: null, trendUp: false, icon: AlertTriangle, accent: true },
-];
-
-const chartData = Array.from({ length: 30 }, (_, i) => ({
-  day: `${i + 1}`,
-  bookings: Math.floor(Math.random() * 8) + 2,
-}));
-
-const sourceData = [
-  { name: "Chat Widget", value: 68, color: "hsl(217, 91%, 60%)" },
-  { name: "Voice Call", value: 24, color: "hsl(0, 0%, 4%)" },
-  { name: "Manual", value: 8, color: "hsl(40, 13%, 90%)" },
-];
-
-const recentBookings = [
-  { customer: "Rahul S.", service: "Haircut", date: "Today 3pm", source: "💬 Chat", status: "Confirmed" },
-  { customer: "Priya M.", service: "Hair Color", date: "Today 5pm", source: "📞 Call", status: "Confirmed" },
-  { customer: "Amit K.", service: "Facial", date: "Tomorrow", source: "💬 Chat", status: "Confirmed" },
-];
-
-const unanswered = [
-  { q: "Do you offer home service?", count: 2 },
-  { q: "Can I pay by UPI?", count: 1 },
-  { q: "Do you have parking?", count: 1 },
-];
+import { ResponsiveContainer, Area, AreaChart, XAxis, YAxis, Tooltip, PieChart, Pie, Cell } from "recharts";
+import { supabase } from "@/integrations/supabase/client";
+import { useBusiness } from "@/hooks/use-business";
+import { format, subDays, startOfDay } from "date-fns";
 
 export default function Overview() {
+  const { business } = useBusiness();
+  const [bookingsCount, setBookingsCount] = useState(0);
+  const [chatsToday, setChatsToday] = useState(0);
+  const [callsToday, setCallsToday] = useState(0);
+  const [recentBookings, setRecentBookings] = useState<any[]>([]);
+  const [chartData, setChartData] = useState<any[]>([]);
+  const [sourceData, setSourceData] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!business) return;
+    const today = format(new Date(), "yyyy-MM-dd");
+    const thirtyDaysAgo = format(subDays(new Date(), 30), "yyyy-MM-dd");
+
+    const fetchAll = async () => {
+      // Bookings this month
+      const firstOfMonth = format(startOfDay(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), "yyyy-MM-dd");
+      const { count: bCount } = await supabase
+        .from("appointments")
+        .select("*", { count: "exact", head: true })
+        .eq("business_id", business.id)
+        .gte("appointment_date", firstOfMonth);
+      setBookingsCount(bCount || 0);
+
+      // Chats today (conversations)
+      const { count: cCount } = await supabase
+        .from("conversations")
+        .select("*", { count: "exact", head: true })
+        .in("chatbot_id", (await supabase.from("chatbots").select("id").eq("business_id", business.id)).data?.map(c => c.id) || [])
+        .gte("created_at", today + "T00:00:00");
+      setChatsToday(cCount || 0);
+
+      // Calls today
+      const { count: callCount } = await supabase
+        .from("call_logs")
+        .select("*", { count: "exact", head: true })
+        .eq("business_id", business.id)
+        .gte("created_at", today + "T00:00:00");
+      setCallsToday(callCount || 0);
+
+      // Recent bookings
+      const { data: recent } = await supabase
+        .from("appointments")
+        .select("*")
+        .eq("business_id", business.id)
+        .order("created_at", { ascending: false })
+        .limit(5);
+      setRecentBookings(recent || []);
+
+      // Chart data - bookings per day last 30 days
+      const { data: bookingsPerDay } = await supabase.rpc("get_bookings_per_day", {
+        business_id_param: business.id,
+        from_date: thirtyDaysAgo,
+        to_date: today,
+      });
+
+      const dayMap: Record<string, number> = {};
+      (bookingsPerDay || []).forEach((d: any) => { dayMap[d.booking_date] = d.count; });
+      const chart = [];
+      for (let i = 29; i >= 0; i--) {
+        const date = format(subDays(new Date(), i), "yyyy-MM-dd");
+        chart.push({ day: format(subDays(new Date(), i), "d"), bookings: dayMap[date] || 0 });
+      }
+      setChartData(chart);
+
+      // Source breakdown
+      const { data: allAppts } = await supabase
+        .from("appointments")
+        .select("source")
+        .eq("business_id", business.id)
+        .gte("appointment_date", firstOfMonth);
+      
+      const sources: Record<string, number> = { "Chat Widget": 0, "Voice Call": 0, "Manual": 0 };
+      (allAppts || []).forEach((a: any) => {
+        if (a.source === "voice" || a.source === "call") sources["Voice Call"]++;
+        else if (a.source === "chat" || a.source === "widget") sources["Chat Widget"]++;
+        else sources["Manual"]++;
+      });
+      const total = Object.values(sources).reduce((a, b) => a + b, 0) || 1;
+      setSourceData([
+        { name: "Chat Widget", value: Math.round((sources["Chat Widget"] / total) * 100), color: "hsl(217, 91%, 60%)" },
+        { name: "Voice Call", value: Math.round((sources["Voice Call"] / total) * 100), color: "hsl(0, 0%, 4%)" },
+        { name: "Manual", value: Math.round((sources["Manual"] / total) * 100), color: "hsl(40, 13%, 90%)" },
+      ]);
+    };
+
+    fetchAll();
+  }, [business]);
+
+  const stats = [
+    { label: "Bookings", value: String(bookingsCount), sub: "this month", icon: CalendarDays },
+    { label: "Chats Today", value: String(chatsToday), sub: "conversations", icon: MessageSquare },
+    { label: "Calls Today", value: String(callsToday), sub: "AI handled", icon: Phone },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {stats.map((s) => (
-          <Card key={s.label} className={`rounded-2xl ${s.accent ? "border-l-4 border-l-[hsl(var(--amber))]" : ""}`}>
+          <Card key={s.label} className="rounded-2xl">
             <CardContent className="p-5">
               <div className="flex items-center gap-2 text-muted-foreground mb-3">
                 <s.icon className="h-4 w-4" />
@@ -47,17 +115,6 @@ export default function Overview() {
               </div>
               <p className="text-4xl font-heading text-foreground">{s.value}</p>
               <p className="text-xs text-muted-foreground mt-1">{s.sub}</p>
-              {s.trend && (
-                <span className={`inline-flex items-center gap-1 text-xs mt-2 px-2 py-0.5 rounded-full ${
-                  s.trendUp ? "bg-green/10 text-green" : "bg-destructive/10 text-destructive"
-                }`}>
-                  {s.trendUp ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
-                  {s.trend}
-                </span>
-              )}
-              {s.accent && (
-                <Button variant="link" size="sm" className="p-0 h-auto mt-2 text-xs text-[hsl(var(--amber))]">Review →</Button>
-              )}
             </CardContent>
           </Card>
         ))}
@@ -116,14 +173,15 @@ export default function Overview() {
         </Card>
       </div>
 
-      {/* Tables */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="rounded-2xl">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-base font-body">Recent Bookings</CardTitle>
-            <Button variant="link" size="sm" className="text-xs">View all →</Button>
-          </CardHeader>
-          <CardContent>
+      {/* Recent Bookings */}
+      <Card className="rounded-2xl">
+        <CardHeader className="flex flex-row items-center justify-between pb-2">
+          <CardTitle className="text-base font-body">Recent Bookings</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {recentBookings.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-4 text-center">No bookings yet. Your AI agent will start taking bookings once embedded on your website.</p>
+          ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="text-muted-foreground border-b">
@@ -131,47 +189,28 @@ export default function Overview() {
                   <th className="text-left py-2 font-medium">Service</th>
                   <th className="text-left py-2 font-medium">Date</th>
                   <th className="text-left py-2 font-medium">Source</th>
+                  <th className="text-left py-2 font-medium">Status</th>
                 </tr></thead>
                 <tbody>
-                  {recentBookings.map((b, i) => (
-                    <tr key={i} className="border-b last:border-0">
-                      <td className="py-2.5">{b.customer}</td>
-                      <td className="py-2.5">{b.service}</td>
-                      <td className="py-2.5 text-muted-foreground">{b.date}</td>
-                      <td className="py-2.5">{b.source}</td>
+                  {recentBookings.map((b: any) => (
+                    <tr key={b.id} className="border-b last:border-0">
+                      <td className="py-2.5">{b.customer_name}</td>
+                      <td className="py-2.5">{b.service_name || "—"}</td>
+                      <td className="py-2.5 text-muted-foreground">{b.appointment_date} {b.appointment_time}</td>
+                      <td className="py-2.5">{b.source === "chat" ? "💬 Chat" : b.source === "voice" ? "📞 Call" : "📝 Manual"}</td>
+                      <td className="py-2.5">
+                        <span className={`text-xs px-2 py-0.5 rounded-full ${b.status === "confirmed" ? "bg-green/10 text-green" : "bg-muted text-muted-foreground"}`}>
+                          {b.status || "pending"}
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-2xl">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-base font-body">AI Couldn't Answer</CardTitle>
-            <Button variant="link" size="sm" className="text-xs">Add to AI →</Button>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {unanswered.map((u, i) => (
-                <div key={i} className="flex items-center justify-between py-2 border-b last:border-0">
-                  <p className="text-sm">"{u.q}"</p>
-                  <span className="text-xs text-muted-foreground whitespace-nowrap ml-4">{u.count} times asked</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Quick actions */}
-      <div className="flex flex-wrap gap-3">
-        <Button variant="outline" size="sm" className="rounded-xl">+ Add Manual Booking</Button>
-        <Button variant="outline" size="sm" className="rounded-xl">Retrain AI</Button>
-        <Button variant="outline" size="sm" className="rounded-xl">Copy Embed Code</Button>
-        <Button variant="outline" size="sm" className="rounded-xl">Test Voice Agent</Button>
-      </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
