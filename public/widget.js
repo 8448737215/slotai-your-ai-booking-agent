@@ -22,9 +22,9 @@
     var isOpen = false;
     var isBusy = false;
     var cfg = {
-        name: "AI Booking Agent",
-        welcome: "Hi! \ud83d\udc4b I'm here to help you book appointments, check availability, and answer questions.\n\nCan I help you with any of these?",
-        color: "#8b5cf6",
+        name: "AI Agent",
+        welcome: "Hi! 👋 How can I help you today?",
+        color: "#3b82f6",
         prompts: [],
         logo: null
     };
@@ -51,91 +51,97 @@
             '@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");',
 
             /* root reset */
-            '#sa-root,#sa-root *{margin:0;padding:0;box-sizing:border-box;font-family:"Inter",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}',
+            '#sa-root,#sa-root *{margin:0;padding:0;box-sizing:border-box;font-family:"Inter",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}',
 
             /* ── BUBBLE ── */
-            '#sa-bubble{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:50%;background:#1a1a2e;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:999999;transition:all .3s cubic-bezier(.34,1.56,.64,1);border:2px solid rgba(255,255,255,.08);box-shadow:0 8px 32px rgba(0,0,0,.4)}',
-            '#sa-bubble:hover{transform:scale(1.1);box-shadow:0 8px 32px rgba(0,0,0,.6)}',
+            '#sa-bubble{position:fixed;bottom:24px;right:24px;width:60px;height:60px;border-radius:50%;background:' + c + ';cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:999999;transition:all .3s cubic-bezier(.34,1.56,.64,1);border:none;box-shadow:0 4px 24px ' + rgba(c, .35) + ',0 0 0 0 ' + rgba(c, .2) + '}',
+            '#sa-bubble:hover{transform:scale(1.08);box-shadow:0 6px 32px ' + rgba(c, .45) + '}',
             '#sa-bubble:active{transform:scale(.95)}',
-            '#sa-bubble svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;transition:transform .3s}',
-            '#sa-bubble.open svg{transform:rotate(90deg)}',
-            '#sa-badge{position:absolute;top:-4px;right:-4px;background:#ef4444;color:#fff;min-width:20px;height:20px;border-radius:10px;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px;border:2px solid #1a1a2e;animation:sa-pop .4s cubic-bezier(.34,1.56,.64,1)}',
+            '#sa-bubble svg{width:26px;height:26px;fill:#fff;stroke:none;transition:transform .3s}',
+            '#sa-bubble.open{background:#1a1a2e;box-shadow:0 4px 24px rgba(0,0,0,.4)}',
+            '#sa-bubble.open svg{fill:#fff}',
+            '#sa-badge{position:absolute;top:-2px;right:-2px;background:#ef4444;color:#fff;min-width:20px;height:20px;border-radius:10px;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff;animation:sa-pop .4s cubic-bezier(.34,1.56,.64,1)}',
             '@keyframes sa-pop{0%{transform:scale(0)}60%{transform:scale(1.3)}100%{transform:scale(1)}}',
 
             /* ── WINDOW ── */
-            '#sa-win{position:fixed;bottom:92px;right:24px;width:380px;max-height:600px;height:calc(100vh - 120px);background:#0a0a12;border-radius:20px;display:flex;flex-direction:column;z-index:999998;overflow:hidden;box-shadow:0 25px 80px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.06) inset;transform:translateY(12px) scale(.96);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none}',
+            '#sa-win{position:fixed;bottom:96px;right:24px;width:400px;max-height:620px;height:calc(100vh - 130px);background:#0d0d1a;border-radius:24px;display:flex;flex-direction:column;z-index:999998;overflow:hidden;box-shadow:0 32px 100px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.05);transform:translateY(16px) scale(.94);opacity:0;transition:all .35s cubic-bezier(.34,1.56,.64,1);pointer-events:none}',
             '#sa-win.open{transform:translateY(0) scale(1);opacity:1;pointer-events:all}',
 
             /* ── HEADER ── */
-            '#sa-hdr{padding:20px 20px 16px;flex-shrink:0}',
-            '#sa-hdr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}',
-            '#sa-hdr-name{font-size:20px;font-weight:700;color:#f1f5f9;display:flex;align-items:center;gap:8px;letter-spacing:-.02em}',
-            '#sa-hdr-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0;box-shadow:0 0 8px rgba(34,197,94,.6);animation:sa-glow 2s infinite}',
-            '@keyframes sa-glow{0%,100%{box-shadow:0 0 8px rgba(34,197,94,.6)}50%{box-shadow:0 0 16px rgba(34,197,94,.3)}}',
-            '#sa-hdr-sub{font-size:12px;color:#64748b;letter-spacing:.01em;margin-left:16px}',
-            '#sa-hdr-btns{display:flex;gap:4px}',
-            '.sa-hbtn{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);color:#64748b;cursor:pointer;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;transition:all .2s;font-size:14px}',
+            '#sa-hdr{padding:24px 20px 18px;flex-shrink:0;background:linear-gradient(180deg,rgba(255,255,255,.03) 0%,transparent 100%)}',
+            '#sa-hdr-top{display:flex;align-items:center;justify-content:space-between}',
+            '#sa-hdr-left{display:flex;align-items:center;gap:12px}',
+            '#sa-hdr-avatar{width:40px;height:40px;border-radius:50%;background:#1a1a2e;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid rgba(255,255,255,.06)}',
+            '#sa-hdr-avatar img{width:100%;height:100%;object-fit:cover}',
+            '#sa-hdr-avatar svg{width:20px;height:20px;fill:#64748b;stroke:none}',
+            '#sa-hdr-info{display:flex;flex-direction:column}',
+            '#sa-hdr-name{font-size:17px;font-weight:700;color:#f1f5f9;display:flex;align-items:center;gap:8px;letter-spacing:-.02em}',
+            '#sa-hdr-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0;box-shadow:0 0 8px rgba(34,197,94,.5)}',
+            '#sa-hdr-sub{font-size:12px;color:#64748b;margin-top:2px}',
+            '#sa-hdr-btns{display:flex;gap:6px}',
+            '.sa-hbtn{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);color:#64748b;cursor:pointer;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .2s;font-size:14px}',
             '.sa-hbtn:hover{background:rgba(255,255,255,.08);color:#e2e8f0}',
 
             /* ── MESSAGES ── */
-            '#sa-msgs{flex:1;overflow-y:auto;padding:4px 16px 16px;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.06) transparent}',
-            '#sa-msgs::-webkit-scrollbar{width:3px}',
-            '#sa-msgs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.06);border-radius:3px}',
+            '#sa-msgs{flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.04) transparent}',
+            '#sa-msgs::-webkit-scrollbar{width:4px}',
+            '#sa-msgs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.06);border-radius:4px}',
+            '#sa-msgs::-webkit-scrollbar-track{background:transparent}',
 
             /* bot label */
-            '.sa-label{font-size:11px;color:#64748b;margin-top:12px;margin-bottom:2px;display:flex;align-items:center;gap:6px}',
-            '.sa-label-avatar{width:24px;height:24px;border-radius:50%;background:#1e1e2e;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}',
+            '.sa-label{font-size:11px;color:#64748b;margin-top:16px;margin-bottom:4px;display:flex;align-items:center;gap:8px}',
+            '.sa-label-avatar{width:28px;height:28px;border-radius:50%;background:#1a1a2e;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;border:1px solid rgba(255,255,255,.06)}',
             '.sa-label-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}',
-            '.sa-label-avatar svg{width:12px;height:12px;stroke:#94a3b8;fill:none;stroke-width:2}',
-            '.sa-label-name{font-weight:600;color:#94a3b8}',
-            '.sa-label-time{color:#475569}',
+            '.sa-label-avatar svg{width:14px;height:14px;fill:#64748b;stroke:none}',
+            '.sa-label-name{font-weight:600;color:#94a3b8;font-size:12px}',
+            '.sa-label-time{color:#475569;font-size:11px}',
 
             /* bot msg */
-            '.sa-bot{max-width:88%;padding:12px 16px;border-radius:14px;font-size:13.5px;line-height:1.65;color:#d1d5db;background:#141420;align-self:flex-start;white-space:pre-wrap;word-wrap:break-word;animation:sa-in .35s cubic-bezier(.34,1.56,.64,1)}',
+            '.sa-bot{max-width:85%;padding:14px 18px;border-radius:18px 18px 18px 4px;font-size:14px;line-height:1.7;color:#e2e8f0;background:#161625;align-self:flex-start;white-space:pre-wrap;word-wrap:break-word;animation:sa-in .35s cubic-bezier(.16,1,.3,1)}',
 
             /* user msg */
-            '.sa-user{max-width:80%;padding:12px 16px;border-radius:14px;font-size:13.5px;line-height:1.65;align-self:flex-end;white-space:pre-wrap;word-wrap:break-word;animation:sa-in .35s cubic-bezier(.34,1.56,.64,1);background:' + c + ';color:#fff}',
+            '.sa-user{max-width:78%;padding:14px 18px;border-radius:18px 18px 4px 18px;font-size:14px;line-height:1.6;align-self:flex-end;white-space:pre-wrap;word-wrap:break-word;animation:sa-in .35s cubic-bezier(.16,1,.3,1);background:' + c + ';color:#fff;margin-top:8px}',
 
-            '@keyframes sa-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}',
+            '@keyframes sa-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}',
 
             /* booking card */
-            '.sa-book{max-width:90%;border-radius:14px;overflow:hidden;align-self:flex-start;border:1px solid ' + rgba(c, .25) + ';animation:sa-in .35s;background:#141420}',
-            '.sa-book-h{padding:10px 14px;background:' + rgba(c, .1) + ';font-size:12px;font-weight:600;color:' + c + ';display:flex;align-items:center;gap:6px}',
-            '.sa-book-h svg{width:14px;height:14px;stroke:' + c + ';fill:none;stroke-width:2}',
-            '.sa-book-b{padding:12px 14px;font-size:13px;color:#d1d5db;line-height:1.6;white-space:pre-wrap}',
+            '.sa-book{max-width:90%;border-radius:16px;overflow:hidden;align-self:flex-start;border:1px solid ' + rgba(c, .2) + ';animation:sa-in .35s;background:#161625;margin-top:4px}',
+            '.sa-book-h{padding:12px 16px;background:' + rgba(c, .08) + ';font-size:13px;font-weight:600;color:' + c + ';display:flex;align-items:center;gap:8px}',
+            '.sa-book-h svg{width:16px;height:16px;stroke:' + c + ';fill:none;stroke-width:2}',
+            '.sa-book-b{padding:14px 16px;font-size:13.5px;color:#d1d5db;line-height:1.65;white-space:pre-wrap}',
 
             /* typing */
-            '.sa-typing{display:flex;gap:5px;padding:14px 16px;align-self:flex-start}',
-            '.sa-typing span{width:6px;height:6px;background:' + c + ';border-radius:50%;animation:sa-dot 1s infinite ease-in-out;opacity:.35}',
-            '.sa-typing span:nth-child(2){animation-delay:.2s}',
-            '.sa-typing span:nth-child(3){animation-delay:.4s}',
-            '@keyframes sa-dot{0%,80%,100%{transform:scale(1);opacity:.35}40%{transform:scale(1.4);opacity:1}}',
+            '.sa-typing{display:flex;gap:5px;padding:14px 18px;align-self:flex-start;background:#161625;border-radius:18px 18px 18px 4px}',
+            '.sa-typing span{width:7px;height:7px;background:' + c + ';border-radius:50%;animation:sa-dot 1.2s infinite ease-in-out;opacity:.3}',
+            '.sa-typing span:nth-child(2){animation-delay:.15s}',
+            '.sa-typing span:nth-child(3){animation-delay:.3s}',
+            '@keyframes sa-dot{0%,80%,100%{transform:scale(1);opacity:.3}40%{transform:scale(1.3);opacity:1}}',
 
             /* ── QUICK PROMPTS ── */
-            '#sa-qp{padding:0 16px 8px;display:flex;flex-direction:column;gap:6px;flex-shrink:0}',
-            '.sa-qbtn{display:flex;align-items:center;gap:10px;padding:11px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02);color:' + c + ';font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;text-align:left;font-family:inherit;line-height:1.3;width:100%}',
-            '.sa-qbtn:hover{background:' + rgba(c, .08) + ';border-color:' + rgba(c, .2) + ';transform:translateX(4px)}',
-            '.sa-qbtn-arrow{font-size:14px;opacity:.5;flex-shrink:0;color:' + c + '}',
+            '#sa-qp{padding:4px 20px 12px;display:flex;flex-wrap:wrap;gap:8px;flex-shrink:0}',
+            '.sa-qbtn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:24px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:#e2e8f0;font-size:13px;font-weight:500;cursor:pointer;transition:all .25s;text-align:left;font-family:inherit;line-height:1.3;white-space:nowrap}',
+            '.sa-qbtn:hover{background:' + rgba(c, .12) + ';border-color:' + rgba(c, .3) + ';color:' + c + ';transform:translateY(-1px)}',
+            '.sa-qbtn-icon{font-size:15px;flex-shrink:0}',
 
             /* ── INPUT ── */
-            '#sa-input-wrap{padding:12px 16px;display:flex;gap:10px;align-items:center;flex-shrink:0;border-top:1px solid rgba(255,255,255,.04)}',
-            '#sa-inp{flex:1;border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:12px 16px;font-size:13.5px;outline:none;background:rgba(255,255,255,.03);color:#f1f5f9;font-family:inherit;transition:all .2s}',
-            '#sa-inp::placeholder{color:#3f3f5f}',
-            '#sa-inp:focus{border-color:' + rgba(c, .4) + ';background:rgba(255,255,255,.04)}',
-            '#sa-send{width:42px;height:42px;border-radius:12px;border:none;background:' + c + ';color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}',
-            '#sa-send:hover{box-shadow:0 4px 20px ' + rgba(c, .4) + ';transform:translateY(-1px)}',
-            '#sa-send:active{transform:scale(.93)}',
+            '#sa-input-wrap{padding:16px 20px;display:flex;gap:10px;align-items:center;flex-shrink:0;border-top:1px solid rgba(255,255,255,.05);background:rgba(255,255,255,.01)}',
+            '#sa-inp{flex:1;border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:13px 20px;font-size:14px;outline:none;background:rgba(255,255,255,.03);color:#f1f5f9;font-family:inherit;transition:all .2s}',
+            '#sa-inp::placeholder{color:#4a4a6a}',
+            '#sa-inp:focus{border-color:' + rgba(c, .35) + ';background:rgba(255,255,255,.05);box-shadow:0 0 0 3px ' + rgba(c, .08) + '}',
+            '#sa-send{width:44px;height:44px;border-radius:50%;border:none;background:' + c + ';color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .25s;flex-shrink:0;box-shadow:0 2px 12px ' + rgba(c, .3) + '}',
+            '#sa-send:hover{box-shadow:0 4px 20px ' + rgba(c, .45) + ';transform:scale(1.05)}',
+            '#sa-send:active{transform:scale(.92)}',
             '#sa-send:disabled{opacity:.3;cursor:not-allowed;transform:none;box-shadow:none}',
-            '#sa-send svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.5}',
+            '#sa-send svg{width:18px;height:18px;fill:currentColor;stroke:none}',
 
             /* ── FOOTER ── */
-            '#sa-foot{text-align:center;padding:8px;font-size:10px}',
-            '#sa-foot a{color:#2a2a40;text-decoration:none;transition:color .2s}',
+            '#sa-foot{text-align:center;padding:10px 20px;font-size:11px;border-top:1px solid rgba(255,255,255,.03)}',
+            '#sa-foot a{color:#3a3a50;text-decoration:none;transition:color .2s;font-weight:500}',
             '#sa-foot a:hover{color:' + c + '}',
 
             /* ── MOBILE ── */
-            '@media(max-width:480px){#sa-win{width:100vw;height:100vh;height:100dvh;bottom:0;right:0;border-radius:0;max-height:none}#sa-bubble{bottom:16px;right:16px;width:52px;height:52px}}',
-            '@media(min-width:481px) and (max-width:768px){#sa-win{width:360px;max-height:540px}}'
+            '@media(max-width:480px){#sa-win{width:100vw;height:100vh;height:100dvh;bottom:0;right:0;border-radius:0;max-height:none}#sa-bubble{bottom:16px;right:16px;width:56px;height:56px}}',
+            '@media(min-width:481px) and (max-width:768px){#sa-win{width:380px;max-height:560px}}'
         ].join("\n");
         document.head.appendChild(s);
     }
@@ -145,14 +151,12 @@
         var r = document.createElement("div");
         r.id = "sa-root";
 
-        var logo = cfg.logo
-            ? '<img src="' + esc(cfg.logo) + '" alt=""/>'
-            : '<svg viewBox="0 0 24 24"><path d="M12 8V4m0 0L9 7m3-3 3 3"/><rect x="4" y="8" width="16" height="12" rx="2"/><circle cx="9" cy="14" r="1.5" fill="currentColor"/><circle cx="15" cy="14" r="1.5" fill="currentColor"/></svg>';
+        var avatarSvg = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>';
 
         r.innerHTML =
             /* Bubble */
             '<button id="sa-bubble" aria-label="Open chat">' +
-            '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
+            '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' +
             '<span id="sa-badge">1</span>' +
             '</button>' +
 
@@ -161,13 +165,18 @@
             /* Header */
             '<div id="sa-hdr">' +
             '<div id="sa-hdr-top">' +
+            '<div id="sa-hdr-left">' +
+            '<div id="sa-hdr-avatar">' + avatarSvg + '</div>' +
+            '<div id="sa-hdr-info">' +
             '<div id="sa-hdr-name"><span id="sa-hdr-dot"></span><span id="sa-name">' + esc(cfg.name) + '</span></div>' +
-            '<div id="sa-hdr-btns">' +
-            '<button class="sa-hbtn" id="sa-new" title="New chat">\u21BB</button>' +
-            '<button class="sa-hbtn" id="sa-close" title="Close">\u2715</button>' +
-            '</div>' +
-            '</div>' +
             '<div id="sa-hdr-sub">Ready to help</div>' +
+            '</div>' +
+            '</div>' +
+            '<div id="sa-hdr-btns">' +
+            '<button class="sa-hbtn" id="sa-new" title="New chat">↻</button>' +
+            '<button class="sa-hbtn" id="sa-close" title="Close">✕</button>' +
+            '</div>' +
+            '</div>' +
             '</div>' +
 
             /* Messages */
@@ -179,7 +188,7 @@
             /* Input */
             '<div id="sa-input-wrap">' +
             '<input id="sa-inp" type="text" placeholder="Type your message..." autocomplete="off"/>' +
-            '<button id="sa-send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>' +
+            '<button id="sa-send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>' +
             '</div>' +
 
             /* Footer */
@@ -206,9 +215,9 @@
         isOpen = true;
         document.getElementById("sa-win").classList.add("open");
         document.getElementById("sa-badge").style.display = "none";
+        document.getElementById("sa-bubble").classList.add("open");
         var b = document.getElementById("sa-bubble");
-        b.classList.add("open");
-        b.innerHTML = '<svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+        b.innerHTML = '<svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><line x1="6" y1="6" x2="18" y2="18" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>';
         setTimeout(function () { var i = document.getElementById("sa-inp"); if (i) i.focus(); }, 300);
     }
 
@@ -217,7 +226,7 @@
         document.getElementById("sa-win").classList.remove("open");
         var b = document.getElementById("sa-bubble");
         b.classList.remove("open");
-        b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span id="sa-badge" style="display:none">1</span>';
+        b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="sa-badge" style="display:none">1</span>';
     }
 
     /* ═══════════ MESSAGES ═══════════ */
@@ -227,8 +236,8 @@
         lbl.className = "sa-label";
         var logo = cfg.logo
             ? '<img src="' + esc(cfg.logo) + '" alt=""/>'
-            : '<svg viewBox="0 0 24 24"><path d="M12 8V4m0 0L9 7m3-3 3 3"/><rect x="4" y="8" width="16" height="12" rx="2"/><circle cx="9" cy="14" r="1.5" fill="currentColor"/><circle cx="15" cy="14" r="1.5" fill="currentColor"/></svg>';
-        lbl.innerHTML = '<span class="sa-label-avatar">' + logo + '</span><span class="sa-label-name">' + esc(cfg.name) + '</span><span class="sa-label-time">\u00b7 ' + timeNow() + '</span>';
+            : '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>';
+        lbl.innerHTML = '<span class="sa-label-avatar">' + logo + '</span><span class="sa-label-name">' + esc(cfg.name) + '</span><span class="sa-label-time">· ' + timeNow() + '</span>';
         c.appendChild(lbl);
     }
 
@@ -238,7 +247,6 @@
 
         if (role === "bot") {
             addLabel();
-            // Check booking confirmation
             if (text.indexOf("Booking confirmed") !== -1 || text.indexOf("booking confirmed") !== -1 || text.indexOf("appointment has been") !== -1) {
                 var card = document.createElement("div");
                 card.className = "sa-book";
@@ -276,7 +284,6 @@
     }
 
     function hideTyping() {
-        // Remove the typing indicator AND its label
         var t = document.getElementById("sa-typing");
         if (t) {
             var prev = t.previousElementSibling;
@@ -299,7 +306,8 @@
         prompts.forEach(function (p) {
             var b = document.createElement("button");
             b.className = "sa-qbtn";
-            b.innerHTML = '<span class="sa-qbtn-arrow">\u21B3</span>' + esc(p.label);
+            var icon = p.icon || "💬";
+            b.innerHTML = '<span class="sa-qbtn-icon">' + icon + '</span>' + esc(p.label);
             b.onclick = function () {
                 document.getElementById("sa-inp").value = p.message;
                 send();
@@ -388,7 +396,7 @@
             /* Post-process booking card */
             if (botText && (botText.indexOf("Booking confirmed") !== -1 || botText.indexOf("booking confirmed") !== -1 || botText.indexOf("appointment has been") !== -1)) {
                 div.className = "sa-book";
-                div.innerHTML = '<div class="sa-book-h"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Booking Confirmed!</div><div class="sa-book-b">' + esc(botText) + '</div>';
+                div.innerHTML = '<div class="sa-book-h"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Booking Confirmed!</div><div class="sa-book-b">' + esc(botText) + '</div>';
             }
 
             if (!botText) { div.textContent = "I couldn\u2019t generate a response. Please try again."; botText = div.textContent; }
@@ -438,8 +446,14 @@
                     var n = document.getElementById("sa-name");
                     if (n) n.textContent = cfg.name;
 
+                    /* Update avatar */
+                    var av = document.getElementById("sa-hdr-avatar");
+                    if (av && cfg.logo) {
+                        av.innerHTML = '<img src="' + esc(cfg.logo) + '" alt=""/>';
+                    }
+
                     /* Re-theme if color changed */
-                    if (d.primary_color && d.primary_color !== "#8b5cf6") {
+                    if (d.primary_color && d.primary_color !== "#3b82f6") {
                         var old = document.getElementById("sa-css");
                         if (old) old.remove();
                         injectCSS(d.primary_color);
