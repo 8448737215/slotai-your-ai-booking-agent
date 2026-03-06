@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Bot, Send, X, GripVertical, Loader2, Upload, Plus, Palette, Image as ImageIcon, Trash2, Eye, Calendar, Sparkles } from "lucide-react";
+import { Bot, Send, X, GripVertical, Loader2, Upload, Plus, Palette, Image as ImageIcon, Trash2, Eye, Sparkles, User, Scissors, Stethoscope, ChefHat, Briefcase, Dumbbell, GraduationCap, MessageCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,17 @@ const COLOR_PRESETS = [
   "#fb923c", "#22d3ee", "#e879f9", "#000000",
 ];
 
+const CHARACTERS = [
+  { id: "default", label: "Default", icon: MessageCircle },
+  { id: "concierge", label: "Concierge", icon: User },
+  { id: "stylist", label: "Stylist", icon: Scissors },
+  { id: "doctor", label: "Doctor", icon: Stethoscope },
+  { id: "chef", label: "Chef", icon: ChefHat },
+  { id: "agent", label: "Agent", icon: Briefcase },
+  { id: "trainer", label: "Trainer", icon: Dumbbell },
+  { id: "teacher", label: "Teacher", icon: GraduationCap },
+] as const;
+
 export default function Customize() {
   const { chatbot, refetchChatbot } = useBusiness();
   const { toast } = useToast();
@@ -32,6 +43,7 @@ export default function Customize() {
   const [logoUrl, setLogoUrl] = useState("");
   const [prompts, setPrompts] = useState<QuickPrompt[]>([]);
   const [showBooking, setShowBooking] = useState(true);
+  const [character, setCharacter] = useState("default");
   const [newPromptLabel, setNewPromptLabel] = useState("");
   const [newPromptMsg, setNewPromptMsg] = useState("");
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -44,6 +56,7 @@ export default function Customize() {
     setColor(chatbot.primary_color || "#6ee7b7");
     setLogoUrl(chatbot.bot_avatar_url || "");
     setShowBooking(chatbot.show_booking ?? true);
+    setCharacter((chatbot as any).bot_character || "default");
 
     const qp = chatbot.generated_quick_prompts as any[];
     if (qp?.length) {
@@ -107,6 +120,7 @@ export default function Customize() {
       primary_color: color,
       show_booking: showBooking,
       bot_avatar_url: logoUrl || null,
+      bot_character: character,
       generated_quick_prompts: prompts as any,
     }).eq("id", chatbot.id);
     await refetchChatbot();
@@ -157,6 +171,38 @@ export default function Customize() {
                     Upload
                   </Button>
                 </div>
+              </div>
+            </div>
+
+            {/* Character Picker */}
+            <div className="space-y-3">
+              <Label className="text-sm font-medium">AI Character</Label>
+              <p className="text-xs text-muted-foreground">Choose an industry-specific character for your chat launcher & avatar. Custom logo overrides this.</p>
+              <div className="grid grid-cols-4 gap-2">
+                {CHARACTERS.map(ch => {
+                  const Icon = ch.icon;
+                  const selected = character === ch.id;
+                  return (
+                    <button
+                      key={ch.id}
+                      onClick={() => setCharacter(ch.id)}
+                      className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all hover:scale-105 ${selected
+                          ? "border-primary bg-primary/5 shadow-sm"
+                          : "border-border/50 hover:border-primary/30"
+                        }`}
+                    >
+                      <div
+                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${selected ? "bg-primary/15" : "bg-muted"
+                          }`}
+                      >
+                        <Icon className="h-5 w-5" style={{ color: selected ? color : undefined }} />
+                      </div>
+                      <span className={`text-[10px] font-medium ${selected ? "text-primary" : "text-muted-foreground"}`}>
+                        {ch.label}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

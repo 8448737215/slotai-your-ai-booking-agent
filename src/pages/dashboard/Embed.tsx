@@ -39,10 +39,10 @@ export default function Embed() {
     })();
   }, [user]);
 
-  const publishedUrl = "https://snap-book-agent.lovable.app";
+  const publishedUrl = "https://cldgzafouuhrwvodumkx.supabase.co/functions/v1";
 
   const embedCode = chatbotId
-    ? `<script>\n  window.SlotAI = { chatbotId: "${chatbotId}" }\n</script>\n<script src="${publishedUrl}/widget.js" async></script>`
+    ? `<script>\n  window.SlotAI = { chatbotId: "${chatbotId}" }\n</script>\n<script src="${publishedUrl}/widget-js" async></script>`
     : "";
 
   const copyCode = () => {
