@@ -62,9 +62,11 @@
         s.id = "sai-css";
         s.textContent = [
 
-            /* ── HARD RESET: block ALL inherited styles ── */
+            /* ── HARD RESET: block inherited styles without breaking SVGs ── */
             W + "{all:initial;position:fixed;z-index:99997;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;color:#1a1a1a;line-height:1.5;font-size:14px}",
-            W + " *{all:unset;box-sizing:border-box;font-family:inherit;line-height:inherit;color:inherit;font-size:inherit}",
+            W + " *:not(svg):not(svg *){margin:0;padding:0;box-sizing:border-box;font-family:inherit;line-height:inherit;color:inherit;font-size:inherit;border:none;outline:none;background:none;text-decoration:none;list-style:none;-webkit-font-smoothing:inherit}",
+            W + " svg{display:block;flex-shrink:0}",
+            W + " img{display:block;max-width:100%}",
 
             /* ── LAUNCHER ── */
             W + " .sai-fab{position:fixed;bottom:24px;right:24px;width:60px;height:60px;border-radius:50%;background:var(--b);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:99998;box-shadow:0 4px 24px rgba(0,0,0,.18);transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}",
