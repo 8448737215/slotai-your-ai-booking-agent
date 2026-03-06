@@ -280,58 +280,57 @@ export default function Customize() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="bg-[#0c0c14] rounded-2xl p-4 min-h-[480px] relative flex flex-col items-end justify-end overflow-hidden">
-              {/* Mock website */}
-              <div className="absolute top-3 left-3 right-3 space-y-2 opacity-20">
-                <div className="h-3 bg-white/10 rounded w-32" />
-                <div className="h-2 bg-white/5 rounded w-48" />
-                <div className="h-2 bg-white/5 rounded w-40" />
+            <div className="bg-[#f5f5f7] rounded-2xl p-4 min-h-[480px] relative flex flex-col items-end justify-end overflow-hidden">
+              {/* Mock website bg */}
+              <div className="absolute top-3 left-3 right-3 space-y-2 opacity-[0.06]">
+                <div className="h-3 bg-black rounded w-32" />
+                <div className="h-2 bg-black rounded w-48" />
+                <div className="h-2 bg-black rounded w-40" />
               </div>
 
-              {/* Widget preview */}
-              <div className="w-full max-w-[300px] rounded-2xl overflow-hidden"
-                style={{ background: "#0c0c14", border: "1px solid rgba(255,255,255,0.06)", boxShadow: "0 20px 60px rgba(0,0,0,0.4)" }}>
+              {/* Widget preview — matches actual widget.js light theme */}
+              <div className="w-full max-w-[300px] rounded-2xl overflow-hidden bg-white"
+                style={{ border: "1px solid #e5e5ea", boxShadow: "0 12px 48px rgba(0,0,0,0.08)" }}>
                 {/* Header */}
-                <div className="p-3 flex items-center gap-2.5"
-                  style={{ background: `linear-gradient(135deg, ${color}15, transparent)`, borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden"
-                    style={{ background: color }}>
+                <div className="p-3 flex items-center gap-2.5 bg-white" style={{ borderBottom: "1px solid #ebebf0" }}>
+                  <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden"
+                    style={{ background: "#f3f3f6", border: "2px solid #e5e5ea" }}>
                     {logoUrl ? (
-                      <img src={logoUrl} alt="" className="w-full h-full object-cover rounded-lg" />
+                      <img src={logoUrl} alt="" className="w-full h-full object-cover rounded-full" />
                     ) : (
-                      <Bot className="h-4 w-4" style={{ color: textOnColor }} />
+                      <span className="text-sm font-bold" style={{ color }}>{botName?.[0]?.toUpperCase() || "A"}</span>
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <span className="text-xs font-semibold text-white block truncate">{botName}</span>
-                    <span className="text-[10px] flex items-center gap-1" style={{ color }}>
-                      <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: color }} />
-                      Ready to help
+                    <span className="text-xs font-bold text-gray-900 block truncate">{botName}</span>
+                    <span className="text-[10px] text-gray-400 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full inline-block bg-green-500" />
+                      Your AI Assistant
                     </span>
                   </div>
-                  <X className="h-3.5 w-3.5 text-white/30" />
-                </div>
-
-                {/* Booking bar */}
-                <div className="px-3 py-1.5 flex items-center gap-1.5"
-                  style={{ background: `${color}08`, borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-                  <Calendar className="h-2.5 w-2.5 flex-shrink-0" style={{ color }} />
-                  <span className="text-[9px] text-gray-500">
-                    <span style={{ color }} className="font-semibold">AI Booking Agent</span> • Book instantly
-                  </span>
+                  <X className="h-3.5 w-3.5 text-gray-400" />
                 </div>
 
                 {/* Messages */}
-                <div className="p-2.5 space-y-2 min-h-[140px]">
-                  <div className="text-[11px] text-gray-300 px-2.5 py-2 rounded-xl max-w-[90%]"
-                    style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.04)" }}>
-                    {welcome}
+                <div className="p-3 space-y-2 min-h-[130px]">
+                  <div className="text-center">
+                    <span className="text-[9px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">Today</span>
                   </div>
-                  {/* Quick actions */}
-                  <div className="flex flex-wrap gap-1 mt-1.5">
+                  <div className="flex items-end gap-1.5">
+                    <div className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-content"
+                      style={{ background: "#f3f3f6", border: "1px solid #e5e5ea" }}>
+                      <span className="text-[7px] font-bold w-full text-center" style={{ color }}>{botName?.[0]?.toUpperCase() || "A"}</span>
+                    </div>
+                    <div className="text-[11px] text-gray-800 px-3 py-2 rounded-r-xl rounded-bl-xl max-w-[85%]"
+                      style={{ background: "#f0f0f4" }}>
+                      {welcome}
+                    </div>
+                  </div>
+                  {/* Quick prompts */}
+                  <div className="flex flex-wrap gap-1 mt-2 justify-end">
                     {prompts.slice(0, 3).map((p, i) => (
-                      <span key={i} className="text-[9px] px-2 py-1 rounded-full"
-                        style={{ border: `1px solid rgba(255,255,255,0.08)`, color: "#94a3b8" }}>
+                      <span key={i} className="text-[9px] px-2.5 py-1 rounded-full text-gray-600 bg-white"
+                        style={{ border: "1.5px solid #e0e0e6" }}>
                         {p.label}
                       </span>
                     ))}
@@ -339,23 +338,29 @@ export default function Customize() {
                 </div>
 
                 {/* Input */}
-                <div className="p-2 flex gap-1.5" style={{ borderTop: "1px solid rgba(255,255,255,0.06)", background: "rgba(12,12,20,0.8)" }}>
-                  <div className="flex-1 rounded-lg px-2.5 py-1.5 text-[10px] text-gray-600"
-                    style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
-                    Ask about services...
+                <div className="p-2 flex gap-1.5 items-center bg-white" style={{ borderTop: "1px solid #ebebf0" }}>
+                  <div className="h-7 w-7 rounded-full flex items-center justify-center flex-shrink-0"
+                    style={{ background: color }}>
+                    <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke={textOnColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
+                    </svg>
                   </div>
-                  <div className="h-6 w-6 rounded-lg flex items-center justify-center" style={{ background: color }}>
-                    <Send className="h-2.5 w-2.5" style={{ color: textOnColor }} />
+                  <div className="flex-1 rounded-full px-2.5 py-1.5 text-[10px] text-gray-400"
+                    style={{ border: "1.5px solid #e0e0e6" }}>
+                    Type your message
+                  </div>
+                  <div className="h-7 w-7 rounded-full flex items-center justify-center flex-shrink-0">
+                    <Send className="h-3 w-3" style={{ color }} />
                   </div>
                 </div>
 
                 {/* Footer */}
-                <div className="text-center py-1" style={{ borderTop: "1px solid rgba(255,255,255,0.04)" }}>
-                  <span className="text-[8px] text-gray-600">Powered by SlotAI</span>
+                <div className="text-center py-1" style={{ borderTop: "1px solid #f0f0f0" }}>
+                  <span className="text-[8px] text-gray-400">Powered by <span style={{ color }} className="font-semibold">SlotAI</span></span>
                 </div>
               </div>
 
-              {/* Bubble preview */}
+              {/* FAB preview */}
               <div className="mt-3 self-end w-12 h-12 rounded-full flex items-center justify-center"
                 style={{ background: color, boxShadow: `0 4px 20px ${color}40` }}>
                 <Bot className="h-5 w-5" style={{ color: textOnColor }} />

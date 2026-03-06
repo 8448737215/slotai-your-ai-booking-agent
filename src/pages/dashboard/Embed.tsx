@@ -53,11 +53,11 @@ export default function Embed() {
 
   const togglePreview = () => {
     if (previewActive) {
-      // Remove widget
-      const root = document.getElementById("slotai-widget-root");
-      if (root) root.remove();
-      const style = document.getElementById("slotai-styles");
-      if (style) style.remove();
+      // Remove widget — IDs must match public/widget.js
+      ["sai-widget", "sai-css", "sai-vars", "sai-font"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+      });
       (window as any).__slotai_loaded = false;
       setPreviewActive(false);
     } else {

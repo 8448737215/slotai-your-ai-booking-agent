@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SlotAI Widget Test</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Georgia, serif;
+            background: linear-gradient(135deg, #fdf6ee 0%, #f5e6d3 100%);
+            color: #333;
+        }
+
+        .page-content {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 60px 24px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 16px;
+            color: #1a1a1a;
+        }
+
+        p {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: #555;
+            margin-bottom: 16px;
+        }
+
+        .hero-img {
+            width: 100%;
+            height: 300px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #e8d5b7, #c9a96e);
+            margin: 32px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .nav {
+            display: flex;
+            gap: 24px;
+            padding: 16px 24px;
+            background: #fff;
+            border-bottom: 1px solid #eee;
+        }
+
+        .nav a {
+            color: #333;
+            text-decoration: none;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="nav">
+        <a href="#">Home</a>
+        <a href="#">Services</a>
+        <a href="#">About</a>
+        <a href="#">Contact</a>
+    </div>
+    <div class="page-content">
+        <h1>Welcome to Our Business</h1>
+        <p>This is a sample website page to test the SlotAI chat widget. The widget should appear in the bottom-right
+            corner as a floating chat bubble.</p>
+        <div class="hero-img">Sample Business Image</div>
+        <p>Click the chat bubble to open the AI assistant. It should have a clean, professional design with white
+            background, bot avatar, quick prompt buttons, and a modern input bar.</p>
+        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore
+            magna aliqua.</p>
+    </div>
+
+    <!-- SlotAI Widget Embed -->
+    <script>
+        window.SlotAI = { chatbotId: "test-preview-mode" };
+    </script>
+    <script src="/widget.js" async></script>
+</body>
+
+</html>
