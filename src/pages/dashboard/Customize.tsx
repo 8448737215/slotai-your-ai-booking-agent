@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Bot, Send, X, GripVertical, Loader2, Upload, Plus, Palette, Image as ImageIcon, Trash2, Eye, Sparkles, User, Scissors, Stethoscope, ChefHat, Briefcase, Dumbbell, GraduationCap, MessageCircle } from "lucide-react";
+import { Bot, Send, X, GripVertical, Loader2, Upload, Plus, Palette, Image as ImageIcon, Trash2, Eye, Sparkles, User, Scissors, Stethoscope, ChefHat, Briefcase, Dumbbell, GraduationCap, MessageCircle, Calendar } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
