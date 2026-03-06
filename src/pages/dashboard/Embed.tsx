@@ -52,9 +52,10 @@ export default function Embed() {
   }, []);
 
   const publishedUrl = "https://cldgzafouuhrwvodumkx.supabase.co/functions/v1";
+  const widgetVersion = "2.1";
 
   const embedCode = chatbotId
-    ? `<script>\n  window.SlotAI = { chatbotId: "${chatbotId}" }\n</script>\n<script src="${publishedUrl}/widget-js" async></script>`
+    ? `<script>\n  window.SlotAI = { chatbotId: "${chatbotId}" }\n</script>\n<script src="${publishedUrl}/widget-js?v=${widgetVersion}" async></script>`
     : "";
 
   const copyCode = () => {
@@ -151,6 +152,11 @@ export default function Embed() {
                   <Eye className="h-4 w-4" />
                   {previewActive ? "Hide Preview" : "Preview Widget"}
                 </Button>
+              </div>
+              <div className="mt-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20">
+                <p className="text-xs text-amber-700 dark:text-amber-400">
+                  ⚠️ If you embedded the widget before March 6, 2026, please re-copy and re-paste the updated code for the latest design & features.
+                </p>
               </div>
             </>
           )}
