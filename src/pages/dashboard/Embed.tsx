@@ -39,6 +39,18 @@ export default function Embed() {
     })();
   }, [user]);
 
+  // Clean up widget when navigating away
+  useEffect(() => {
+    return () => {
+      ["sai-widget", "sai-css", "sai-vars", "sai-font", "sai-preview-script"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+      });
+      (window as any).__slotai_loaded = false;
+      (window as any).SlotAI = undefined;
+    };
+  }, []);
+
   const publishedUrl = "https://cldgzafouuhrwvodumkx.supabase.co/functions/v1";
 
   const embedCode = chatbotId
@@ -53,19 +65,25 @@ export default function Embed() {
 
   const togglePreview = () => {
     if (previewActive) {
-      // Remove widget — IDs must match public/widget.js
-      ["sai-widget", "sai-css", "sai-vars", "sai-font"].forEach(id => {
+      // Fully remove widget — IDs match public/widget.js + the injected script tag
+      ["sai-widget", "sai-css", "sai-vars", "sai-font", "sai-preview-script"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.remove();
       });
       (window as any).__slotai_loaded = false;
+      (window as any).SlotAI = undefined;
       setPreviewActive(false);
     } else {
-      // Load widget on this page
-      (window as any).SlotAI = { chatbotId };
+      // Clean any stale state first
+      ["sai-widget", "sai-css", "sai-vars", "sai-font", "sai-preview-script"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+      });
       (window as any).__slotai_loaded = false;
+      (window as any).SlotAI = { chatbotId };
       const s = document.createElement("script");
-      s.src = "/widget.js";
+      s.id = "sai-preview-script";
+      s.src = "/widget.js?t=" + Date.now(); // cache-bust
       s.async = true;
       document.body.appendChild(s);
       setPreviewActive(true);
