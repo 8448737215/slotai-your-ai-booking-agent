@@ -310,6 +310,7 @@ export type Database = {
       chatbots: {
         Row: {
           bot_avatar_url: string | null
+          bot_character: string | null
           business_id: string
           created_at: string | null
           generated_quick_prompts: Json | null
@@ -329,6 +330,7 @@ export type Database = {
         }
         Insert: {
           bot_avatar_url?: string | null
+          bot_character?: string | null
           business_id: string
           created_at?: string | null
           generated_quick_prompts?: Json | null
@@ -348,6 +350,7 @@ export type Database = {
         }
         Update: {
           bot_avatar_url?: string | null
+          bot_character?: string | null
           business_id?: string
           created_at?: string | null
           generated_quick_prompts?: Json | null
