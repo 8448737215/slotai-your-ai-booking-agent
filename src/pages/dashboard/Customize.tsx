@@ -60,6 +60,11 @@ const normalizeCharacter = (raw?: string | null) => {
   return CHARACTERS.some((c) => c.id === cleaned) ? cleaned : "salon";
 };
 
+const isCharacterAssetUrl = (url?: string | null) => {
+  if (!url) return false;
+  return /\/characters\/[a-z0-9_-]+\.png$/i.test(url);
+};
+
 export default function Customize() {
   const { chatbot, refetchChatbot } = useBusiness();
   const { toast } = useToast();
@@ -119,7 +124,6 @@ export default function Customize() {
   };
 
   const handleCharacterSelect = (id: string) => {
-    // Keep preview + saved widget strictly in sync with selected character
     setCharacter(normalizeCharacter(id));
     setLogoUrl("");
   };
@@ -149,22 +153,33 @@ export default function Customize() {
   const save = async () => {
     if (!chatbot) return;
     setSaving(true);
-    await supabase.from("chatbots").update({
+
+    const customLogo = logoUrl.trim();
+    const avatarToSave = customLogo && !isCharacterAssetUrl(customLogo) ? customLogo : null;
+
+    const { error } = await supabase.from("chatbots").update({
       name: botName,
       welcome_message: welcome,
       primary_color: color,
       show_booking: showBooking,
-      bot_avatar_url: null,
+      bot_avatar_url: avatarToSave,
       bot_character: normalizedCharacter,
       generated_quick_prompts: prompts as any,
     }).eq("id", chatbot.id);
-    await refetchChatbot();
+
     setSaving(false);
-    toast({ title: "✅ Widget settings saved!", description: "Changes will appear on your embedded widget." });
+
+    if (error) {
+      toast({ title: "Save failed", description: error.message, variant: "destructive" });
+      return;
+    }
+
+    await refetchChatbot();
+    toast({ title: "✅ Widget settings saved!", description: "Selected character and widget preview are now synced." });
   };
 
   const selectedChar = CHARACTERS.find(c => c.id === normalizedCharacter) || CHARACTERS[0];
-  const avatarSrc = selectedChar.img;
+  const avatarSrc = logoUrl && !isCharacterAssetUrl(logoUrl) ? logoUrl : selectedChar.img;
   const avatarKey = `${normalizedCharacter}-${avatarSrc}`;
 
   return (

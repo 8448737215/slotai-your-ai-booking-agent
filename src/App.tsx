@@ -19,8 +19,8 @@ import CallLogs from "./pages/dashboard/CallLogs";
 import Customize from "./pages/dashboard/Customize";
 import TalkToFounder from "./pages/dashboard/TalkToFounder";
 import Embed from "./pages/dashboard/Embed";
-import Settings from "./pages/dashboard/Settings";
 import Availability from "./pages/dashboard/Availability";
+import Profile from "./pages/dashboard/Profile";
 
 const queryClient = new QueryClient();
 
@@ -49,8 +49,9 @@ const App = () => (
               <Route path="customize" element={<Customize />} />
               <Route path="founder" element={<TalkToFounder />} />
               <Route path="embed" element={<Embed />} />
-              <Route path="settings" element={<Settings />} />
               <Route path="availability" element={<Availability />} />
+              <Route path="profile" element={<Profile />} />
+            </Route>
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
