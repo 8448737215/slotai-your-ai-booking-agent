@@ -599,9 +599,9 @@ const WIDGET_JS = `(function () {
             vapiInstance.on("speech-end", function () { setVoiceBarsActive(false); });
 
             vapiInstance.on("volume-level", function (vol) {
-                var bars = document.querySelectorAll("#sai-widget .sai-vb span");
+                var bars = document.querySelectorAll("#sai-widget .sai-vb span, #sai-widget .sai-voice-bars span");
                 bars.forEach(function (b) {
-                    var h = Math.max(3, Math.min(16, vol * 16 + Math.random() * 4));
+                    var h = Math.max(3, Math.min(18, vol * 18 + Math.random() * 5));
                     b.style.height = h + "px";
                 });
             });
