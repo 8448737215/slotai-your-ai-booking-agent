@@ -78,6 +78,22 @@ const WIDGET_JS = `(function () {
         return CHAR_BASE + id + ".png";
     }
 
+    function charSvg(id) {
+        var safeId = characterKey(id || C.character);
+        var emoji = CHAR_EMOJIS[safeId] || "🤖";
+        var bg = (typeof C.color === "string" && /^#[0-9a-fA-F]{6}$/.test(C.color)) ? C.color : "#f97316";
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">'
+            + '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+            + '<stop offset="0%" stop-color="' + bg + '"/>'
+            + '<stop offset="100%" stop-color="#111827"/>'
+            + '</linearGradient></defs>'
+            + '<circle cx="128" cy="128" r="124" fill="url(#g)"/>'
+            + '<circle cx="128" cy="128" r="102" fill="rgba(255,255,255,0.14)"/>'
+            + '<text x="128" y="152" text-anchor="middle" font-size="110">' + emoji + '</text>'
+            + '</svg>';
+        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
     function imgOnError() {
         var id = characterKey(C.character);
         var fallback = charSvg(id);
