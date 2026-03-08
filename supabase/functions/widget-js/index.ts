@@ -67,7 +67,7 @@ const WIDGET_JS = `(function () {
     function charImg() {
         var id = C.character || "salon";
         if (CHAR_IDS.indexOf(id) === -1) id = "salon";
-        if (C.logo && typeof C.logo === "string" && /^https?:\/\//i.test(C.logo)) return C.logo;
+        if (C.logo && typeof C.logo === "string" && (C.logo.indexOf("http://") === 0 || C.logo.indexOf("https://") === 0)) return C.logo;
         return charSvg(id);
     }
 
