@@ -15,47 +15,56 @@ const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MODEL = "arcee-ai/trinity-large-preview:free";
 const MAX_TOOL_ROUNDS = 6;
 
-// ━━ TOOL DEFINITIONS (Anthropic format) ━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━ TOOL DEFINITIONS (OpenAI format) ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 const tools = [
   {
-    name: "check_availability",
-    description: "Check if a specific date/time slot is available for booking. Returns availability status and alternative slots if taken. MUST be called before creating a booking.",
-    input_schema: {
-      type: "object",
-      properties: {
-        date: { type: "string", description: "Date in YYYY-MM-DD format" },
-        time: { type: "string", description: "Time in HH:MM 24-hour format" },
-        service: { type: "string", description: "Name of service to book" },
+    type: "function",
+    function: {
+      name: "check_availability",
+      description: "Check if a specific date/time slot is available for booking. Returns availability status and alternative slots if taken. MUST be called before creating a booking.",
+      parameters: {
+        type: "object",
+        properties: {
+          date: { type: "string", description: "Date in YYYY-MM-DD format" },
+          time: { type: "string", description: "Time in HH:MM 24-hour format" },
+          service: { type: "string", description: "Name of service to book" },
+        },
+        required: ["date", "time"],
       },
-      required: ["date", "time"],
     },
   },
   {
-    name: "create_booking",
-    description: "Create a booking ONLY when ALL fields have been collected: customer name, mobile number, service, date, time — AND the user has explicitly confirmed the details. Never call without all fields.",
-    input_schema: {
-      type: "object",
-      properties: {
-        customer_name: { type: "string", description: "Full name of customer" },
-        customer_phone: { type: "string", description: "Mobile phone number (10+ digits)" },
-        service: { type: "string", description: "Service name" },
-        date: { type: "string", description: "YYYY-MM-DD" },
-        time: { type: "string", description: "HH:MM 24h" },
-        notes: { type: "string", description: "Special requests or occasion" },
+    type: "function",
+    function: {
+      name: "create_booking",
+      description: "Create a booking ONLY when ALL fields have been collected: customer name, mobile number, service, date, time — AND the user has explicitly confirmed the details. Never call without all fields.",
+      parameters: {
+        type: "object",
+        properties: {
+          customer_name: { type: "string", description: "Full name of customer" },
+          customer_phone: { type: "string", description: "Mobile phone number (10+ digits)" },
+          service: { type: "string", description: "Service name" },
+          date: { type: "string", description: "YYYY-MM-DD" },
+          time: { type: "string", description: "HH:MM 24h" },
+          notes: { type: "string", description: "Special requests or occasion" },
+        },
+        required: ["customer_name", "customer_phone", "service", "date", "time"],
       },
-      required: ["customer_name", "customer_phone", "service", "date", "time"],
     },
   },
   {
-    name: "get_bookings",
-    description: "Look up existing bookings for a customer by phone number.",
-    input_schema: {
-      type: "object",
-      properties: {
-        phone: { type: "string", description: "Customer phone number" },
+    type: "function",
+    function: {
+      name: "get_bookings",
+      description: "Look up existing bookings for a customer by phone number.",
+      parameters: {
+        type: "object",
+        properties: {
+          phone: { type: "string", description: "Customer phone number" },
+        },
+        required: ["phone"],
       },
-      required: ["phone"],
     },
   },
 ];
