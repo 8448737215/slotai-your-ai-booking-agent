@@ -39,6 +39,9 @@ const WIDGET_JS = `(function () {
         return CHAR_BASE + id + ".png";
     }
 
+    var FALLBACK_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%23f97316'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='28' font-weight='700'%3EAI%3C/text%3E%3C/svg%3E";
+    var OE = "this.onerror=null;this.src='" + FALLBACK_SVG + "'";
+
     function loadFont() {
         if (document.getElementById("sai-font")) return;
         var link = document.createElement("link");
@@ -186,17 +189,17 @@ const WIDGET_JS = `(function () {
         endcall: '<svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
     };
 
-    function botAva() { return '<img src="' + esc(charImg()) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"/>'; }
+    function botAva() { return '<img src="' + esc(charImg()) + '" alt="" onerror="' + OE + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"/>'; }
 
     function build() {
         var root = document.createElement("div");
         root.id = "sai-widget";
         root.innerHTML =
-            '<div class="sai-fab" role="button" tabindex="0"><div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div></div>' +
+            '<div class="sai-fab" role="button" tabindex="0"><div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" onerror="' + OE + '" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div></div>' +
             '<div class="sai-pop" id="sai-pop"><div class="sai-pop-close" id="sai-pop-close">&times;</div><div class="sai-pop-text"><span>\\ud83d\\udc4b</span> How can I help you today?</div></div>' +
             '<div class="sai-win">' +
             '<div class="sai-hd">' +
-            '<div class="sai-av" id="sai-av"><img src="' + esc(charImg()) + '" alt=""/><div class="sai-on"></div></div>' +
+            '<div class="sai-av" id="sai-av"><img src="' + esc(charImg()) + '" alt="" onerror="' + OE + '"/><div class="sai-on"></div></div>' +
             '<div class="sai-hi">' +
             '<div class="sai-nm" id="sai-nm">' + esc(C.name) + '</div>' +
             '<div class="sai-st"><i></i> Your AI Assistant</div>' +
@@ -281,7 +284,7 @@ const WIDGET_JS = `(function () {
         var fab = $("sai-widget").querySelector(".sai-fab");
         win.setAttribute("data-open", "0");
         fab.setAttribute("data-open", "0");
-        fab.innerHTML = '<div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div>';
+        fab.innerHTML = '<div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" onerror="' + OE + '" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div>';
         schedulePopup();
     }
 
@@ -457,11 +460,11 @@ const WIDGET_JS = `(function () {
     function apply() {
         var nm = $("sai-nm"); if (nm) nm.textContent = C.name;
         var av = $("sai-av");
-        if (av) av.innerHTML = '<img src="' + esc(charImg()) + '" alt=""/><div class="sai-on"></div>';
+        if (av) av.innerHTML = '<img src="' + esc(charImg()) + '" alt="" onerror="' + OE + '"/><div class="sai-on"></div>';
         setBrand(C.color);
         var fab = $("sai-widget").querySelector(".sai-fab");
         if (fab && !isOpen) {
-            fab.innerHTML = '<div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div>';
+            fab.innerHTML = '<div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" onerror="' + OE + '" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div>';
         }
     }
 
@@ -488,7 +491,7 @@ const WIDGET_JS = `(function () {
         ov.id = "sai-co";
         ov.className = "sai-co";
         ov.innerHTML =
-            '<div class="sai-coa"><img src="' + esc(charImg()) + '" alt=""/></div>' +
+            '<div class="sai-coa"><img src="' + esc(charImg()) + '" alt="" onerror="' + OE + '"/></div>' +
             '<div class="sai-cos">' + esc(status || "Connecting...") + '</div>' +
             '<div class="sai-csu">' + esc(sub || "Please allow microphone access") + '</div>';
         m.appendChild(ov);
