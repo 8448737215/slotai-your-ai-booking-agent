@@ -507,9 +507,14 @@ const WIDGET_JS = `(function () {
         ov.className = "sai-co";
         ov.innerHTML =
             '<div class="sai-coa"><img src="' + esc(charImg()) + '" alt="" onerror="' + OE + '"/></div>' +
-            '<div class="sai-cos">' + esc(status || "Connecting...") + '</div>' +
-            '<div class="sai-csu">' + esc(sub || "Please allow microphone access") + '</div>';
+            '<div class="sai-cos" id="sai-cos">' + esc(status || "Connecting...") + '</div>' +
+            '<div class="sai-call-timer" id="sai-co-timer" style="display:none">0:00</div>' +
+            '<div class="sai-voice-bars" id="sai-co-bars" style="display:none"><span></span><span></span><span></span><span></span><span></span></div>' +
+            '<div class="sai-csu" id="sai-csu">' + esc(sub || "Please allow microphone access") + '</div>' +
+            '<div class="sai-cancel-btn" id="sai-co-cancel" title="End Call">' + ICO.endcall + '</div>';
         m.appendChild(ov);
+        var cancelBtn = document.getElementById("sai-co-cancel");
+        if (cancelBtn) cancelBtn.onclick = function() { endVoiceCall(); };
     }
 
     function hideCallOverlay() { var ov = document.getElementById("sai-co"); if (ov) ov.remove(); }
