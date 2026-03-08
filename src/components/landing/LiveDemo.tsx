@@ -138,45 +138,48 @@ export default function LiveDemo() {
   };
 
   return (
-    <section ref={ref} id="demo" className="fade-in-section py-24 md:py-32 bg-foreground text-background relative overflow-hidden noise-overlay">
-      {/* Background pattern */}
-      <div className="absolute inset-0 opacity-[0.03]">
-        <div className="absolute inset-0" style={{ backgroundImage: "radial-gradient(circle, hsl(0 0% 100%) 1px, transparent 1px)", backgroundSize: "32px 32px" }} />
-      </div>
+    <section ref={ref} id="demo" className="fade-in-section py-24 md:py-32 bg-foreground text-background relative overflow-hidden">
+      {/* Background */}
+      <div className="absolute inset-0 opacity-[0.04]" style={{
+        backgroundImage: "radial-gradient(circle, hsl(0 0% 100%) 1px, transparent 1px)",
+        backgroundSize: "40px 40px"
+      }} />
 
       <div className="max-w-5xl mx-auto px-6 relative z-10">
         <div className="text-center mb-14">
-          <p className="text-[11px] uppercase tracking-[0.15em] text-background/30 mb-4 font-medium">Live Demo</p>
+          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-6 border border-background/10 text-xs text-background/40 font-medium">
+            Live Demo
+          </div>
           <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl mb-4">
             See it in action. <span className="italic">Right now.</span>
           </h2>
-          <p className="text-background/40 text-base max-w-lg mx-auto">
+          <p className="text-background/35 text-base max-w-lg mx-auto">
             This is a real AI agent trained on SlotAI. Chat with it — it responds in real time.
           </p>
         </div>
 
         {/* Chat interface */}
-        <div className="max-w-[400px] mx-auto">
+        <div className="max-w-[420px] mx-auto">
           <div
-            className="rounded-2xl overflow-hidden flex flex-col border border-background/[0.06]"
+            className="rounded-3xl overflow-hidden flex flex-col border border-background/[0.08]"
             style={{
-              background: "rgba(255,255,255,0.03)",
-              boxShadow: "0 32px 80px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.04) inset",
+              background: "rgba(255,255,255,0.04)",
+              boxShadow: "0 32px 80px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.05) inset",
               height: "560px",
             }}
           >
             {/* Header */}
-            <div className="px-5 pt-5 pb-4" style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+            <div className="px-5 pt-5 pb-4 border-b border-background/[0.06]">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}>
-                  <Bot className="w-4 h-4 text-background/50" />
+                <div className="w-10 h-10 rounded-2xl flex items-center justify-center" style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                  <Bot className="w-5 h-5 text-background/50" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green" style={{ boxShadow: "0 0 6px rgba(34,197,94,0.4)" }} />
+                    <span className="w-2 h-2 rounded-full bg-green" style={{ boxShadow: "0 0 8px rgba(34,197,94,0.4)" }} />
                     <h3 className="text-sm font-semibold text-background/90">SlotAI Agent</h3>
                   </div>
-                  <p className="text-[11px] text-background/30 ml-3.5">Ready to help</p>
+                  <p className="text-[11px] text-background/25 ml-4">Ready to help</p>
                 </div>
               </div>
             </div>
@@ -187,21 +190,21 @@ export default function LiveDemo() {
                 <div key={i}>
                   {msg.role === "assistant" && (
                     <div className="flex items-center gap-2 mt-3 mb-1">
-                      <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(255,255,255,0.04)" }}>
+                      <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(255,255,255,0.05)" }}>
                         <Bot className="w-3 h-3 text-background/40" />
                       </div>
-                      <span className="text-[11px] font-medium text-background/30">SlotAI</span>
+                      <span className="text-[11px] font-medium text-background/25">SlotAI</span>
                       <span className="text-[10px] text-background/15">· {timeNow()}</span>
                     </div>
                   )}
                   <div className={`flex ${msg.role === "user" ? "justify-end mt-2" : "justify-start"}`}>
                     <div
-                      className={`max-w-[85%] px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap ${
+                      className={`max-w-[85%] px-4 py-3 text-[13px] leading-relaxed whitespace-pre-wrap ${
                         msg.role === "user"
-                          ? "bg-background text-foreground rounded-2xl rounded-br-sm"
-                          : "text-background/80 rounded-2xl rounded-bl-sm"
+                          ? "bg-background text-foreground rounded-2xl rounded-br-md"
+                          : "text-background/80 rounded-2xl rounded-bl-md"
                       }`}
-                      style={msg.role === "assistant" ? { background: "rgba(255,255,255,0.04)" } : {}}
+                      style={msg.role === "assistant" ? { background: "rgba(255,255,255,0.05)" } : {}}
                     >
                       {msg.text}
                     </div>
@@ -210,21 +213,15 @@ export default function LiveDemo() {
               ))}
 
               {showPrompts && (
-                <div className="flex flex-wrap gap-1.5 mt-3 mb-2">
+                <div className="flex flex-wrap gap-2 mt-3 mb-2">
                   {quickPrompts.map((p) => (
                     <button
                       key={p.label}
                       onClick={() => sendMessage(p.message)}
-                      className="text-[12px] font-medium rounded-full px-3.5 py-2 transition-all duration-200"
-                      style={{ border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.02)", color: "rgba(255,255,255,0.6)" }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = "rgba(255,255,255,0.06)";
-                        e.currentTarget.style.color = "rgba(255,255,255,0.8)";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = "rgba(255,255,255,0.02)";
-                        e.currentTarget.style.color = "rgba(255,255,255,0.6)";
-                      }}
+                      className="text-[12px] font-medium rounded-2xl px-4 py-2.5 transition-all duration-200 hover:scale-[1.02]"
+                      style={{ border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.03)", color: "rgba(255,255,255,0.55)" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.07)"; e.currentTarget.style.color = "rgba(255,255,255,0.8)"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.03)"; e.currentTarget.style.color = "rgba(255,255,255,0.55)"; }}
                     >
                       {p.label}
                     </button>
@@ -235,12 +232,12 @@ export default function LiveDemo() {
               {streaming && (
                 <div className="mt-3">
                   <div className="flex items-center gap-2 mb-1">
-                    <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(255,255,255,0.04)" }}>
+                    <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(255,255,255,0.05)" }}>
                       <Bot className="w-3 h-3 text-background/40" />
                     </div>
-                    <span className="text-[11px] font-medium text-background/30">SlotAI</span>
+                    <span className="text-[11px] font-medium text-background/25">SlotAI</span>
                   </div>
-                  <div className="flex gap-1.5 px-3.5 py-3 rounded-2xl rounded-bl-sm w-fit" style={{ background: "rgba(255,255,255,0.04)" }}>
+                  <div className="flex gap-1.5 px-4 py-3 rounded-2xl rounded-bl-md w-fit" style={{ background: "rgba(255,255,255,0.05)" }}>
                     <span className="w-1.5 h-1.5 rounded-full bg-background/30 typing-dot-1" />
                     <span className="w-1.5 h-1.5 rounded-full bg-background/30 typing-dot-2" />
                     <span className="w-1.5 h-1.5 rounded-full bg-background/30 typing-dot-3" />
@@ -251,7 +248,7 @@ export default function LiveDemo() {
             </div>
 
             {/* Input */}
-            <div className="px-4 pb-4 pt-2" style={{ borderTop: "1px solid rgba(255,255,255,0.04)" }}>
+            <div className="px-4 pb-4 pt-2 border-t border-background/[0.04]">
               <div className="flex items-center gap-2">
                 <input
                   type="text"
@@ -259,24 +256,23 @@ export default function LiveDemo() {
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && !streaming && sendMessage(input)}
                   placeholder="Type your message..."
-                  className="flex-1 rounded-xl px-4 py-3 text-sm outline-none"
-                  style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.9)" }}
-                  onFocus={(e) => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.12)"; }}
-                  onBlur={(e) => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.06)"; }}
+                  className="flex-1 rounded-2xl px-4 py-3 text-sm outline-none"
+                  style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.9)" }}
+                  onFocus={(e) => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.15)"; }}
+                  onBlur={(e) => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)"; }}
                 />
                 <button
                   onClick={() => !streaming && sendMessage(input)}
                   disabled={streaming}
-                  className="w-10 h-10 rounded-xl bg-background text-foreground flex items-center justify-center transition-all disabled:opacity-20 hover:scale-105 active:scale-95"
+                  className="w-11 h-11 rounded-2xl bg-background text-foreground flex items-center justify-center transition-all disabled:opacity-20 hover:scale-105 active:scale-95"
                 >
                   <Send className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            {/* Footer */}
-            <div className="text-center py-2" style={{ borderTop: "1px solid rgba(255,255,255,0.03)" }}>
-              <span className="text-[10px] text-background/20 font-medium">Powered by SlotAI</span>
+            <div className="text-center py-2.5 border-t border-background/[0.03]">
+              <span className="text-[10px] text-background/15 font-medium">Powered by SlotAI</span>
             </div>
           </div>
         </div>

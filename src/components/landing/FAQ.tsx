@@ -21,7 +21,9 @@ export default function FAQ() {
     <section ref={ref} className="fade-in-section py-24 md:py-32">
       <div className="max-w-2xl mx-auto px-6">
         <div className="text-center mb-14">
-          <p className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground/60 mb-4 font-medium">FAQ</p>
+          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-6 bg-card border border-border/60 text-xs text-muted-foreground font-medium">
+            FAQ
+          </div>
           <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl">
             Questions?
             <br />
@@ -29,30 +31,30 @@ export default function FAQ() {
           </h2>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {faqs.map((faq, i) => (
             <div
               key={i}
-              className={`rounded-xl border transition-all duration-300 ${
-                openIndex === i ? "border-foreground/8 bg-card shadow-sm" : "border-border/50 bg-transparent hover:bg-card/50"
+              className={`rounded-2xl border transition-all duration-300 ${
+                openIndex === i ? "border-border bg-card shadow-[0_4px_16px_hsl(var(--foreground)/0.04)]" : "border-border/40 bg-transparent hover:bg-card/50 hover:border-border/60"
               }`}
             >
               <button
                 onClick={() => setOpenIndex(openIndex === i ? null : i)}
-                className="w-full flex items-center justify-between px-5 py-4 text-left"
+                className="w-full flex items-center justify-between px-6 py-5 text-left"
               >
                 <span className="text-sm font-medium pr-4">{faq.q}</span>
-                <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-all duration-300 ${
-                  openIndex === i ? "bg-foreground border-foreground rotate-0" : "border-border/60 rotate-0"
+                <div className={`w-7 h-7 rounded-xl border flex items-center justify-center shrink-0 transition-all duration-300 ${
+                  openIndex === i ? "bg-foreground border-foreground" : "border-border/50"
                 }`}>
                   {openIndex === i ? (
-                    <Minus className="w-2.5 h-2.5 text-background" />
+                    <Minus className="w-3 h-3 text-background" />
                   ) : (
-                    <Plus className="w-2.5 h-2.5 text-muted-foreground/50" />
+                    <Plus className="w-3 h-3 text-muted-foreground/40" />
                   )}
                 </div>
               </button>
-              <div className={`overflow-hidden transition-all duration-300 ${openIndex === i ? "max-h-40 pb-4 px-5" : "max-h-0"}`}>
+              <div className={`overflow-hidden transition-all duration-300 ${openIndex === i ? "max-h-48 pb-5 px-6" : "max-h-0"}`}>
                 <p className="text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
               </div>
             </div>
