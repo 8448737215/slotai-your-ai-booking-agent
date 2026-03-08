@@ -466,14 +466,24 @@
     function loadVapiSDK() {
         return new Promise(function (resolve, reject) {
             if (window.Vapi) { resolve(); return; }
-            var script = document.createElement("script");
-            script.src = "https://cdn.jsdelivr.net/gh/balacodeio/Vapi-Web-UMD@latest/dist/latest/vapi-web-bundle.min.js";
-            script.onload = function () {
-                if (window.Vapi) resolve();
-                else reject(new Error("Vapi not found on window after SDK load"));
-            };
-            script.onerror = function () { reject(new Error("Failed to load Vapi SDK from CDN")); };
-            document.head.appendChild(script);
+            var cdns = [
+                "https://cdn.jsdelivr.net/gh/balacodeio/Vapi-Web-UMD@2.1.0/dist/2.1.0/vapi-web-bundle-2.1.0.min.js",
+                "https://unpkg.com/@vapi-ai/web@2.3.10/dist/vapi.umd.js",
+                "https://cdn.jsdelivr.net/npm/@vapi-ai/web@2.3.10/dist/vapi.umd.js"
+            ];
+            var idx = 0;
+            function tryNext() {
+                if (idx >= cdns.length) { reject(new Error("All Vapi CDN sources failed")); return; }
+                var script = document.createElement("script");
+                script.src = cdns[idx];
+                script.onload = function () {
+                    if (window.Vapi) resolve();
+                    else { idx++; tryNext(); }
+                };
+                script.onerror = function () { idx++; tryNext(); };
+                document.head.appendChild(script);
+            }
+            tryNext();
         });
     }
 
