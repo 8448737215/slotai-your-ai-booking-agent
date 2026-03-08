@@ -488,6 +488,7 @@ const WIDGET_JS = `(function () {
 
         addUser(text);
         hist.push({ role: "user", content: text });
+        saveHist();
         busy = true;
         showTyp();
 
@@ -550,6 +551,7 @@ const WIDGET_JS = `(function () {
 
             if (!txt) { bb.textContent = "I couldn\\u2019t generate a response. Please try again."; txt = bb.textContent; }
             hist.push({ role: "assistant", content: txt });
+            saveHist();
             if (!isOpen) { var dot = $("sai-widget").querySelector(".sai-dot"); if (dot) dot.style.display = "block"; }
 
         } catch (e) {
@@ -564,6 +566,20 @@ const WIDGET_JS = `(function () {
     function welcome() {
         datePill();
         if (hist.length === 0 && C.welcome) addBot(C.welcome);
+    }
+
+    function restoreHist() {
+        var saved = loadHist();
+        if (saved.length > 0) {
+            hist = saved;
+            sentOnce = true;
+            datePill();
+            for (var i = 0; i < saved.length; i++) {
+                if (saved[i].role === "user") addUser(saved[i].content);
+                else addBot(saved[i].content);
+            }
+            hideQP();
+        }
     }
 
     function apply() {
