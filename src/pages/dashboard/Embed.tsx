@@ -24,7 +24,7 @@ export default function Embed() {
   }, []);
 
   const publishedUrl = "https://cldgzafouuhrwvodumkx.supabase.co/functions/v1";
-  const widgetVersion = "2.3";
+  const widgetVersion = "2.4";
 
   const embedCode = chatbotId
     ? `<script>\n  window.SlotAI = { chatbotId: "${chatbotId}" }\n</script>\n<script src="${publishedUrl}/widget-js?v=${widgetVersion}" async></script>`
