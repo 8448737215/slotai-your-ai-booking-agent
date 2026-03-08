@@ -562,7 +562,6 @@
 
             if (voiceConfig.error) throw new Error(voiceConfig.error);
             if (!voiceConfig.vapiPublicKey) throw new Error("Voice not configured — missing vapiPublicKey");
-            if (!voiceConfig.vapiAssistantId) throw new Error("Voice not configured — missing vapiAssistantId");
 
             var nm = $("sai-vc-name");
             if (nm) nm.textContent = voiceConfig.chatbotName || C.name;
@@ -624,18 +623,37 @@
                 addBot("Voice call couldn\u2019t connect. Please check your microphone and try again.");
             });
 
-            // 5. START CALL — correct pattern: vapi.start(assistantId, { assistantOverrides })
-            // One Vapi assistant serves ALL businesses; system prompt is injected per call
-            console.log("[SlotAI Voice] Starting call with assistantId:", voiceConfig.vapiAssistantId);
-            await vapiInstance.start(voiceConfig.vapiAssistantId, {
-                firstMessage: voiceConfig.firstMessage,
+            // 5. START CALL — transient assistant (no assistantId needed)
+            console.log("[SlotAI Voice] Starting call with transient assistant config");
+            await vapiInstance.start({
                 model: {
+                    provider: "anthropic",
+                    model: "claude-haiku-4-5-20251001",
                     messages: [
                         {
                             role: "system",
                             content: voiceConfig.systemPrompt
                         }
-                    ]
+                    ],
+                    temperature: 0.7,
+                    maxTokens: 150,
+                },
+                voice: {
+                    provider: "deepgram",
+                    voiceId: "aura-asteria-en",
+                },
+                transcriber: {
+                    provider: "deepgram",
+                    model: "nova-2",
+                    language: "en",
+                },
+                firstMessage: voiceConfig.firstMessage,
+                endCallMessage: "Thank you for calling! Goodbye!",
+                endCallPhrases: ["goodbye", "bye", "ok bye", "that's all"],
+                silenceTimeoutSeconds: 30,
+                maxDurationSeconds: 600,
+                metadata: {
+                    chatbot_id: CHATBOT_ID,
                 }
             });
 

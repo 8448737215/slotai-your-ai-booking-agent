@@ -59,11 +59,10 @@ serve(async (req) => {
       voiceRules;
 
     const vapiPublicKey = Deno.env.get("VAPI_PUBLIC_KEY");
-    const vapiAssistantId = Deno.env.get("VAPI_ASSISTANT_ID");
 
-    if (!vapiPublicKey || !vapiAssistantId) {
+    if (!vapiPublicKey) {
       return new Response(
-        JSON.stringify({ error: "Voice calling not configured. Missing VAPI_PUBLIC_KEY or VAPI_ASSISTANT_ID." }),
+        JSON.stringify({ error: "Voice calling not configured. Missing VAPI_PUBLIC_KEY." }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -71,7 +70,6 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         vapiPublicKey,
-        vapiAssistantId,
         systemPrompt: fullSystemPrompt,
         firstMessage: `Hi! I'm ${chatbot.name} from ${bizName}. How can I help you today?`,
         chatbotName: chatbot.name,
