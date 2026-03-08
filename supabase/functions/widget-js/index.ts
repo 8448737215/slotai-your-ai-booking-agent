@@ -101,8 +101,8 @@ const WIDGET_JS = `(function () {
             W + " .sai-st{font-size:11.5px;color:var(--bt);opacity:.8;display:flex;align-items:center;gap:5px}",
             W + " .sai-st i{width:6px;height:6px;border-radius:50%;background:#22c55e;display:block}",
             W + " .sai-xb{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .15s}",
-            W + " .sai-xb:hover{background:#f3f3f6}",
-            W + " .sai-xb svg{display:block;width:17px;height:17px;stroke:#8e8e93;stroke-width:2;fill:none;stroke-linecap:round}",
+            W + " .sai-xb:hover{background:rgba(255,255,255,.15)}",
+            W + " .sai-xb svg{display:block;width:17px;height:17px;stroke:var(--bt);stroke-width:2;fill:none;stroke-linecap:round}",
             W + " .sai-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:6px;background:#fff;position:relative}",
             W + " .sai-msgs::-webkit-scrollbar{width:4px}",
             W + " .sai-msgs::-webkit-scrollbar-thumb{background:#d1d1d6;border-radius:4px}",
@@ -171,7 +171,7 @@ const WIDGET_JS = `(function () {
             "@keyframes saiPulse{0%,100%{box-shadow:0 0 0 0 var(--bm)}50%{box-shadow:0 0 0 12px transparent}}",
             W + " .sai-co .sai-cos{font-size:14px;font-weight:600;color:#fff}",
             W + " .sai-co .sai-csu{font-size:12px;color:rgba(255,255,255,.5);text-align:center;max-width:200px}",
-            "@media(max-width:520px){" + W + " .sai-win{bottom:0;right:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none}" + W + " .sai-fab{bottom:20px;right:20px;width:58px;height:58px}}"
+            "@media(max-width:520px){" + W + " .sai-win{bottom:0;right:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none}" + W + " .sai-hd{border-radius:0}" + W + " .sai-fab{bottom:16px;right:16px;width:56px;height:56px}" + W + " .sai-pop{bottom:80px;right:16px;max-width:200px}}"
         ].join("\\n");
         document.head.appendChild(s);
     }
