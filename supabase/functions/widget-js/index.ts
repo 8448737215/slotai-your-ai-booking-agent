@@ -196,11 +196,11 @@ const WIDGET_JS = `(function () {
         var root = document.createElement("div");
         root.id = "sai-widget";
         root.innerHTML =
-            '<div class="sai-fab" role="button" tabindex="0"><div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div></div>' +
+            '<div class="sai-fab" role="button" tabindex="0"><div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" onerror="imgErr(this)" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div></div>' +
             '<div class="sai-pop" id="sai-pop"><div class="sai-pop-close" id="sai-pop-close">&times;</div><div class="sai-pop-text"><span>\\ud83d\\udc4b</span> How can I help you today?</div></div>' +
             '<div class="sai-win">' +
             '<div class="sai-hd">' +
-            '<div class="sai-av" id="sai-av"><img src="' + esc(charImg()) + '" alt=""/><div class="sai-on"></div></div>' +
+            '<div class="sai-av" id="sai-av"><img src="' + esc(charImg()) + '" alt="" onerror="imgErr(this)"/><div class="sai-on"></div></div>' +
             '<div class="sai-hi">' +
             '<div class="sai-nm" id="sai-nm">' + esc(C.name) + '</div>' +
             '<div class="sai-st"><i></i> Your AI Assistant</div>' +
@@ -285,7 +285,7 @@ const WIDGET_JS = `(function () {
         var fab = $("sai-widget").querySelector(".sai-fab");
         win.setAttribute("data-open", "0");
         fab.setAttribute("data-open", "0");
-        fab.innerHTML = '<div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div>';
+        fab.innerHTML = '<div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" onerror="imgErr(this)" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div>';
         schedulePopup();
     }
 
@@ -461,11 +461,11 @@ const WIDGET_JS = `(function () {
     function apply() {
         var nm = $("sai-nm"); if (nm) nm.textContent = C.name;
         var av = $("sai-av");
-        if (av) av.innerHTML = '<img src="' + esc(charImg()) + '" alt=""/><div class="sai-on"></div>';
+        if (av) av.innerHTML = '<img src="' + esc(charImg()) + '" alt="" onerror="imgErr(this)"/><div class="sai-on"></div>';
         setBrand(C.color);
         var fab = $("sai-widget").querySelector(".sai-fab");
         if (fab && !isOpen) {
-            fab.innerHTML = '<div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div>';
+            fab.innerHTML = '<div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" onerror="imgErr(this)" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div>';
         }
     }
 
@@ -492,7 +492,7 @@ const WIDGET_JS = `(function () {
         ov.id = "sai-co";
         ov.className = "sai-co";
         ov.innerHTML =
-            '<div class="sai-coa"><img src="' + esc(charImg()) + '" alt=""/></div>' +
+            '<div class="sai-coa"><img src="' + esc(charImg()) + '" alt="" onerror="imgErr(this)"/></div>' +
             '<div class="sai-cos">' + esc(status || "Connecting...") + '</div>' +
             '<div class="sai-csu">' + esc(sub || "Please allow microphone access") + '</div>';
         m.appendChild(ov);
