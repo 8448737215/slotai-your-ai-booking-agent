@@ -164,7 +164,7 @@ export default function Customize() {
   };
 
   const selectedChar = CHARACTERS.find(c => c.id === normalizedCharacter) || CHARACTERS[0];
-  const avatarSrc = logoUrl || selectedChar.img;
+  const avatarSrc = selectedChar.img;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
