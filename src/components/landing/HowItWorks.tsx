@@ -1,61 +1,96 @@
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
-import { Globe, Sparkles, Code, ArrowRight } from "lucide-react";
+import { useState } from "react";
+import { Globe, Brain, Rocket, Check } from "lucide-react";
 
 const steps = [
   {
+    id: "url",
     num: "01",
+    label: "Add Your URL",
     icon: Globe,
-    title: "Paste your website URL",
-    desc: "SlotAI crawls every page — extracts services, pricing, hours, and FAQs automatically.",
+    heading: "Paste your website URL",
+    description: "Just enter your website address. Our AI crawler scans every page, understands your services, pricing, and brand voice.",
+    bullets: ["Auto-discovers all pages", "Extracts services & pricing", "Learns your brand tone", "Works with any website"],
     visual: (
-      <div className="mt-5 rounded-2xl border border-border/40 bg-muted/20 p-4">
-        <div className="flex items-center gap-2 rounded-xl border border-border/50 bg-card px-4 py-3">
-          <Globe className="w-4 h-4 text-muted-foreground/40" />
-          <span className="text-xs text-muted-foreground font-mono">https://yourbusiness.com</span>
+      <div className="rounded-[16px] border border-[rgba(255,255,255,0.07)] bg-[#0d0d0d] p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <div className="w-2 h-2 rounded-full bg-brand animate-pulse-dot" />
+          <span className="text-[11px] text-brand font-mono font-medium">Scanning...</span>
         </div>
-        <div className="mt-3 flex items-center gap-3">
-          <div className="h-2 flex-1 rounded-full bg-muted overflow-hidden">
-            <div className="h-full w-3/4 rounded-full bg-foreground/15 animate-shimmer" />
-          </div>
-          <span className="text-[10px] text-muted-foreground/60 font-medium whitespace-nowrap">Scanning...</span>
+        <div className="bg-[#1a1a1a] rounded-xl px-4 py-3 border border-[rgba(255,255,255,0.06)] mb-3">
+          <span className="text-sm text-[#666] font-mono">https://yourbusiness.com</span>
+        </div>
+        <div className="space-y-2">
+          {["Homepage", "Services", "About Us", "Contact"].map((page, i) => (
+            <div key={page} className="flex items-center gap-2 text-xs">
+              <Check className="w-3 h-3 text-green" />
+              <span className="text-[#888]">{page}</span>
+              <span className="ml-auto text-[10px] text-[#444] font-mono">{(i + 1) * 12}s</span>
+            </div>
+          ))}
         </div>
       </div>
     ),
   },
   {
+    id: "learn",
     num: "02",
-    icon: Sparkles,
-    title: "Customize your agent",
-    desc: "Set services, availability, AI personality, and brand identity in a visual editor.",
+    label: "AI Learns",
+    icon: Brain,
+    heading: "AI trains on your content",
+    description: "Our AI processes your entire website, building deep understanding of your business, services, FAQs, and booking flow.",
+    bullets: ["Natural language processing", "Service & availability mapping", "FAQ auto-generation", "Custom personality training"],
     visual: (
-      <div className="mt-5 rounded-2xl border border-border/40 bg-muted/20 p-4 space-y-2.5">
-        {["Business Name", "Services", "Hours"].map((label) => (
-          <div key={label} className="flex items-center gap-3">
-            <span className="text-[10px] text-muted-foreground/50 w-20 shrink-0 uppercase tracking-wider">{label}</span>
-            <div className="flex-1 h-7 rounded-xl bg-card border border-border/40" />
-          </div>
-        ))}
-        <div className="flex justify-end pt-2">
-          <div className="text-[10px] bg-foreground text-background rounded-xl px-4 py-2 font-medium">Create Agent ✨</div>
+      <div className="rounded-[16px] border border-[rgba(255,255,255,0.07)] bg-[#0d0d0d] p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Brain className="w-4 h-4 text-brand" />
+          <span className="text-[11px] text-[#888] font-medium">Training AI Agent...</span>
+        </div>
+        <div className="space-y-3">
+          {[
+            { label: "Content Analysis", pct: 100 },
+            { label: "Service Mapping", pct: 85 },
+            { label: "FAQ Generation", pct: 60 },
+          ].map((item) => (
+            <div key={item.label}>
+              <div className="flex justify-between text-[11px] mb-1.5">
+                <span className="text-[#888]">{item.label}</span>
+                <span className="text-brand font-mono">{item.pct}%</span>
+              </div>
+              <div className="h-1.5 bg-[#1a1a1a] rounded-full overflow-hidden">
+                <div className="h-full bg-brand rounded-full" style={{ width: `${item.pct}%` }} />
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     ),
   },
   {
+    id: "live",
     num: "03",
-    icon: Code,
-    title: "Embed & go live",
-    desc: "One script tag on your site. Or forward your phone number. Your AI agent is live instantly.",
+    label: "Go Live",
+    icon: Rocket,
+    heading: "Embed & go live instantly",
+    description: "Copy two lines of code. Paste into your website. Your AI agent is live and handling bookings in minutes.",
+    bullets: ["2-line embed code", "Works on any platform", "Instant activation", "Zero maintenance"],
     visual: (
-      <div className="mt-5 rounded-2xl bg-foreground text-background p-5 font-mono text-[11px] leading-relaxed">
-        <span className="text-background/30">&lt;</span>
-        <span className="text-green">script</span>
-        <span className="text-background/30"> src=</span>
-        <span className="text-blue">"slotai.in/widget.js"</span>
-        <span className="text-background/30">&gt;&lt;/</span>
-        <span className="text-green">script</span>
-        <span className="text-background/30">&gt;</span>
-        <div className="mt-2 text-background/20">{"// That's it. You're live. 🎉"}</div>
+      <div className="rounded-[16px] border border-[rgba(255,255,255,0.07)] bg-[#0d0d0d] p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Rocket className="w-4 h-4 text-green" />
+          <span className="text-[11px] text-green font-medium">Live & Active</span>
+        </div>
+        <div className="bg-[#1a1a1a] rounded-xl p-4 border border-[rgba(255,255,255,0.06)] font-mono text-[11px] leading-relaxed">
+          <span className="text-[#555]">{'<'}</span>
+          <span className="text-brand">script</span>
+          <span className="text-[#555]">{' src='}</span>
+          <span className="text-green">"slotai.js"</span>
+          <span className="text-[#555]">{'>'}</span>
+          <br />
+          <span className="text-[#555]">{'</'}</span>
+          <span className="text-brand">script</span>
+          <span className="text-[#555]">{'>'}</span>
+        </div>
       </div>
     ),
   },
@@ -63,44 +98,53 @@ const steps = [
 
 export default function HowItWorks() {
   const ref = useScrollFadeIn();
+  const [activeTab, setActiveTab] = useState("url");
+  const current = steps.find((s) => s.id === activeTab)!;
 
   return (
     <section ref={ref} id="how-it-works" className="fade-in-section py-24 md:py-32">
       <div className="max-w-5xl mx-auto px-6">
-        <div className="text-center mb-16">
-          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-6 bg-card border border-border/60 text-xs text-muted-foreground font-medium">
-            How it works
-          </div>
-          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl mb-4">
-            Live in 3 simple <span className="italic">steps.</span>
+        <div className="text-center mb-14">
+          <p className="text-xs uppercase tracking-[0.2em] text-[#555] font-semibold mb-4">HOW IT WORKS</p>
+          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-white leading-[1.1] tracking-[-0.02em]">
+            Three steps to
+            <br className="hidden sm:block" />
+            <span className="text-brand">fully automated bookings.</span>
           </h2>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-5">
-          {steps.map((step, i) => (
-            <div key={step.num} className="relative group">
-              <div className="rounded-3xl border border-border/50 bg-card p-7 h-full hover:shadow-[0_12px_40px_-8px_hsl(var(--foreground)/0.06)] hover:border-border transition-all duration-500">
-                <div className="flex items-center gap-3 mb-4">
-                  <span className="text-4xl font-heading text-foreground/[0.06]">{step.num}</span>
-                  <div className="w-10 h-10 rounded-2xl bg-foreground text-background flex items-center justify-center">
-                    <step.icon className="w-4.5 h-4.5" />
-                  </div>
-                </div>
-                <h3 className="text-base font-semibold mb-2">{step.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
-                {step.visual}
-              </div>
-            </div>
+        <div className="flex justify-center gap-2 mb-12">
+          {steps.map((step) => (
+            <button
+              key={step.id}
+              onClick={() => setActiveTab(step.id)}
+              className={`inline-flex items-center gap-2 text-sm font-medium px-5 py-3 rounded-full border transition-all duration-300 ${
+                activeTab === step.id
+                  ? "bg-brand text-white border-brand"
+                  : "bg-transparent text-[#888] border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.15)]"
+              }`}
+            >
+              <step.icon className="w-4 h-4" />
+              {step.label}
+            </button>
           ))}
         </div>
 
-        <div className="text-center mt-14">
-          <a
-            href="/login"
-            className="group inline-flex items-center gap-2 font-medium bg-foreground text-background rounded-2xl px-8 py-4 text-sm shadow-[0_8px_30px_hsl(var(--foreground)/0.12)] hover:shadow-[0_12px_40px_hsl(var(--foreground)/0.2)] transition-all duration-300"
-          >
-            Start for Free <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-          </a>
+        <div className="grid md:grid-cols-2 gap-10 items-center">
+          <div>
+            <div className="text-[80px] font-heading text-[#1a1a1a] leading-none mb-4">{current.num}</div>
+            <h3 className="text-2xl font-heading text-white mb-3">{current.heading}</h3>
+            <p className="text-sm text-[#888] leading-relaxed mb-6">{current.description}</p>
+            <div className="space-y-3">
+              {current.bullets.map((b) => (
+                <div key={b} className="flex items-center gap-2.5">
+                  <Check className="w-4 h-4 text-brand shrink-0" />
+                  <span className="text-sm text-[#aaa]">{b}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div>{current.visual}</div>
         </div>
       </div>
     </section>

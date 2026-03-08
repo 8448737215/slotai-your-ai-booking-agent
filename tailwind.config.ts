@@ -14,8 +14,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        heading: ["'Instrument Serif'", "serif"],
-        body: ["'DM Sans'", "sans-serif"],
+        heading: ["'Inter'", "sans-serif"],
+        body: ["'Inter'", "sans-serif"],
         mono: ["'DM Mono'", "monospace"],
       },
       colors: {
@@ -24,6 +24,10 @@ export default {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        brand: {
+          DEFAULT: "hsl(var(--brand))",
+          foreground: "hsl(var(--brand-foreground))",
+        },
         green: {
           DEFAULT: "hsl(var(--green))",
           foreground: "hsl(var(--green-foreground))",
