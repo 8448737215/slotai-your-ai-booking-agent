@@ -534,8 +534,11 @@ const WIDGET_JS = `(function () {
             callSeconds++;
             var m = Math.floor(callSeconds / 60);
             var s = callSeconds % 60;
+            var ts = m + ":" + (s < 10 ? "0" : "") + s;
             var el = $("sai-ct");
-            if (el) el.textContent = m + ":" + (s < 10 ? "0" : "") + s;
+            if (el) el.textContent = ts;
+            var ot = document.getElementById("sai-co-timer");
+            if (ot) ot.textContent = ts;
         }, 1000);
     }
 
