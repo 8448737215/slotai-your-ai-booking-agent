@@ -84,7 +84,7 @@ export default function Customize() {
     setColor(chatbot.primary_color || "#6ee7b7");
     setLogoUrl(chatbot.bot_avatar_url || "");
     setShowBooking(chatbot.show_booking ?? true);
-    setCharacter(normalizeCharacter((chatbot as any).bot_character));
+    setCharacter(normalizeCharacter(chatbot.bot_character));
 
     const qp = chatbot.generated_quick_prompts as any[];
     if (qp?.length) {
@@ -165,6 +165,7 @@ export default function Customize() {
 
   const selectedChar = CHARACTERS.find(c => c.id === normalizedCharacter) || CHARACTERS[0];
   const avatarSrc = selectedChar.img;
+  const avatarKey = `${normalizedCharacter}-${avatarSrc}`;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -376,7 +377,7 @@ export default function Customize() {
                 <div className="p-3.5 flex items-center gap-3" style={{ borderBottom: "1px solid #ebebf0" }}>
                   <div className="relative w-11 h-11 rounded-full overflow-hidden flex-shrink-0"
                     style={{ border: `2.5px solid ${color}20` }}>
-                    <img src={avatarSrc} alt="" className="w-full h-full object-cover" />
+                    <img key={`header-${avatarKey}`} src={avatarSrc} alt="" className="w-full h-full object-cover" />
                     <div className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-green-500" style={{ border: "2px solid white" }} />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -396,7 +397,7 @@ export default function Customize() {
                   </div>
                   <div className="flex items-end gap-2">
                     <div className="w-6 h-6 rounded-full flex-shrink-0 overflow-hidden">
-                      <img src={avatarSrc} alt="" className="w-full h-full object-cover" />
+                      <img key={`msg-${avatarKey}`} src={avatarSrc} alt="" className="w-full h-full object-cover" />
                     </div>
                     <div className="text-[11.5px] text-gray-800 px-3 py-2.5 max-w-[85%] leading-relaxed"
                       style={{ background: "#f0f0f4", borderRadius: "2px 16px 16px 16px" }}>
@@ -443,7 +444,7 @@ export default function Customize() {
               <div className="mt-3 self-end">
                 <div className="w-14 h-14 rounded-full overflow-hidden flex items-center justify-center shadow-lg"
                   style={{ background: color, border: `3px solid ${color}30` }}>
-                  <img src={avatarSrc} alt="" className="w-full h-full object-cover" />
+                  <img key={`fab-${avatarKey}`} src={avatarSrc} alt="" className="w-full h-full object-cover" />
                 </div>
               </div>
             </div>
