@@ -1,50 +1,52 @@
 import { Link } from "react-router-dom";
-import { Check, ArrowRight, MessageSquare, CalendarCheck, Phone } from "lucide-react";
+import { Check, ArrowRight, Sparkles } from "lucide-react";
 import HeroChatDemo from "./HeroChatDemo";
 
 export default function HeroSection() {
   return (
-    <section className="relative pt-28 pb-20 md:pt-40 md:pb-32 overflow-hidden" id="hero">
-      {/* Subtle background orbs */}
-      <div className="absolute top-20 left-10 w-72 h-72 bg-foreground/[0.02] rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 right-10 w-96 h-96 bg-foreground/[0.03] rounded-full blur-3xl pointer-events-none" />
+    <section className="relative pt-28 pb-20 md:pt-36 md:pb-28 overflow-hidden" id="hero">
+      {/* Gradient mesh background */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-blue/[0.04] rounded-full blur-[120px]" />
+        <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-green/[0.03] rounded-full blur-[100px]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-amber/[0.02] rounded-full blur-[150px]" />
+      </div>
 
-      <div className="max-w-7xl mx-auto px-6">
+      <div className="max-w-7xl mx-auto px-6 relative z-10">
         {/* Center-aligned hero */}
-        <div className="text-center max-w-4xl mx-auto mb-16">
+        <div className="text-center max-w-4xl mx-auto mb-20">
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 border border-border rounded-full px-4 py-1.5 mb-8 bg-card shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-green animate-pulse-dot" />
+          <div className="inline-flex items-center gap-2 border border-border rounded-full px-4 py-1.5 mb-8 bg-card/80 backdrop-blur-sm shadow-sm">
+            <Sparkles className="w-3.5 h-3.5 text-amber" />
             <span className="text-sm text-muted-foreground">
-              Trusted by 500+ businesses across India
+              AI-powered customer engagement platform
             </span>
           </div>
 
-          <h1 className="font-heading text-5xl sm:text-6xl lg:text-[5rem] leading-[1.05] tracking-tight mb-6">
-            AI Agent for
+          <h1 className="font-heading text-5xl sm:text-6xl lg:text-[5.5rem] leading-[1.02] tracking-tight mb-6">
+            Your AI Agent that
             <br />
-            <span className="italic">your website.</span>
+            <span className="italic">never sleeps.</span>
           </h1>
 
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
-            Train once on your website. Your AI agent answers questions, books
-            appointments, and handles calls — 24/7. No code needed.
+            Train on your website in minutes. Answer queries, book appointments, and handle voice calls — 24/7 with zero effort.
           </p>
 
           {/* CTAs */}
           <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
             <Link
               to="/login"
-              className="inline-flex items-center gap-2 font-medium bg-primary text-primary-foreground rounded-full px-8 py-3.5 text-base hover:scale-[1.02] transition-transform shadow-sm"
+              className="group inline-flex items-center gap-2 font-medium bg-foreground text-background rounded-full px-8 py-4 text-base hover:shadow-xl hover:shadow-foreground/10 transition-all duration-300"
             >
               Start for Free
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </Link>
             <a
               href="#demo"
-              className="inline-flex items-center gap-2 font-medium text-foreground rounded-full px-8 py-3.5 text-base border border-border hover:bg-muted transition-colors"
+              className="inline-flex items-center gap-2 font-medium text-foreground rounded-full px-8 py-4 text-base border border-border hover:bg-muted/80 transition-all duration-300"
             >
-              See it in action ↓
+              Try live demo
             </a>
           </div>
 
@@ -60,28 +62,11 @@ export default function HeroSection() {
 
         {/* Interactive chat demo below hero */}
         <div className="relative max-w-5xl mx-auto">
-          {/* Floating capability badges */}
-          <div className="hidden lg:flex absolute -left-4 top-1/4 z-10">
-            <div className="flex items-center gap-2 bg-card border border-border rounded-full px-4 py-2 shadow-sm animate-float">
-              <MessageSquare className="w-4 h-4 text-foreground" />
-              <span className="text-sm font-medium">Chat Widget</span>
-            </div>
-          </div>
-          <div className="hidden lg:flex absolute -right-4 top-1/3 z-10">
-            <div className="flex items-center gap-2 bg-card border border-border rounded-full px-4 py-2 shadow-sm animate-float-delayed">
-              <Phone className="w-4 h-4 text-foreground" />
-              <span className="text-sm font-medium">Voice Calls</span>
-            </div>
-          </div>
-          <div className="hidden lg:flex absolute -left-2 bottom-1/4 z-10">
-            <div className="flex items-center gap-2 bg-card border border-border rounded-full px-4 py-2 shadow-sm animate-float-slow">
-              <CalendarCheck className="w-4 h-4 text-green" />
-              <span className="text-sm font-medium">Auto Booking</span>
-            </div>
-          </div>
+          {/* Glow behind the card */}
+          <div className="absolute -inset-4 bg-gradient-to-b from-foreground/[0.02] via-foreground/[0.04] to-transparent rounded-3xl blur-xl pointer-events-none" />
 
           {/* Main demo card */}
-          <div className="rounded-2xl border border-border bg-card shadow-lg overflow-hidden">
+          <div className="relative rounded-2xl border border-border bg-card shadow-2xl shadow-foreground/[0.06] overflow-hidden">
             {/* Browser chrome bar */}
             <div className="flex items-center gap-2 px-4 py-3 bg-muted/60 border-b border-border">
               <div className="flex gap-1.5">
@@ -98,6 +83,20 @@ export default function HeroSection() {
 
             {/* Website mockup with embedded chat */}
             <HeroChatDemo />
+          </div>
+
+          {/* Stats below demo */}
+          <div className="grid grid-cols-3 gap-4 mt-8 max-w-xl mx-auto">
+            {[
+              { value: "500+", label: "Businesses" },
+              { value: "24/7", label: "Availability" },
+              { value: "95%", label: "Resolution Rate" },
+            ].map((stat) => (
+              <div key={stat.label} className="text-center">
+                <p className="text-2xl font-heading">{stat.value}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{stat.label}</p>
+              </div>
+            ))}
           </div>
         </div>
       </div>

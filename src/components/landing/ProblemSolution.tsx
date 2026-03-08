@@ -1,78 +1,76 @@
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
-import { X, Check, TrendingUp, TrendingDown } from "lucide-react";
+import { X, Check, ArrowRight } from "lucide-react";
 
-const before = [
-  { text: "Calls go to voicemail at night", stat: "67% calls missed" },
-  { text: "Website visitors leave without booking", stat: "89% bounce rate" },
-  { text: "Receptionist answers same questions 50x/day", stat: "3hrs wasted" },
-  { text: "Missed appointments = lost revenue", stat: "₹50K/mo lost" },
-];
-
-const after = [
-  { text: "AI answers calls 24/7 in your brand voice", stat: "0 missed calls" },
-  { text: "Website visitors book instantly via chat", stat: "3x bookings" },
-  { text: "AI trained on YOUR content answers FAQs", stat: "95% resolved" },
-  { text: "Zero missed appointments with reminders", stat: "₹1.5L/mo saved" },
+const comparisons = [
+  {
+    before: { text: "Calls go to voicemail at night", stat: "67% calls missed" },
+    after: { text: "AI answers calls 24/7 in your voice", stat: "0 missed calls" },
+  },
+  {
+    before: { text: "Visitors leave without booking", stat: "89% bounce rate" },
+    after: { text: "Chat widget books instantly", stat: "3× more bookings" },
+  },
+  {
+    before: { text: "Staff answers same questions 50×/day", stat: "3 hrs wasted daily" },
+    after: { text: "AI handles all FAQs automatically", stat: "95% resolved" },
+  },
+  {
+    before: { text: "No-shows drain revenue", stat: "₹50K/mo lost" },
+    after: { text: "Auto voice reminders reduce no-shows", stat: "80% fewer no-shows" },
+  },
 ];
 
 export default function ProblemSolution() {
   const ref = useScrollFadeIn();
 
   return (
-    <section ref={ref} className="fade-in-section py-20 md:py-28">
+    <section ref={ref} className="fade-in-section py-24 md:py-32">
       <div className="max-w-6xl mx-auto px-6">
-        <div className="text-center mb-14">
-          <p className="text-sm uppercase tracking-widest text-muted-foreground mb-3 font-medium">The problem</p>
+        <div className="text-center mb-16">
+          <p className="text-sm uppercase tracking-widest text-muted-foreground mb-3 font-medium">Why SlotAI</p>
           <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl leading-tight">
-            Stop losing bookings to voicemail
-            <br className="hidden sm:block" /> and missed chats.
+            From missed calls to
+            <br className="hidden sm:block" />
+            <span className="italic">booked calendars.</span>
           </h2>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
-          {/* Before */}
-          <div className="rounded-2xl border border-destructive/15 bg-card p-8 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-destructive/[0.03] rounded-full blur-2xl" />
-            <div className="flex items-center gap-2 mb-6">
-              <TrendingDown className="w-5 h-5 text-destructive" />
-              <p className="text-lg font-semibold">Without SlotAI</p>
-            </div>
-            <ul className="space-y-4">
-              {before.map((item) => (
-                <li key={item.text} className="flex items-start gap-3">
-                  <div className="w-5 h-5 rounded-full bg-destructive/10 flex items-center justify-center mt-0.5 shrink-0">
-                    <X className="w-3 h-3 text-destructive" />
-                  </div>
-                  <div className="flex-1">
-                    <span className="text-sm text-muted-foreground">{item.text}</span>
-                    <span className="block text-xs font-mono text-destructive/70 mt-0.5">{item.stat}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <div className="space-y-4">
+          {comparisons.map((item, i) => (
+            <div
+              key={i}
+              className="group grid md:grid-cols-[1fr_auto_1fr] gap-4 items-center rounded-2xl border border-border bg-card p-5 md:p-6 hover:shadow-md transition-all duration-300"
+            >
+              {/* Before */}
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-xl bg-destructive/8 flex items-center justify-center shrink-0 mt-0.5">
+                  <X className="w-4 h-4 text-destructive" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">{item.before.text}</p>
+                  <p className="text-xs font-mono text-destructive/60 mt-1">{item.before.stat}</p>
+                </div>
+              </div>
 
-          {/* After */}
-          <div className="rounded-2xl border border-green/20 bg-card p-8 relative overflow-hidden shadow-sm">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-green/[0.04] rounded-full blur-2xl" />
-            <div className="flex items-center gap-2 mb-6">
-              <TrendingUp className="w-5 h-5 text-green" />
-              <p className="text-lg font-semibold">With SlotAI</p>
+              {/* Arrow */}
+              <div className="hidden md:flex items-center justify-center">
+                <div className="w-10 h-10 rounded-full bg-muted border border-border flex items-center justify-center group-hover:bg-green/10 group-hover:border-green/20 transition-colors">
+                  <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-green transition-colors" />
+                </div>
+              </div>
+
+              {/* After */}
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-xl bg-green/8 flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-4 h-4 text-green" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-foreground">{item.after.text}</p>
+                  <p className="text-xs font-mono text-green/70 mt-1">{item.after.stat}</p>
+                </div>
+              </div>
             </div>
-            <ul className="space-y-4">
-              {after.map((item) => (
-                <li key={item.text} className="flex items-start gap-3">
-                  <div className="w-5 h-5 rounded-full bg-green/10 flex items-center justify-center mt-0.5 shrink-0">
-                    <Check className="w-3 h-3 text-green" />
-                  </div>
-                  <div className="flex-1">
-                    <span className="text-sm text-foreground">{item.text}</span>
-                    <span className="block text-xs font-mono text-green/70 mt-0.5">{item.stat}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+          ))}
         </div>
       </div>
     </section>

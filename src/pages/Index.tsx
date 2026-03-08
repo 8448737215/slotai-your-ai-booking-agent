@@ -6,6 +6,7 @@ import LogoStrip from "@/components/landing/LogoStrip";
 import ProblemSolution from "@/components/landing/ProblemSolution";
 import HowItWorks from "@/components/landing/HowItWorks";
 import FeaturesGrid from "@/components/landing/FeaturesGrid";
+import Integrations from "@/components/landing/Integrations";
 import LiveDemo from "@/components/landing/LiveDemo";
 import VoiceAgent from "@/components/landing/VoiceAgent";
 import DashboardPreview from "@/components/landing/DashboardPreview";
@@ -19,7 +20,6 @@ const Index = () => {
   const location = useLocation();
 
   useEffect(() => {
-    // Only scroll to hash if explicitly provided, otherwise scroll to top
     if (location.hash) {
       const el = document.getElementById(location.hash.slice(1));
       if (el) {
@@ -38,6 +38,7 @@ const Index = () => {
       <ProblemSolution />
       <HowItWorks />
       <FeaturesGrid />
+      <Integrations />
       <LiveDemo />
       <VoiceAgent />
       <DashboardPreview />
