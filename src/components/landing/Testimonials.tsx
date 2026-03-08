@@ -33,7 +33,9 @@ export default function Testimonials() {
     <section ref={ref} className="fade-in-section py-24 md:py-32">
       <div className="max-w-5xl mx-auto px-6">
         <div className="text-center mb-16">
-          <p className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground/60 mb-4 font-medium">Testimonials</p>
+          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-6 bg-card border border-border/60 text-xs text-muted-foreground font-medium">
+            Testimonials
+          </div>
           <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl">
             Loved by businesses
             <br />
@@ -41,38 +43,37 @@ export default function Testimonials() {
           </h2>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="grid md:grid-cols-3 gap-5">
           {testimonials.map((t) => (
             <div
               key={t.name}
-              className={`rounded-2xl border p-6 relative flex flex-col ${
+              className={`rounded-3xl border p-7 relative flex flex-col hover:shadow-[0_12px_40px_-8px_hsl(var(--foreground)/0.06)] transition-all duration-500 ${
                 t.featured
-                  ? "border-foreground/10 bg-card shadow-[0_16px_50px_-12px_hsl(var(--foreground)/0.06)] md:-mt-2 md:mb-2"
-                  : "border-border/60 bg-card lift-card"
+                  ? "border-foreground/8 bg-card shadow-[0_16px_50px_-12px_hsl(var(--foreground)/0.06)] md:-mt-3 md:mb-3"
+                  : "border-border/50 bg-card hover:border-border"
               }`}
             >
-              <Quote className="w-6 h-6 text-foreground/[0.04] absolute top-5 right-5" />
+              <Quote className="w-8 h-8 text-foreground/[0.03] absolute top-6 right-6" />
 
-              {/* Metric badge */}
-              <div className="inline-flex self-start items-center gap-1 bg-green/6 border border-green/10 text-green text-[10px] font-medium rounded-full px-2.5 py-1 mb-4 uppercase tracking-wider">
+              <div className="inline-flex self-start items-center gap-1 bg-green/8 border border-green/15 text-green text-[10px] font-medium rounded-full px-3 py-1.5 mb-5 uppercase tracking-wider">
                 {t.metric}
               </div>
 
-              <div className="flex gap-0.5 mb-3">
+              <div className="flex gap-0.5 mb-4">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Star key={i} className="w-3.5 h-3.5 fill-amber text-amber" />
                 ))}
               </div>
 
-              <p className="text-sm leading-relaxed mb-6 flex-1 text-foreground/80">"{t.quote}"</p>
+              <p className="text-sm leading-relaxed mb-7 flex-1 text-foreground/75">"{t.quote}"</p>
 
-              <div className="flex items-center gap-3 pt-4 border-t border-border/40">
-                <div className="w-9 h-9 rounded-xl bg-foreground text-background flex items-center justify-center text-xs font-medium">
+              <div className="flex items-center gap-3 pt-5 border-t border-border/30">
+                <div className="w-10 h-10 rounded-2xl bg-foreground text-background flex items-center justify-center text-xs font-semibold">
                   {t.initials}
                 </div>
                 <div>
                   <p className="text-sm font-semibold">{t.name}</p>
-                  <p className="text-[11px] text-muted-foreground/60">{t.role}</p>
+                  <p className="text-[11px] text-muted-foreground/50">{t.role}</p>
                 </div>
               </div>
             </div>
