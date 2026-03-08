@@ -27,17 +27,26 @@ const WIDGET_JS = `(function () {
 
     var CHAR_IDS = ["salon","doctor","hotel","chef","fitness","realestate","spa","auto","education","dental"];
 
-    function uid() { return "s_" + Math.random().toString(36).slice(2, 9) + Date.now().toString(36); }
-    function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
-    function hx2rgb(h) { h = h.replace("#", ""); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
-    function lum(r, g, b) { return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
-    function timeStr() { var d = new Date(), h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return h + ":" + (m < 10 ? "0" : "") + m + " " + ap; }
+    var CHAR_SVGS = {
+        salon: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23ec4899%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%92%87%3C/text%3E%3C/svg%3E",
+        doctor: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%232563eb%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%A9%BA%3C/text%3E%3C/svg%3E",
+        hotel: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23d97706%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%8F%A8%3C/text%3E%3C/svg%3E",
+        chef: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23dc2626%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%91%A8%E2%80%8D%F0%9F%8D%B3%3C/text%3E%3C/svg%3E",
+        fitness: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%2316a34a%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%92%AA%3C/text%3E%3C/svg%3E",
+        realestate: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%230d9488%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%8F%A0%3C/text%3E%3C/svg%3E",
+        spa: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%238b5cf6%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%A7%96%3C/text%3E%3C/svg%3E",
+        auto: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23475569%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%9A%97%3C/text%3E%3C/svg%3E",
+        education: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%237c3aed%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E",
+        dental: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%2306b6d4%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%A6%B7%3C/text%3E%3C/svg%3E"
+    };
+
+    function charSvg(id) { return CHAR_SVGS[id] || CHAR_SVGS["salon"]; }
 
     function charImg() {
         if (C.logo) return C.logo;
         var id = C.character || "salon";
         if (CHAR_IDS.indexOf(id) === -1) id = "salon";
-        return CHAR_BASE2 + id + ".png";
+        return charSvg(id);
     }
 
     var FALLBACK_SVG = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23f97316%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-size=%2728%27 font-weight=%27700%27%3EAI%3C/text%3E%3C/svg%3E";
@@ -669,7 +678,7 @@ const WIDGET_JS = `(function () {
                 endCallPhrases: ["goodbye", "bye", "ok bye", "that's all"],
                 maxDurationSeconds: 600,
                 backgroundSound: "off",
-                clientMessages: ["transcript", "speech-update", "volume-level"],
+                clientMessages: ["transcript", "speech-update", "status-update", "tool-calls", "tool-calls-result"],
                 metadata: { chatbot_id: CHATBOT_ID, session_id: sessionId, source_url: window.location.href }
             };
 

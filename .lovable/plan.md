@@ -1,60 +1,107 @@
+## Plan: Fix Build Error + Enhance Scrape-Train Pipeline
 
-Goal: 2 issues ko stable way me fix karna
-1) Voice call start error (`assistant.each value in clientMessages...`)
-2) Customize section ka selected character widget me consistently show karna
+### Part 1: Fix Build Error (LiveDemo.tsx)
 
-What I found
-- `widget-js` me Vapi config me `clientMessages: ["transcript", "speech-update", "volume-level"]` set hai.
-- Current Vapi SDK `volume-level` ko `clientMessages` me accept nahi kar raha; isi wajah se `vapi.start()` 400 de raha hai.
-- Character URL dono sources se fail ho rahe hain:
-  - `https://snap-book-agent.lovable.app/characters/*.png` → 404
-  - Supabase storage `/object/public/characters/*` → bucket missing
-- Isliye `onerror` fallback trigger ho kar “AI” SVG dikh raha hai.
+**Problem**: Line 174 references `typing` which is not a declared variable. The component uses `streaming` as the state variable instead.
 
-Implementation plan
+**Fix**: Replace `typing` with `streaming` on line 174 of `src/components/landing/LiveDemo.tsx`.
 
-1) Fix voice start config (primary blocker)
-- File: `supabase/functions/widget-js/index.ts`
-- `vapiCfg.clientMessages` ko strict allowed values tak limit karna (invalid `volume-level` remove).
-- Safer approach:
-  - either `clientMessages` remove completely (SDK defaults),
-  - or set only supported values like `["transcript","speech-update","status-update","tool-calls","tool-calls-result"]`.
-- `volume-level` visualizer ko non-blocking banana:
-  - `speech-start/speech-end` based animation keep.
-  - `volume-level` event listener optional/guarded rahe (start fail kabhi na ho).
+---
 
-2) Restore selected character rendering from Customize
-- File: `supabase/functions/widget-js/index.ts`
-- Character resolve order ko robust banana:
-  1. `bot_avatar_url` (if present)
-  2. hosted character URL map (per `bot_character`)
-  3. per-character built-in fallback (not generic “AI”)
-- Since current external PNG URLs 404 hain, in-script per-character fallback assets add karenge (10 character IDs ke liye distinct SVG/data-uri placeholders), so selected `doctor/salon/hotel...` always visible rahe.
-- `charImg()` ko update karke exactly `C.character`-mapped asset return karwana.
-- FAB, header, bot bubbles, call overlay sab me same resolver reuse karna (single source of truth).
+### Part 2: Enhanced Scrape-Train Pipeline
 
-3) Keep widget responsive + voice overlay intact
-- Existing full-widget voice overlay structure retain.
-- Ensure character source update overlay avatar par bhi apply ho.
-- No layout regressions for mobile/fullscreen states.
+The current `scrape-train` edge function already crawls the website, extracts text, generates embeddings, and creates a system prompt + quick prompts. The user wants it to extract richer details like:
 
-4) Sync distribution entrypoint
-- File: `public/widget.js`
-- Loader query version bump (`v=4.x`) taaki cached broken script load na ho.
+- Keywords and suggested keywords
+- Features/services mentioned on the site
+- Business metadata (social links, email, phone from website)
+- FAQs found on the site
+- Testimonials/reviews
+- Pricing info
 
-5) Verification checklist (must run end-to-end)
-- Embed page me:
-  - Voice button click → call starts without `clientMessages` error.
-  - “Voice error…” message no longer appears.
-- Customize me character change karke:
-  - FAB icon updates
-  - Header avatar updates
-  - Bot message avatar updates
-  - Voice overlay avatar updates
-- Mobile + desktop par closed/open widget states verify.
-- Optional sanity check: console me no new widget runtime errors.
+**Approach**: Add a new `analyzeWebsiteContent()` function in the `scrape-train` edge function that uses OpenRouter (Trinity Large) to extract structured business intelligence from the scraped content. This extracted data will:
 
-Technical notes
-- Main breakage config-level hai, webhook/tool logic-level nahi.
-- Character issue backend data ka nahi (`bot_character` aa raha hai), asset hosting path ka hai.
-- Is fix se selected character deterministic ho jayega even when external image hosting unavailable.
+1. Be stored as a JSON column on the `chatbots` table (`website_analysis JSONB`)
+2. Be fed into the system prompt generator for a much richer, more accurate prompt
+3. Be displayed on the AI Agent dashboard page so the owner can see what was extracted
+
+#### Database Change
+
+Add a new column to `chatbots`:
+
+```sql
+ALTER TABLE chatbots ADD COLUMN website_analysis JSONB DEFAULT '{}';
+```
+
+#### Edge Function Changes (`scrape-train/index.ts`)
+
+Add a new function `analyzeWebsiteContent()` that calls OpenRouter to extract structured data:
+
+```
+Input: all scraped page content
+Output JSON: {
+  business_name, tagline, description,
+  keywords: [...],
+  features: [...],
+  services_detected: [{name, price?, duration?}],
+  faqs: [{question, answer}],
+  contact: {phone, email, address, social_links},
+  testimonials: [{quote, author}],
+  pricing_info: string,
+  tone: string,
+  target_audience: string,
+  unique_selling_points: [...]
+}
+```
+
+The analysis result feeds into `generateSystemPrompt()` so the prompt includes:
+
+- Detected FAQs as inline knowledge
+- Exact pricing and service details
+- Business tone/voice matching
+- USPs and features for the AI to highlight
+
+#### Enhanced System Prompt Generation
+
+Update `generateSystemPrompt()` to accept the analysis JSON and produce a much richer prompt that includes:
+
+- All detected FAQs with answers
+- Exact service names, prices, durations
+- Contact details found on website
+- Business personality/tone guidance
+- Keywords the AI should naturally use
+
+#### AI Agent Dashboard Enhancement
+
+Update `AIAgent.tsx` to display the extracted website analysis:
+
+- Show detected keywords as tags
+- Show extracted FAQs in a list
+- Show detected services vs. manually entered services
+- Show suggested improvements ("We found these FAQs on your site - verify they're correct")
+
+#### Retrain Flow
+
+When "Retrain" is clicked from the AI Agent page, the same enhanced pipeline runs again, re-extracting all structured data and regenerating the system prompt with the latest content.
+
+### Files to Change
+
+
+| File                                       | Change                                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `src/components/landing/LiveDemo.tsx`      | Fix `typing` → `streaming` (line 174)                                                    |
+| `supabase/functions/scrape-train/index.ts` | Add `analyzeWebsiteContent()`, enhance `generateSystemPrompt()`, save `website_analysis` |
+| `src/pages/dashboard/AIAgent.tsx`          | Display extracted website analysis (keywords, FAQs, detected services)                   |
+| Database migration                         | Add `website_analysis JSONB` column to `chatbots`                                        |
+
+
+### Technical Details
+
+- The analysis call uses OpenRouter Trinity Large (free tier) with a structured JSON extraction prompt
+- JSON parsing is wrapped in try/catch with an empty `{}` fallback
+- The analysis runs after scraping but before system prompt generation, so the prompt can use the structured data
+- Max content sent to analysis: 10,000 chars (prioritizing service/pricing pages)
+- The `website_analysis` column stores the raw JSON for display in the dashboard  
+  
+make dashbord with real data and and create user profile and make sure i can text my agent on dashborad agent demo section and there i should able to see my sytemt prompt and there i can add more context or edit system prompt and all required things like phone voice call configaration and all of things 
+- &nbsp;
