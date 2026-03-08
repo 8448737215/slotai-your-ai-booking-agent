@@ -853,8 +853,8 @@ const WIDGET_JS = `(function () {
                     C.color = d.primary_color || C.color;
                     C.welcome = d.welcome_message || C.welcome;
                     C.prompts = d.generated_quick_prompts || [];
-                    C.logo = d.bot_avatar_url || null;
                     C.character = characterKey(d.bot_character || C.character);
+                    C.logo = isCustomLogo(d.bot_avatar_url) ? d.bot_avatar_url : null;
                     apply();
                 }
                 welcome();
