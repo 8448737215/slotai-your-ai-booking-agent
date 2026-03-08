@@ -1,103 +1,107 @@
+## Plan: Fix Build Error + Enhance Scrape-Train Pipeline
 
+### Part 1: Fix Build Error (LiveDemo.tsx)
 
-## Problem Analysis
+**Problem**: Line 174 references `typing` which is not a declared variable. The component uses `streaming` as the state variable instead.
 
-Based on my investigation:
+**Fix**: Replace `typing` with `streaming` on line 174 of `src/components/landing/LiveDemo.tsx`.
 
-1. **Webhook not receiving requests**: The edge function logs show only "shutdown" - meaning Vapi is NOT calling our webhook at all. This is the root cause.
+---
 
-2. **serverUrl format issue**: In widget.js line 700, the serverUrl is set to:
-   ```javascript
-   serverUrl: SUPABASE_URL + "/functions/v1/vapi-webhook"
-   ```
-   This constructs `https://cldgzafouuhrwvodumkx.supabase.co/functions/v1/vapi-webhook`
-   
-   However, Vapi requires the webhook to be registered in their dashboard OR the serverUrl needs to handle specific Vapi event formats.
+### Part 2: Enhanced Scrape-Train Pipeline
 
-3. **Vapi transient assistant tool calling issue**: When using transient assistants with the Vapi SDK, tool calls work differently:
-   - Vapi sends tool calls to the `serverUrl` expecting a specific response format
-   - The webhook must return `{ result: "stringified JSON" }` for function calls
-   - End-of-call reports are only sent if webhook is properly registered
+The current `scrape-train` edge function already crawls the website, extracts text, generates embeddings, and creates a system prompt + quick prompts. The user wants it to extract richer details like:
 
-## Root Causes
+- Keywords and suggested keywords
+- Features/services mentioned on the site
+- Business metadata (social links, email, phone from website)
+- FAQs found on the site
+- Testimonials/reviews
+- Pricing info
 
-1. **serverUrl not being used correctly by Vapi**: The transient assistant pattern may not be triggering webhook calls properly because:
-   - The tools are defined locally but Vapi expects server-side tool execution
-   - The serverUrl webhook needs to be invoked but Vapi may not be calling it
+**Approach**: Add a new `analyzeWebsiteContent()` function in the `scrape-train` edge function that uses OpenRouter (Trinity Large) to extract structured business intelligence from the scraped content. This extracted data will:
 
-2. **No call logs because webhook never receives end-of-call-report**: Since webhook isn't receiving requests, no data flows to `call_logs` table.
+1. Be stored as a JSON column on the `chatbots` table (`website_analysis JSONB`)
+2. Be fed into the system prompt generator for a much richer, more accurate prompt
+3. Be displayed on the AI Agent dashboard page so the owner can see what was extracted
 
-3. **No appointments because create_booking tool isn't being executed**: The tool is defined but the server-side execution never happens.
+#### Database Change
 
-## Implementation Plan
+Add a new column to `chatbots`:
 
-### 1. Fix Vapi tool execution architecture
-The current approach defines tools in the widget but expects webhook to execute them. This is incorrect for Vapi's transient assistant pattern.
-
-**Option A: Server-defined assistant (recommended)**
-- Create a Vapi assistant in dashboard with serverUrl configured
-- Pass assistant_id instead of full config to vapi.start()
-- Webhook handles tool calls properly
-
-**Option B: Fix transient pattern**
-- Vapi transient assistants need `serverUrlSecret` for authenticated webhook calls
-- Ensure tools have `async: true` to indicate server-side execution
-- The serverUrl must be publicly accessible and handle Vapi's specific payload format
-
-### 2. Update widget.js voice configuration
-```javascript
-// Add server configuration for tools
-tools: [
-  {
-    type: "function",
-    function: {
-      name: "check_availability",
-      // ... definition
-    },
-    async: true,  // Tell Vapi to call server
-    server: {
-      url: SUPABASE_URL + "/functions/v1/vapi-webhook"
-    }
-  }
-]
+```sql
+ALTER TABLE chatbots ADD COLUMN website_analysis JSONB DEFAULT '{}';
 ```
 
-### 3. Update vapi-webhook to handle all Vapi message types
-- Add logging to see what requests are received
-- Handle `tool-calls` message type (different from `function-call`)
-- Ensure CORS headers are correct for Vapi
+#### Edge Function Changes (`scrape-train/index.ts`)
 
-### 4. Add serverUrlSecret for authenticated webhook calls
-- Generate a secret and add to Supabase secrets
-- Add to widget config for secure webhook communication
+Add a new function `analyzeWebsiteContent()` that calls OpenRouter to extract structured data:
 
-### 5. Verify webhook accessibility
-- Test the webhook endpoint directly to confirm it's reachable
-- Add proper error handling and logging
-
-### 6. Sync dashboard pages to show real data
-- CallLogs.tsx already queries `call_logs` table correctly
-- Once webhook saves data, UI will display it
-
-## Technical Changes
-
-### Files to modify:
-1. **public/widget.js**: Fix tool configuration to use server-side execution
-2. **supabase/functions/vapi-webhook/index.ts**: Add debug logging, handle all message types
-3. **supabase/functions/widget-js/index.ts**: Sync with widget.js changes
-
-### Key fix in widget.js tools definition:
-```javascript
-tools: [
-  {
-    type: "function",
-    function: { name: "check_availability", ... },
-    server: { url: webhookUrl }  // Required for server execution
-  }
-]
+```
+Input: all scraped page content
+Output JSON: {
+  business_name, tagline, description,
+  keywords: [...],
+  features: [...],
+  services_detected: [{name, price?, duration?}],
+  faqs: [{question, answer}],
+  contact: {phone, email, address, social_links},
+  testimonials: [{quote, author}],
+  pricing_info: string,
+  tone: string,
+  target_audience: string,
+  unique_selling_points: [...]
+}
 ```
 
-This ensures Vapi knows to call the webhook when tools are invoked during the call, enabling both:
-- Real-time booking creation during voice calls
-- Call log data capture at end of call
+The analysis result feeds into `generateSystemPrompt()` so the prompt includes:
 
+- Detected FAQs as inline knowledge
+- Exact pricing and service details
+- Business tone/voice matching
+- USPs and features for the AI to highlight
+
+#### Enhanced System Prompt Generation
+
+Update `generateSystemPrompt()` to accept the analysis JSON and produce a much richer prompt that includes:
+
+- All detected FAQs with answers
+- Exact service names, prices, durations
+- Contact details found on website
+- Business personality/tone guidance
+- Keywords the AI should naturally use
+
+#### AI Agent Dashboard Enhancement
+
+Update `AIAgent.tsx` to display the extracted website analysis:
+
+- Show detected keywords as tags
+- Show extracted FAQs in a list
+- Show detected services vs. manually entered services
+- Show suggested improvements ("We found these FAQs on your site - verify they're correct")
+
+#### Retrain Flow
+
+When "Retrain" is clicked from the AI Agent page, the same enhanced pipeline runs again, re-extracting all structured data and regenerating the system prompt with the latest content.
+
+### Files to Change
+
+
+| File                                       | Change                                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `src/components/landing/LiveDemo.tsx`      | Fix `typing` → `streaming` (line 174)                                                    |
+| `supabase/functions/scrape-train/index.ts` | Add `analyzeWebsiteContent()`, enhance `generateSystemPrompt()`, save `website_analysis` |
+| `src/pages/dashboard/AIAgent.tsx`          | Display extracted website analysis (keywords, FAQs, detected services)                   |
+| Database migration                         | Add `website_analysis JSONB` column to `chatbots`                                        |
+
+
+### Technical Details
+
+- The analysis call uses OpenRouter Trinity Large (free tier) with a structured JSON extraction prompt
+- JSON parsing is wrapped in try/catch with an empty `{}` fallback
+- The analysis runs after scraping but before system prompt generation, so the prompt can use the structured data
+- Max content sent to analysis: 10,000 chars (prioritizing service/pricing pages)
+- The `website_analysis` column stores the raw JSON for display in the dashboard  
+  
+make dashbord with real data and and create user profile and make sure i can text my agent on dashborad agent demo section and there i should able to see my sytemt prompt and there i can add more context or edit system prompt and all required things like phone voice call configaration and all of things 
+- &nbsp;
