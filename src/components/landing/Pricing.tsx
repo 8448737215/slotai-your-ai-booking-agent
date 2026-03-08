@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
+import { supabase } from "@/integrations/supabase/client";
 import { Check, Sparkles, Zap, Rocket, Building2 } from "lucide-react";
 
 const plans = [

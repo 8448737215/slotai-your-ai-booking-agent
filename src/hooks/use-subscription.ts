@@ -1,19 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
-export interface Subscription {
-  id: string;
+export interface SubscriptionState {
   plan: "free" | "starter" | "growth" | "scale";
+  subscribed: boolean;
   status: string;
-  trial_started_at: string | null;
-  trial_ends_at: string | null;
-  current_period_start: string | null;
-  current_period_end: string | null;
-  monthly_message_limit: number;
-  daily_message_limit: number;
-  max_agents: number;
-  voice_hours_limit: number;
+  trialEnd: string | null;
+  subscriptionEnd: string | null;
 }
 
 export interface Usage {
@@ -31,112 +25,79 @@ const PLAN_LIMITS = {
 
 export function useSubscription() {
   const { user } = useAuth();
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [sub, setSub] = useState<SubscriptionState>({ plan: "free", subscribed: false, status: "active", trialEnd: null, subscriptionEnd: null });
   const [usage, setUsage] = useState<Usage | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const isTrialActive = subscription?.trial_ends_at
-    ? new Date(subscription.trial_ends_at) > new Date()
-    : false;
-
-  const todayKey = new Date().toISOString().split("T")[0];
-  const todayMessages = usage?.daily_messages?.[todayKey] || 0;
-  const plan = subscription?.plan || "free";
-  const limits = PLAN_LIMITS[plan];
-
-  const isMonthlyLimitReached = (usage?.messages_used || 0) >= (subscription?.monthly_message_limit || limits.monthly);
-  const isDailyLimitReached = plan === "free" && todayMessages >= (subscription?.daily_message_limit || limits.daily);
-  const isLimitReached = isMonthlyLimitReached || isDailyLimitReached;
+  const checkSubscription = useCallback(async () => {
+    if (!user) return;
+    try {
+      const { data, error } = await supabase.functions.invoke("check-subscription");
+      if (!error && data) {
+        setSub({
+          plan: data.plan || "free",
+          subscribed: data.subscribed || false,
+          status: data.status || "active",
+          trialEnd: data.trial_end || null,
+          subscriptionEnd: data.subscription_end || null,
+        });
+      }
+    } catch (e) {
+      console.error("check-subscription error:", e);
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
 
-    const fetch = async () => {
-      // Fetch subscription
-      const { data: sub } = await supabase
-        .from("subscriptions")
-        .select("*")
-        .eq("user_id", user.id)
-        .maybeSingle();
+    const init = async () => {
+      await checkSubscription();
 
-      if (sub) {
-        setSubscription(sub as unknown as Subscription);
-      } else {
-        // Auto-create free subscription if missing
-        const { data: newSub } = await supabase
-          .from("subscriptions")
-          .insert({ user_id: user.id })
-          .select()
-          .single();
-        if (newSub) setSubscription(newSub as unknown as Subscription);
-      }
-
-      // Fetch usage for current month
+      // Fetch usage
       const month = new Date().toISOString().slice(0, 7);
-      const { data: bizRows } = await supabase
-        .from("businesses")
-        .select("id")
-        .eq("user_id", user.id)
-        .limit(1);
-
+      const { data: bizRows } = await supabase.from("businesses").select("id").eq("user_id", user.id).limit(1);
       if (bizRows?.[0]) {
-        const { data: usageRow } = await supabase
-          .from("usage")
-          .select("*")
-          .eq("business_id", bizRows[0].id)
-          .eq("month", month)
-          .maybeSingle();
-
-        if (usageRow) {
-          setUsage(usageRow as unknown as Usage);
-        }
+        const { data: usageRow } = await supabase.from("usage").select("*").eq("business_id", bizRows[0].id).eq("month", month).maybeSingle();
+        if (usageRow) setUsage(usageRow as unknown as Usage);
       }
-
       setLoading(false);
     };
 
-    fetch();
-  }, [user]);
+    init();
 
-  const upgradePlan = async (newPlan: "starter" | "growth" | "scale") => {
-    if (!user) return;
-    const newLimits = PLAN_LIMITS[newPlan];
-    const now = new Date();
-    const trialEnd = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    // Auto-refresh every 60s
+    const interval = setInterval(checkSubscription, 60000);
+    return () => clearInterval(interval);
+  }, [user, checkSubscription]);
 
-    const { data, error } = await supabase
-      .from("subscriptions")
-      .update({
-        plan: newPlan,
-        status: "trialing",
-        trial_started_at: now.toISOString(),
-        trial_ends_at: trialEnd.toISOString(),
-        monthly_message_limit: newLimits.monthly,
-        daily_message_limit: 0,
-        max_agents: newLimits.agents,
-        voice_hours_limit: newLimits.voiceHours,
-        updated_at: now.toISOString(),
-      })
-      .eq("user_id", user.id)
-      .select()
-      .single();
+  const todayKey = new Date().toISOString().split("T")[0];
+  const todayMessages = usage?.daily_messages?.[todayKey] || 0;
+  const limits = PLAN_LIMITS[sub.plan];
+  const isTrialActive = sub.trialEnd ? new Date(sub.trialEnd) > new Date() : false;
 
-    if (!error && data) {
-      setSubscription(data as unknown as Subscription);
-    }
-    return { data, error };
+  const createCheckout = async (plan: string) => {
+    const { data, error } = await supabase.functions.invoke("create-checkout", { body: { plan } });
+    if (error) throw error;
+    if (data?.url) window.open(data.url, "_blank");
+    return data;
+  };
+
+  const openPortal = async () => {
+    const { data, error } = await supabase.functions.invoke("customer-portal");
+    if (error) throw error;
+    if (data?.url) window.open(data.url, "_blank");
+    return data;
   };
 
   return {
-    subscription,
+    ...sub,
     usage,
     loading,
     isTrialActive,
-    isLimitReached,
-    isMonthlyLimitReached,
-    isDailyLimitReached,
     todayMessages,
     limits,
-    upgradePlan,
+    createCheckout,
+    openPortal,
+    checkSubscription,
   };
 }
