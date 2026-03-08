@@ -11,10 +11,10 @@ export default function LogoStrip() {
   return (
     <section
       ref={ref}
-      className="fade-in-section py-8 border-y border-[rgba(255,255,255,0.06)] bg-[#0a0a0a] overflow-hidden"
+      className="fade-in-section py-8 border-y border-foreground/[0.06] bg-muted overflow-hidden"
     >
       <div className="max-w-6xl mx-auto px-6 flex items-center gap-10">
-        <p className="text-xs text-[#555] whitespace-nowrap shrink-0 font-medium hidden sm:block">
+        <p className="text-xs text-muted-foreground whitespace-nowrap shrink-0 font-medium hidden sm:block">
           Teams of all sizes trust SlotAI
         </p>
         <div
@@ -28,7 +28,7 @@ export default function LogoStrip() {
             {[...logos, ...logos].map((name, i) => (
               <span
                 key={`${name}-${i}`}
-                className="text-sm font-semibold text-[#333] hover:text-[#666] transition-colors whitespace-nowrap select-none"
+                className="text-sm font-semibold text-foreground/20 hover:text-foreground/40 transition-colors whitespace-nowrap select-none"
               >
                 {name}
               </span>
