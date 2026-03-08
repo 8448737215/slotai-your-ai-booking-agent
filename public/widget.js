@@ -553,27 +553,42 @@
         var ava = $("sai-vc-ava");
 
         try {
+            // 1. Fetch voice config from edge function
             var res = await fetch(SUPABASE_URL + "/functions/v1/voice-token?chatbot_id=" + CHATBOT_ID, {
                 headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
             });
             voiceConfig = await res.json();
-            if (!voiceConfig.vapi_public_key) throw new Error("Voice not configured for this assistant");
+            console.log("[SlotAI Voice] Config received:", JSON.stringify(voiceConfig));
+
+            if (voiceConfig.error) throw new Error(voiceConfig.error);
+            if (!voiceConfig.vapiPublicKey) throw new Error("Voice not configured — missing vapiPublicKey");
+            if (!voiceConfig.vapiAssistantId) throw new Error("Voice not configured — missing vapiAssistantId");
 
             var nm = $("sai-vc-name");
-            if (nm) nm.textContent = voiceConfig.chatbot_name || C.name;
+            if (nm) nm.textContent = voiceConfig.chatbotName || C.name;
 
             setVoiceStatus("Loading voice engine...");
+
+            // 2. Load Vapi Web SDK
             await loadVapiSDK();
+            console.log("[SlotAI Voice] SDK loaded, window.Vapi =", typeof window.Vapi);
 
             setVoiceStatus("Starting call — allow microphone");
-            vapiInstance = new window.Vapi(voiceConfig.vapi_public_key);
 
+            // 3. Initialize Vapi with public key (official Web SDK pattern)
+            vapiInstance = new window.Vapi(voiceConfig.vapiPublicKey);
+
+            // 4. Bind events
             vapiInstance.on("call-start", function () {
+                console.log("[SlotAI Voice] Call started!");
                 setVoiceStatus("Call active");
                 startCallTimer();
             });
 
-            vapiInstance.on("call-end", function () { onCallEnded(); });
+            vapiInstance.on("call-end", function () {
+                console.log("[SlotAI Voice] Call ended");
+                onCallEnded();
+            });
 
             vapiInstance.on("speech-start", function () {
                 if (ava) ava.classList.add("sai-vc-speaking");
@@ -609,23 +624,21 @@
                 addBot("Voice call couldn\u2019t connect. Please check your microphone and try again.");
             });
 
-            await vapiInstance.start({
-                transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
-                model: {
-                    provider: "openai",
-                    model: "gpt-4o-mini",
-                    messages: [{ role: "system", content: voiceConfig.system_prompt }],
-                    temperature: 0.7,
-                    maxTokens: 200
-                },
-                voice: { provider: "11labs", voiceId: "sarah" },
-                firstMessage: voiceConfig.first_message,
-                endCallMessage: "Thank you for calling! Have a great day. Goodbye!",
-                endCallPhrases: ["goodbye", "bye", "that's all", "thank you bye", "ok bye"],
-                maxDurationSeconds: 600,
-                backgroundSound: "off",
-                clientMessages: ["transcript", "speech-update", "volume-level"],
-                metadata: { chatbot_id: CHATBOT_ID, session_id: sessionId, source_url: window.location.href }
+            // 5. START CALL — correct pattern: vapi.start(assistantId, { assistantOverrides })
+            // One Vapi assistant serves ALL businesses; system prompt is injected per call
+            console.log("[SlotAI Voice] Starting call with assistantId:", voiceConfig.vapiAssistantId);
+            await vapiInstance.start(voiceConfig.vapiAssistantId, {
+                assistantOverrides: {
+                    firstMessage: voiceConfig.firstMessage,
+                    model: {
+                        messages: [
+                            {
+                                role: "system",
+                                content: voiceConfig.systemPrompt
+                            }
+                        ]
+                    }
+                }
             });
 
         } catch (err) {
