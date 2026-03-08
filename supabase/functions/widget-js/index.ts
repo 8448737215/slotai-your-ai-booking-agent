@@ -7,7 +7,8 @@ const WIDGET_JS = `(function () {
 
     var SUPABASE_URL = "https://cldgzafouuhrwvodumkx.supabase.co";
     var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsZGd6YWZvdXVocnd2b2R1bWt4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3NTkzMDIsImV4cCI6MjA4NzMzNTMwMn0._eb-1eBp7wXskMGoXIds_p-AnrsI_lAmFpV5n2g3gJY";
-    var CHAR_BASE = "https://snap-book-agent.lovable.app/characters/";
+    var CHAR_BASE = "https://cldgzafouuhrwvodumkx.supabase.co/storage/v1/object/public/characters/";
+    var CHAR_BASE2 = "https://snap-book-agent.lovable.app/characters/";
 
     var CHATBOT_ID = (window.SlotAI && window.SlotAI.chatbotId)
         || (document.currentScript && document.currentScript.getAttribute("data-bot-id"))
