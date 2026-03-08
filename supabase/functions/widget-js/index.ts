@@ -684,6 +684,8 @@ const WIDGET_JS = `(function () {
             vapiInstance = new window.Vapi(vapiKey);
 
             vapiInstance.on("call-start", function () {
+                releaseMic(micWarmupStream);
+                micWarmupStream = null;
                 updateCallOverlay("Call Connected", C.name + " is listening...");
                 var timer = document.getElementById("sai-co-timer");
                 var bars = document.getElementById("sai-co-bars");
@@ -799,6 +801,8 @@ const WIDGET_JS = `(function () {
 
         } catch (err) {
             console.error("[SlotAI] Voice call error:", err);
+            releaseMic(micWarmupStream);
+            micWarmupStream = null;
             hideCallOverlay();
             if (cb) cb.classList.remove("sai-ringing");
             vapiInstance = null;
@@ -810,6 +814,8 @@ const WIDGET_JS = `(function () {
 
     function onCallEnded() {
         stopCallTimer();
+        releaseMic(micWarmupStream);
+        micWarmupStream = null;
         hideCallOverlay();
         vapiInstance = null;
         var cb = $("sai-cb");
