@@ -64,7 +64,7 @@ const WIDGET_JS = `(function () {
     function characterKey(raw) {
         if (!raw) return "salon";
         var v = String(raw).toLowerCase().trim();
-        v = v.replace(/\\.png$/i, "").replace(/[_\\s-]/g, "");
+        v = v.replace(/\.png$/i, "").replace(/[_\s-]/g, "");
         if (v === "realestate" || v === "realestateagent") return "realestate";
         if (v === "restaurant" || v === "cafe") return "chef";
         if (v === "beauty") return "salon";
@@ -72,8 +72,15 @@ const WIDGET_JS = `(function () {
         return CHAR_IDS.indexOf(v) !== -1 ? v : "salon";
     }
 
+    function isCustomLogo(url) {
+        if (typeof url !== "string") return false;
+        var clean = url.trim();
+        if (!clean) return false;
+        return clean.indexOf("/characters/") === -1;
+    }
+
     function charImg() {
-        if (typeof C.logo === "string" && C.logo.trim()) return C.logo;
+        if (isCustomLogo(C.logo)) return C.logo;
         var id = characterKey(C.character);
         return CHAR_BASE + id + ".png";
     }
