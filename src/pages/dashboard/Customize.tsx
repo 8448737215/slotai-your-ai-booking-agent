@@ -34,6 +34,32 @@ const CHARACTERS = [
   { id: "dental", label: "Dental", img: "/characters/dental.png", industries: "Dentist, Orthodontist, Oral care" },
 ] as const;
 
+const normalizeCharacter = (raw?: string | null) => {
+  if (!raw) return "salon";
+
+  const cleaned = String(raw)
+    .toLowerCase()
+    .trim()
+    .replace(/\.png$/i, "")
+    .replace(/[_\s-]/g, "");
+
+  const aliasMap: Record<string, string> = {
+    realestateagent: "realestate",
+    real_estate: "realestate",
+    restaurant: "chef",
+    cafe: "chef",
+    beauty: "salon",
+    medical: "doctor",
+    healthcare: "doctor",
+    autoshop: "auto",
+    wellness: "spa",
+  };
+
+  if (aliasMap[cleaned]) return aliasMap[cleaned];
+
+  return CHARACTERS.some((c) => c.id === cleaned) ? cleaned : "salon";
+};
+
 export default function Customize() {
   const { chatbot, refetchChatbot } = useBusiness();
   const { toast } = useToast();
@@ -58,7 +84,7 @@ export default function Customize() {
     setColor(chatbot.primary_color || "#6ee7b7");
     setLogoUrl(chatbot.bot_avatar_url || "");
     setShowBooking(chatbot.show_booking ?? true);
-    setCharacter((chatbot as any).bot_character || "salon");
+    setCharacter(normalizeCharacter((chatbot as any).bot_character));
 
     const qp = chatbot.generated_quick_prompts as any[];
     if (qp?.length) {
@@ -112,6 +138,8 @@ export default function Customize() {
     setUploadingLogo(false);
   };
 
+  const normalizedCharacter = normalizeCharacter(character);
+
   const save = async () => {
     if (!chatbot) return;
     setSaving(true);
@@ -121,7 +149,7 @@ export default function Customize() {
       primary_color: color,
       show_booking: showBooking,
       bot_avatar_url: logoUrl || null,
-      bot_character: character,
+      bot_character: normalizedCharacter,
       generated_quick_prompts: prompts as any,
     }).eq("id", chatbot.id);
     await refetchChatbot();
@@ -129,8 +157,8 @@ export default function Customize() {
     toast({ title: "✅ Widget settings saved!", description: "Changes will appear on your embedded widget." });
   };
 
-  const selectedChar = CHARACTERS.find(c => c.id === character);
-  const avatarSrc = logoUrl || selectedChar?.img || "/characters/salon.png";
+  const selectedChar = CHARACTERS.find(c => c.id === normalizedCharacter) || CHARACTERS[0];
+  const avatarSrc = logoUrl || selectedChar.img;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -181,11 +209,11 @@ export default function Customize() {
               <p className="text-xs text-muted-foreground">Choose an industry-specific character avatar for your chat widget.</p>
               <div className="grid grid-cols-5 gap-2.5">
                 {CHARACTERS.map(ch => {
-                  const selected = character === ch.id;
+                  const selected = normalizedCharacter === ch.id;
                   return (
                     <button
                       key={ch.id}
-                      onClick={() => setCharacter(ch.id)}
+                      onClick={() => setCharacter(normalizeCharacter(ch.id))}
                       className={`flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 transition-all hover:scale-105 ${selected
                           ? "border-primary bg-primary/5 shadow-md ring-2 ring-primary/20"
                           : "border-border/50 hover:border-primary/30"
