@@ -34,6 +34,32 @@ const CHARACTERS = [
   { id: "dental", label: "Dental", img: "/characters/dental.png", industries: "Dentist, Orthodontist, Oral care" },
 ] as const;
 
+const normalizeCharacter = (raw?: string | null) => {
+  if (!raw) return "salon";
+
+  const cleaned = String(raw)
+    .toLowerCase()
+    .trim()
+    .replace(/\.png$/i, "")
+    .replace(/[_\s-]/g, "");
+
+  const aliasMap: Record<string, string> = {
+    realestateagent: "realestate",
+    real_estate: "realestate",
+    restaurant: "chef",
+    cafe: "chef",
+    beauty: "salon",
+    medical: "doctor",
+    healthcare: "doctor",
+    autoshop: "auto",
+    wellness: "spa",
+  };
+
+  if (aliasMap[cleaned]) return aliasMap[cleaned];
+
+  return CHARACTERS.some((c) => c.id === cleaned) ? cleaned : "salon";
+};
+
 export default function Customize() {
   const { chatbot, refetchChatbot } = useBusiness();
   const { toast } = useToast();
