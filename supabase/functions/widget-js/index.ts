@@ -22,6 +22,32 @@ const WIDGET_JS = `(function () {
     var isOpen = false;
     var busy = false;
     var sentOnce = false;
+
+    var HIST_KEY = "slotai_hist_" + CHATBOT_ID;
+    var HIST_TS_KEY = "slotai_hist_ts_" + CHATBOT_ID;
+    var HIST_TTL = 24 * 60 * 60 * 1000;
+
+    function saveHist() {
+        try {
+            localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+            if (!localStorage.getItem(HIST_TS_KEY)) localStorage.setItem(HIST_TS_KEY, String(Date.now()));
+        } catch(e) {}
+    }
+
+    function loadHist() {
+        try {
+            var ts = localStorage.getItem(HIST_TS_KEY);
+            if (ts && (Date.now() - Number(ts)) > HIST_TTL) { clearHist(); return []; }
+            var raw = localStorage.getItem(HIST_KEY);
+            if (raw) { var parsed = JSON.parse(raw); if (Array.isArray(parsed)) return parsed; }
+        } catch(e) {}
+        return [];
+    }
+
+    function clearHist() {
+        localStorage.removeItem(HIST_KEY);
+        localStorage.removeItem(HIST_TS_KEY);
+    }
     var C = { name: "AI Assistant", welcome: "Hi! \\ud83d\\udc4b I can help you with orders, appointments and more.\\n\\nWhat can I help you with today?", color: "#f97316", prompts: [], logo: null, character: "salon" };
 
     var CHAR_IDS = ["salon","doctor","hotel","chef","fitness","realestate","spa","auto","education","dental"];
@@ -444,6 +470,7 @@ const WIDGET_JS = `(function () {
 
     function reset() {
         hist = []; sentOnce = false;
+        clearHist();
         sessionId = uid();
         localStorage.setItem("slotai_sess_" + CHATBOT_ID, sessionId);
         $("sai-msgs").innerHTML = "";
@@ -461,6 +488,7 @@ const WIDGET_JS = `(function () {
 
         addUser(text);
         hist.push({ role: "user", content: text });
+        saveHist();
         busy = true;
         showTyp();
 
@@ -523,6 +551,7 @@ const WIDGET_JS = `(function () {
 
             if (!txt) { bb.textContent = "I couldn\\u2019t generate a response. Please try again."; txt = bb.textContent; }
             hist.push({ role: "assistant", content: txt });
+            saveHist();
             if (!isOpen) { var dot = $("sai-widget").querySelector(".sai-dot"); if (dot) dot.style.display = "block"; }
 
         } catch (e) {
@@ -537,6 +566,20 @@ const WIDGET_JS = `(function () {
     function welcome() {
         datePill();
         if (hist.length === 0 && C.welcome) addBot(C.welcome);
+    }
+
+    function restoreHist() {
+        var saved = loadHist();
+        if (saved.length > 0) {
+            hist = saved;
+            sentOnce = true;
+            datePill();
+            for (var i = 0; i < saved.length; i++) {
+                if (saved[i].role === "user") addUser(saved[i].content);
+                else addBot(saved[i].content);
+            }
+            hideQP();
+        }
     }
 
     function apply() {
@@ -864,11 +907,11 @@ const WIDGET_JS = `(function () {
                     C.logo = isCustomLogo(d.bot_avatar_url) ? d.bot_avatar_url : null;
                     apply();
                 }
-                welcome();
-                showQP(C.prompts);
+                var saved = loadHist();
+                if (saved.length > 0) { restoreHist(); } else { welcome(); showQP(C.prompts); }
                 if (window.SlotAI && window.SlotAI.autoOpen) { setTimeout(open, 600); } else { schedulePopup(); }
             })
-            .catch(function (e) { console.error("[SlotAI] Config:", e); welcome(); if (window.SlotAI && window.SlotAI.autoOpen) { setTimeout(open, 600); } else { schedulePopup(); } });
+            .catch(function (e) { console.error("[SlotAI] Config:", e); var saved = loadHist(); if (saved.length > 0) { restoreHist(); } else { welcome(); } if (window.SlotAI && window.SlotAI.autoOpen) { setTimeout(open, 600); } else { schedulePopup(); } });
     }
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
