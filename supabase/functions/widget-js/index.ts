@@ -551,19 +551,56 @@ const WIDGET_JS = `(function () {
                 addBot(msg + " Try again or continue in chat.");
             });
 
+            var webhookUrl = SUPABASE_URL + "/functions/v1/vapi-webhook";
+            var today = new Date().toISOString().split("T")[0];
+            var tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+            var bookingRules = "\\n\\n=== VOICE BOOKING RULES ===\\nTODAY: " + today + " | TOMORROW: " + tomorrow + "\\n1. Ask ONE question per response. Keep answers under 2 sentences.\\n2. Before booking: collect Service, Date, Time, Name, Mobile (10 digits)\\n3. ALWAYS call check_availability before create_booking\\n4. Never assume dates/times - always confirm explicitly\\n5. After booking: say Booking request received with ID and details\\n===";
             var vapiCfg = {
                 model: {
                     provider: "anthropic",
                     model: "claude-haiku-4-5-20251001",
-                    messages: [{ role: "system", content: vSysPrompt }],
+                    messages: [{ role: "system", content: vSysPrompt + bookingRules }],
                     temperature: 0.7,
                     maxTokens: 200
                 },
-                voice: { provider: "vapi", voiceId: "asteria" },
+                tools: [
+                    {
+                        type: "function",
+                        function: {
+                            name: "check_availability",
+                            description: "Check if a date/time slot is available. Call before create_booking.",
+                            parameters: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD format" }, time: { type: "string", description: "HH:MM 24h format" }, service: { type: "string", description: "Service name" } }, required: ["date", "time"] }
+                        },
+                        async: false,
+                        server: { url: webhookUrl }
+                    },
+                    {
+                        type: "function",
+                        function: {
+                            name: "create_booking",
+                            description: "Create a booking after all fields collected and user confirms.",
+                            parameters: { type: "object", properties: { customer_name: { type: "string", description: "Full name" }, customer_phone: { type: "string", description: "10+ digit mobile" }, service: { type: "string", description: "Service name" }, date: { type: "string", description: "YYYY-MM-DD" }, time: { type: "string", description: "HH:MM 24h" }, notes: { type: "string", description: "Special requests" } }, required: ["customer_name", "customer_phone", "service", "date", "time"] }
+                        },
+                        async: false,
+                        server: { url: webhookUrl }
+                    },
+                    {
+                        type: "function",
+                        function: {
+                            name: "get_bookings",
+                            description: "Look up existing bookings by phone number.",
+                            parameters: { type: "object", properties: { phone: { type: "string", description: "Customer phone" } }, required: ["phone"] }
+                        },
+                        async: false,
+                        server: { url: webhookUrl }
+                    }
+                ],
+                voice: { provider: "vapi", voiceId: "Naina" },
                 transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
+                serverUrl: webhookUrl,
                 firstMessage: vFirstMsg,
-                endCallMessage: "Thank you for calling! Have a great day. Goodbye!",
-                endCallPhrases: ["goodbye", "bye", "that's all", "thank you bye", "ok bye"],
+                endCallMessage: "Thank you for calling! Goodbye!",
+                endCallPhrases: ["goodbye", "bye", "ok bye", "that's all"],
                 maxDurationSeconds: 600,
                 backgroundSound: "off",
                 clientMessages: ["transcript", "speech-update", "volume-level"],
@@ -580,9 +617,11 @@ const WIDGET_JS = `(function () {
                         model: "claude-haiku-4-5-20251001",
                         messages: [{ role: "system", content: vSysPrompt }],
                     },
-                    voice: { provider: "vapi", voiceId: "asteria" },
+                    voice: { provider: "vapi", voiceId: "Naina" },
                     transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
+                    serverUrl: webhookUrl,
                     firstMessage: vFirstMsg,
+                    metadata: { chatbot_id: CHATBOT_ID }
                 };
                 await vapiInstance.start(minCfg);
             }
