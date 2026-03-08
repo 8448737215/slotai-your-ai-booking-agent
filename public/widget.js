@@ -183,7 +183,7 @@
             W + " .sai-vc-connecting .sai-vc-ava{animation:saiPulseConnect 2s ease-in-out infinite}",
             "@keyframes saiPulseConnect{0%,100%{box-shadow:0 0 20px var(--bm)}50%{box-shadow:0 0 50px var(--b)}}",
 
-            "@media(max-width:520px){" + W + " .sai-win{bottom:0;right:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none}" + W + " .sai-fab{bottom:20px;right:20px;width:58px;height:58px}}"
+            "@media(max-width:520px){" + W + " .sai-win{bottom:0;right:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none}" + W + " .sai-fab{bottom:16px;right:16px;width:54px;height:54px}" + W + " .sai-hd{padding:12px 14px;gap:10px}" + W + " .sai-av{width:38px;height:38px}" + W + " .sai-nm{font-size:14px}" + W + " .sai-msgs{padding:12px}" + W + " .sai-bb{padding:10px 14px;font-size:13px}" + W + " .sai-ub{padding:10px 14px;font-size:13px}" + W + " .sai-qp{padding:6px 12px 10px;gap:6px}" + W + " .sai-qb{padding:7px 14px;font-size:12px}" + W + " .sai-ib{padding:8px 10px 10px}" + W + " .sai-in{padding:9px 14px;font-size:13px}" + W + " .sai-hm{width:34px;height:34px}" + W + " .sai-sb{width:34px;height:34px}" + W + " .sai-cb{width:28px;height:28px}" + W + " .sai-vc-ava{width:72px;height:72px}" + W + " .sai-vc-name{font-size:16px;margin-top:16px}" + W + " .sai-vc-timer{font-size:22px;margin-top:12px}" + W + " .sai-vc-wave{margin-top:14px}" + W + " .sai-vc-end{width:48px;height:48px;margin-top:24px}" + "}"
         ].join("\n");
         document.head.appendChild(s);
     }
@@ -628,16 +628,14 @@
             // One Vapi assistant serves ALL businesses; system prompt is injected per call
             console.log("[SlotAI Voice] Starting call with assistantId:", voiceConfig.vapiAssistantId);
             await vapiInstance.start(voiceConfig.vapiAssistantId, {
-                assistantOverrides: {
-                    firstMessage: voiceConfig.firstMessage,
-                    model: {
-                        messages: [
-                            {
-                                role: "system",
-                                content: voiceConfig.systemPrompt
-                            }
-                        ]
-                    }
+                firstMessage: voiceConfig.firstMessage,
+                model: {
+                    messages: [
+                        {
+                            role: "system",
+                            content: voiceConfig.systemPrompt
+                        }
+                    ]
                 }
             });
 
