@@ -6,65 +6,56 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY")!;
+const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")!;
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MODEL = "arcee-ai/trinity-large-preview:free";
+const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
+const MODEL = "claude-sonnet-4-20250514";
 const MAX_TOOL_ROUNDS = 5;
 
-// ━━ TOOL DEFINITIONS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━ TOOL DEFINITIONS (Anthropic format) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 const tools = [
   {
-    type: "function",
-    function: {
-      name: "check_availability",
-      description: "Check if a specific date/time slot is available for booking. Returns availability status and alternative slots if taken. ALWAYS call this before creating a booking.",
-      parameters: {
-        type: "object",
-        properties: {
-          date: { type: "string", description: "Date in YYYY-MM-DD format" },
-          time: { type: "string", description: "Time in HH:MM 24-hour format" },
-          service: { type: "string", description: "Name of service to book" },
-        },
-        required: ["date", "time"],
+    name: "check_availability",
+    description: "Check if a specific date/time slot is available for booking. Returns availability status and alternative slots if taken. ALWAYS call this before creating a booking.",
+    input_schema: {
+      type: "object",
+      properties: {
+        date: { type: "string", description: "Date in YYYY-MM-DD format" },
+        time: { type: "string", description: "Time in HH:MM 24-hour format" },
+        service: { type: "string", description: "Name of service to book" },
       },
+      required: ["date", "time"],
     },
   },
   {
-    type: "function",
-    function: {
-      name: "create_booking",
-      description: "Create a confirmed booking after verifying availability. Only call AFTER check_availability returns available=true AND you have all required customer details.",
-      parameters: {
-        type: "object",
-        properties: {
-          customer_name: { type: "string", description: "Full name of customer" },
-          customer_phone: { type: "string", description: "Phone number" },
-          service: { type: "string", description: "Service name" },
-          date: { type: "string", description: "YYYY-MM-DD" },
-          time: { type: "string", description: "HH:MM" },
-          notes: { type: "string", description: "Special requests" },
-        },
-        required: ["customer_name", "customer_phone", "service", "date", "time"],
+    name: "create_booking",
+    description: "Create a confirmed booking after verifying availability. Only call AFTER check_availability returns available=true AND you have all required customer details.",
+    input_schema: {
+      type: "object",
+      properties: {
+        customer_name: { type: "string", description: "Full name of customer" },
+        customer_phone: { type: "string", description: "Phone number" },
+        service: { type: "string", description: "Service name" },
+        date: { type: "string", description: "YYYY-MM-DD" },
+        time: { type: "string", description: "HH:MM" },
+        notes: { type: "string", description: "Special requests" },
       },
+      required: ["customer_name", "customer_phone", "service", "date", "time"],
     },
   },
   {
-    type: "function",
-    function: {
-      name: "get_bookings",
-      description: "Look up existing bookings for a customer by phone number. Use when customer asks about, wants to reschedule, or cancel their bookings.",
-      parameters: {
-        type: "object",
-        properties: {
-          phone: { type: "string", description: "Customer phone number" },
-        },
-        required: ["phone"],
+    name: "get_bookings",
+    description: "Look up existing bookings for a customer by phone number. Use when customer asks about, wants to reschedule, or cancel their bookings.",
+    input_schema: {
+      type: "object",
+      properties: {
+        phone: { type: "string", description: "Customer phone number" },
       },
+      required: ["phone"],
     },
   },
 ];
@@ -136,7 +127,7 @@ async function embedText(text: string): Promise<number[]> {
   return (await r.json()).data?.[0]?.embedding || [];
 }
 
-// ━━ PHASE 5: CONTEXTUAL QUERY — use recent conversation for better RAG ━━
+// ━━ CONTEXTUAL QUERY ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 interface ChatMessage {
   role: string;
@@ -150,6 +141,14 @@ function buildContextualQuery(messages: ChatMessage[]): string {
   }
   const userMsgs = recent.filter((m: ChatMessage) => m.role === "user").map((m: ChatMessage) => m.content);
   return userMsgs.join(" | ");
+}
+
+// ━━ CONVERT MESSAGES TO ANTHROPIC FORMAT ━━━━━━━━━━━
+
+function toAnthropicMessages(messages: ChatMessage[]): { role: string; content: string }[] {
+  return messages
+    .filter((m: ChatMessage) => m.role === "user" || m.role === "assistant")
+    .map((m: ChatMessage) => ({ role: m.role, content: m.content }));
 }
 
 // ━━ MAIN HANDLER ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -169,7 +168,7 @@ serve(async (req) => {
     const { data: chatbot } = await admin.from("chatbots").select("system_prompt, business_id").eq("id", chatbot_id).single();
     if (!chatbot) throw new Error("Chatbot not found");
 
-    // 2. RAG context — HYBRID SEARCH (vector + full-text) with CONTEXTUAL QUERY
+    // 2. RAG context
     const lastUserMsg = [...messages].reverse().find((m: ChatMessage) => m.role === "user")?.content || "";
     const contextualQuery = buildContextualQuery(messages);
     let context = "";
@@ -224,42 +223,82 @@ You have booking tools available. Use them to help customers book appointments.
 - If slot taken, suggest the alternatives from the tool response.
 - If customer asks about existing bookings, use get_bookings with their phone.`;
 
-    // 4. Agentic tool-calling loop
+    // 4. Agentic tool-calling loop with Anthropic API
+    const anthropicMessages = toAnthropicMessages(messages);
     // deno-lint-ignore no-explicit-any
-    const conv: any[] = [{ role: "system", content: sysPrompt }, ...messages];
+    let conv: any[] = [...anthropicMessages];
     let finalText = "";
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       console.log(`[Chat] Round ${round + 1}`);
 
-      const aiResp = await fetch(OPENROUTER_URL, {
+      const aiResp = await fetch(ANTHROPIC_URL, {
         method: "POST",
-        headers: { Authorization: `Bearer ${OPENROUTER_API_KEY}`, "Content-Type": "application/json", "X-Title": "SlotAI" },
-        body: JSON.stringify({ model: MODEL, messages: conv, tools, tool_choice: "auto", temperature: 0.7, max_tokens: 800 }),
+        headers: {
+          "x-api-key": ANTHROPIC_API_KEY,
+          "anthropic-version": "2023-06-01",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: MODEL,
+          system: sysPrompt,
+          messages: conv,
+          tools,
+          max_tokens: 1024,
+          temperature: 0.7,
+        }),
       });
 
-      if (!aiResp.ok) { console.error(`AI error ${aiResp.status}:`, await aiResp.text()); throw new Error("AI unavailable"); }
+      if (!aiResp.ok) {
+        console.error(`AI error ${aiResp.status}:`, await aiResp.text());
+        throw new Error("AI unavailable");
+      }
+
       const aiData = await aiResp.json();
-      const msg = aiData.choices?.[0]?.message;
-      if (!msg) break;
+      const stopReason = aiData.stop_reason;
+      // deno-lint-ignore no-explicit-any
+      const contentBlocks = aiData.content || [];
 
-      conv.push(msg);
+      // Extract text from response
+      // deno-lint-ignore no-explicit-any
+      const textBlocks = contentBlocks.filter((b: any) => b.type === "text");
+      // deno-lint-ignore no-explicit-any
+      const toolUseBlocks = contentBlocks.filter((b: any) => b.type === "tool_use");
 
-      const calls = msg.tool_calls;
-      if (!calls || calls.length === 0) {
-        finalText = msg.content || "";
+      if (stopReason !== "tool_use" || toolUseBlocks.length === 0) {
+        // No tool calls, we have the final response
+        // deno-lint-ignore no-explicit-any
+        finalText = textBlocks.map((b: any) => b.text).join("");
         break;
       }
 
-      for (const tc of calls) {
-        let args: ToolArgs = {};
-        try { args = JSON.parse(tc.function?.arguments || "{}"); } catch { args = {}; }
-        console.log(`[Chat] Tool: ${tc.function.name}`, args);
+      // Add assistant response with tool_use to conversation
+      conv.push({ role: "assistant", content: contentBlocks });
 
-        const result = await execTool(tc.function.name, args, admin, chatbot.business_id, chatbot_id, session_id);
+      // Execute tools and add results
+      // deno-lint-ignore no-explicit-any
+      const toolResults: any[] = [];
+      // deno-lint-ignore no-explicit-any
+      for (const tc of toolUseBlocks) {
+        const args = tc.input || {};
+        console.log(`[Chat] Tool: ${tc.name}`, args);
+
+        const result = await execTool(tc.name, args, admin, chatbot.business_id, chatbot_id, session_id);
         console.log(`[Chat] Result: ${result.slice(0, 200)}`);
 
-        conv.push({ role: "tool", tool_call_id: tc.id, content: result });
+        toolResults.push({
+          type: "tool_result",
+          tool_use_id: tc.id,
+          content: result,
+        });
+      }
+
+      conv.push({ role: "user", content: toolResults });
+
+      // If there was also text in the tool_use response, capture it
+      if (textBlocks.length > 0 && round === MAX_TOOL_ROUNDS - 1) {
+        // deno-lint-ignore no-explicit-any
+        finalText = textBlocks.map((b: any) => b.text).join("");
       }
     }
 
