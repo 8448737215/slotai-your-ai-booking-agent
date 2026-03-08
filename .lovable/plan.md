@@ -1,58 +1,107 @@
+## Plan: Fix Build Error + Enhance Scrape-Train Pipeline
 
+### Part 1: Fix Build Error (LiveDemo.tsx)
 
-## Problem: Character Icons Not Showing in Widget
+**Problem**: Line 174 references `typing` which is not a declared variable. The component uses `streaming` as the state variable instead.
 
-### Root Cause (Confirmed)
-I fetched `https://snap-book-agent.lovable.app/characters/salon.png` and it returns **404**. The preview URL also doesn't serve the file. This means:
+**Fix**: Replace `typing` with `streaming` on line 174 of `src/components/landing/LiveDemo.tsx`.
 
-1. `CHAR_BASE2` (published URL) → **404** for all character PNGs
-2. `CHAR_BASE` (Supabase storage) → **No bucket exists** → also fails
-3. Widget always falls back to **emoji SVG** (💇, 🩺, etc.) instead of the real 3D character images
+---
 
-The character PNGs exist in `public/characters/` but are only available during local development, not via external URLs.
+### Part 2: Enhanced Scrape-Train Pipeline
 
-### Fix Plan
+The current `scrape-train` edge function already crawls the website, extracts text, generates embeddings, and creates a system prompt + quick prompts. The user wants it to extract richer details like:
 
-**Step 1: Create Supabase storage bucket "characters" (public)**
-- SQL migration to create a public storage bucket
-- Add RLS policy allowing public read access
-- This gives us a reliable CDN URL: `https://cldgzafouuhrwvodumkx.supabase.co/storage/v1/object/public/characters/salon.png`
+- Keywords and suggested keywords
+- Features/services mentioned on the site
+- Business metadata (social links, email, phone from website)
+- FAQs found on the site
+- Testimonials/reviews
+- Pricing info
 
-**Step 2: User uploads the 10 character PNGs to the bucket**
-- I will provide instructions to upload the files from `public/characters/` to the Supabase storage bucket via the dashboard
-- Files: salon.png, doctor.png, hotel.png, chef.png, fitness.png, realestate.png, spa.png, auto.png, education.png, dental.png
+**Approach**: Add a new `analyzeWebsiteContent()` function in the `scrape-train` edge function that uses OpenRouter (Trinity Large) to extract structured business intelligence from the scraped content. This extracted data will:
 
-**Step 3: Update widget-js CHAR_BASE to use Supabase storage**
-- Change `CHAR_BASE` to `https://cldgzafouuhrwvodumkx.supabase.co/storage/v1/object/public/characters/`
-- Remove broken `CHAR_BASE2` (published URL that 404s)
-- `charImg()` will now load from Supabase storage (always accessible)
-- Keep emoji SVG as final fallback
+1. Be stored as a JSON column on the `chatbots` table (`website_analysis JSONB`)
+2. Be fed into the system prompt generator for a much richer, more accurate prompt
+3. Be displayed on the AI Agent dashboard page so the owner can see what was extracted
 
-**Step 4: Fix character mapping logic**
-- Ensure `characterKey()` correctly maps DB value to PNG filename
-- `charImg()` prioritizes: selected character PNG from storage → emoji SVG fallback
-- `bot_avatar_url` (custom logo) takes priority if set
+#### Database Change
 
-**Step 5: Upgrade voice call overlay UI**
-- More premium glassmorphism design
-- Smoother animations and better typography
-- Polished call timer and voice bars
+Add a new column to `chatbots`:
 
-### Technical Detail
-
-Current broken flow:
-```text
-charImg() → CHAR_BASE2/salon.png (404) 
-  → onerror → CHAR_BASE/salon.png (no bucket, 404)
-    → onerror → emoji SVG 💇 (what user sees)
+```sql
+ALTER TABLE chatbots ADD COLUMN website_analysis JSONB DEFAULT '{}';
 ```
 
-Fixed flow:
-```text
-charImg() → CHAR_BASE/salon.png (Supabase storage, works!)
-  → onerror → emoji SVG fallback (rarely needed)
+#### Edge Function Changes (`scrape-train/index.ts`)
+
+Add a new function `analyzeWebsiteContent()` that calls OpenRouter to extract structured data:
+
+```
+Input: all scraped page content
+Output JSON: {
+  business_name, tagline, description,
+  keywords: [...],
+  features: [...],
+  services_detected: [{name, price?, duration?}],
+  faqs: [{question, answer}],
+  contact: {phone, email, address, social_links},
+  testimonials: [{quote, author}],
+  pricing_info: string,
+  tone: string,
+  target_audience: string,
+  unique_selling_points: [...]
+}
 ```
 
-### After Implementation
-User will need to upload the 10 PNG files to the new Supabase storage bucket via the Storage dashboard. I will provide the exact link and instructions.
+The analysis result feeds into `generateSystemPrompt()` so the prompt includes:
 
+- Detected FAQs as inline knowledge
+- Exact pricing and service details
+- Business tone/voice matching
+- USPs and features for the AI to highlight
+
+#### Enhanced System Prompt Generation
+
+Update `generateSystemPrompt()` to accept the analysis JSON and produce a much richer prompt that includes:
+
+- All detected FAQs with answers
+- Exact service names, prices, durations
+- Contact details found on website
+- Business personality/tone guidance
+- Keywords the AI should naturally use
+
+#### AI Agent Dashboard Enhancement
+
+Update `AIAgent.tsx` to display the extracted website analysis:
+
+- Show detected keywords as tags
+- Show extracted FAQs in a list
+- Show detected services vs. manually entered services
+- Show suggested improvements ("We found these FAQs on your site - verify they're correct")
+
+#### Retrain Flow
+
+When "Retrain" is clicked from the AI Agent page, the same enhanced pipeline runs again, re-extracting all structured data and regenerating the system prompt with the latest content.
+
+### Files to Change
+
+
+| File                                       | Change                                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `src/components/landing/LiveDemo.tsx`      | Fix `typing` → `streaming` (line 174)                                                    |
+| `supabase/functions/scrape-train/index.ts` | Add `analyzeWebsiteContent()`, enhance `generateSystemPrompt()`, save `website_analysis` |
+| `src/pages/dashboard/AIAgent.tsx`          | Display extracted website analysis (keywords, FAQs, detected services)                   |
+| Database migration                         | Add `website_analysis JSONB` column to `chatbots`                                        |
+
+
+### Technical Details
+
+- The analysis call uses OpenRouter Trinity Large (free tier) with a structured JSON extraction prompt
+- JSON parsing is wrapped in try/catch with an empty `{}` fallback
+- The analysis runs after scraping but before system prompt generation, so the prompt can use the structured data
+- Max content sent to analysis: 10,000 chars (prioritizing service/pricing pages)
+- The `website_analysis` column stores the raw JSON for display in the dashboard  
+  
+make dashbord with real data and and create user profile and make sure i can text my agent on dashborad agent demo section and there i should able to see my sytemt prompt and there i can add more context or edit system prompt and all required things like phone voice call configaration and all of things 
+- &nbsp;

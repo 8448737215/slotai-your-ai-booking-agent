@@ -8,7 +8,6 @@ const WIDGET_JS = `(function () {
     var SUPABASE_URL = "https://cldgzafouuhrwvodumkx.supabase.co";
     var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsZGd6YWZvdXVocnd2b2R1bWt4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3NTkzMDIsImV4cCI6MjA4NzMzNTMwMn0._eb-1eBp7wXskMGoXIds_p-AnrsI_lAmFpV5n2g3gJY";
     var CHAR_BASE = "https://cldgzafouuhrwvodumkx.supabase.co/storage/v1/object/public/characters/";
-    var CHAR_BASE2 = "https://snap-book-agent.lovable.app/characters/";
 
     var CHATBOT_ID = (window.SlotAI && window.SlotAI.chatbotId)
         || (document.currentScript && document.currentScript.getAttribute("data-bot-id"))
@@ -73,27 +72,16 @@ const WIDGET_JS = `(function () {
         return CHAR_IDS.indexOf(v) !== -1 ? v : "salon";
     }
 
-    function charPngUrl(id, base) {
-        return (base || CHAR_BASE2) + id + ".png";
-    }
-
-    function charSvg(id) {
-        var key = characterKey(id);
-        var emoji = CHAR_EMOJIS[key] || CHAR_EMOJIS["salon"];
-        var col = encodeURIComponent(C.color || "#f97316");
-        return "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27" + col + "%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E" + encodeURIComponent(emoji) + "%3C/text%3E%3C/svg%3E";
-    }
-
     function charImg() {
+        if (C.logo && C.logo.indexOf("http") === 0) return C.logo;
         var id = characterKey(C.character);
-        return charPngUrl(id, CHAR_BASE2);
+        return CHAR_BASE + id + ".png";
     }
 
     function imgOnError() {
         var id = characterKey(C.character);
-        var backup = charPngUrl(id, CHAR_BASE);
         var fallback = charSvg(id);
-        return "if(this.dataset.saiFallback!=='1'){this.dataset.saiFallback='1';this.src='" + backup + "';}else{this.onerror=null;this.src='" + fallback + "';}";
+        return "this.onerror=null;this.src='" + fallback + "';";
     }
 
     function loadFont() {
