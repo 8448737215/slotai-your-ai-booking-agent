@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.widget-js]
 verify_jwt = false
+
+[functions.voice-token]
+verify_jwt = false

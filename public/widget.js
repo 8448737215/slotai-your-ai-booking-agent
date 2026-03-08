@@ -92,7 +92,7 @@
             W + " .sai-xb{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .15s}",
             W + " .sai-xb:hover{background:#f3f3f6}",
             W + " .sai-xb svg{display:block;width:17px;height:17px;stroke:#8e8e93;stroke-width:2;fill:none;stroke-linecap:round}",
-            W + " .sai-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:6px;background:#fff}",
+            W + " .sai-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:6px;background:#fff;position:relative}",
             W + " .sai-msgs::-webkit-scrollbar{width:4px}",
             W + " .sai-msgs::-webkit-scrollbar-thumb{background:#d1d1d6;border-radius:4px}",
             W + " .sai-msgs::-webkit-scrollbar-track{background:transparent}",
@@ -135,6 +135,38 @@
             W + " .sai-ft{text-align:center;padding:4px 16px 8px;font-size:10px;color:#aaa;display:block}",
             W + " .sai-ft a{color:var(--b);font-weight:600;text-decoration:none;display:inline;cursor:pointer}",
             W + " .sai-ft a:hover{text-decoration:underline}",
+
+            /* Voice call button */
+            W + " .sai-cb{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .15s,color .15s;color:#8e8e93}",
+            W + " .sai-cb:hover{background:rgba(34,197,94,0.1);color:#22c55e}",
+            W + " .sai-cb svg{display:block;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
+            W + " .sai-cb.sai-ringing{color:#22c55e;animation:saiRing 1s ease-in-out infinite}",
+            "@keyframes saiRing{0%,100%{transform:rotate(0)}20%{transform:rotate(-15deg)}40%{transform:rotate(15deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(10deg)}}",
+
+            /* Active call UI */
+            W + " .sai-ca{display:none;align-items:center;gap:6px}",
+            W + " .sai-ct{font-size:12px;font-weight:600;color:var(--b);font-variant-numeric:tabular-nums}",
+            W + " .sai-vb{display:flex;align-items:center;gap:2px;height:16px}",
+            W + " .sai-vb span{display:block;width:3px;background:var(--b);border-radius:2px;min-height:3px;animation:saiVIdle 1.5s ease-in-out infinite}",
+            W + " .sai-vb span:nth-child(1){animation-delay:0s}",
+            W + " .sai-vb span:nth-child(2){animation-delay:.2s}",
+            W + " .sai-vb span:nth-child(3){animation-delay:.4s}",
+            W + " .sai-vb span:nth-child(4){animation-delay:.6s}",
+            "@keyframes saiVIdle{0%,100%{height:4px}50%{height:14px}}",
+            W + " .sai-vb span.sai-spk{animation:saiVSpk .3s ease-in-out infinite alternate}",
+            "@keyframes saiVSpk{from{height:4px}to{height:14px}}",
+            W + " .sai-ec{width:28px;height:28px;border-radius:50%;background:#ef4444;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:opacity .15s}",
+            W + " .sai-ec:hover{opacity:.85}",
+            W + " .sai-ec svg{display:block;width:14px;height:14px;fill:#fff;stroke:none}",
+
+            /* Call overlay */
+            W + " .sai-co{position:absolute;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:10;backdrop-filter:blur(4px)}",
+            W + " .sai-co .sai-coa{width:72px;height:72px;border-radius:50%;background:var(--bl);border:2px solid var(--bm);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:var(--b);animation:saiPulse 2s ease-in-out infinite;overflow:hidden}",
+            W + " .sai-co .sai-coa img{width:100%;height:100%;object-fit:cover;border-radius:50%}",
+            "@keyframes saiPulse{0%,100%{box-shadow:0 0 0 0 var(--bm)}50%{box-shadow:0 0 0 12px transparent}}",
+            W + " .sai-co .sai-cos{font-size:14px;font-weight:600;color:#fff}",
+            W + " .sai-co .sai-csu{font-size:12px;color:rgba(255,255,255,.5);text-align:center;max-width:200px}",
+
             "@media(max-width:520px){" + W + " .sai-win{bottom:0;right:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none}" + W + " .sai-fab{bottom:20px;right:20px;width:58px;height:58px}}"
         ].join("\n");
         document.head.appendChild(s);
@@ -145,7 +177,9 @@
         xh: '<svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
         home: '<svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
         send: '<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>',
-        chk: '<svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+        chk: '<svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+        phone: '<svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.1a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.62 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.08 6.08l1.97-1.97a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+        endcall: '<svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
     };
 
     function botAva() { return '<img src="' + esc(charImg()) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"/>'; }
@@ -161,6 +195,12 @@
             '<div class="sai-hi">' +
             '<div class="sai-nm" id="sai-nm">' + esc(C.name) + '</div>' +
             '<div class="sai-st"><i></i> Your AI Assistant</div>' +
+            '</div>' +
+            '<div class="sai-cb" id="sai-cb" title="Voice call">' + ICO.phone + '</div>' +
+            '<div class="sai-ca" id="sai-ca">' +
+            '<div class="sai-ct" id="sai-ct">0:00</div>' +
+            '<div class="sai-vb" id="sai-vb"><span></span><span></span><span></span><span></span></div>' +
+            '<div class="sai-ec" id="sai-ec" title="End call">' + ICO.endcall + '</div>' +
             '</div>' +
             '<div class="sai-xb" id="sai-xb">' + ICO.xh + '</div>' +
             '</div>' +
@@ -184,6 +224,8 @@
         $("sai-xb").onclick = shut;
         $("sai-sb").onclick = send;
         $("sai-hm").onclick = reset;
+        $("sai-cb").onclick = startVoiceCall;
+        $("sai-ec").onclick = endVoiceCall;
         var inp = $("sai-in");
         inp.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
         inp.addEventListener("input", function () { $("sai-sb").setAttribute("data-off", inp.value.trim() ? "0" : "1"); });
@@ -391,6 +433,178 @@
             fab.innerHTML = '<img src="' + esc(charImg()) + '" alt=""/><div class="sai-dot" style="display:none"></div>';
         }
     }
+
+    /* ═══════════ VOICE CALL MODULE ═══════════ */
+    var vapiInstance = null;
+    var callTimer = null;
+    var callSeconds = 0;
+
+    function loadVapiSDK(callback) {
+        if (window.Vapi) { callback(); return; }
+        var script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/@vapi-ai/web@latest/dist/vapi.umd.js";
+        script.onload = callback;
+        script.onerror = function () { console.error("[SlotAI] Failed to load Vapi SDK"); };
+        document.head.appendChild(script);
+    }
+
+    function showCallOverlay(status, sub) {
+        var m = $("sai-msgs");
+        if (!m) return;
+        var existing = $("sai-co");
+        if (existing) existing.remove();
+        var ov = document.createElement("div");
+        ov.id = "sai-co";
+        ov.className = "sai-co";
+        ov.innerHTML =
+            '<div class="sai-coa"><img src="' + esc(charImg()) + '" alt=""/></div>' +
+            '<div class="sai-cos">' + esc(status || "Connecting...") + '</div>' +
+            '<div class="sai-csu">' + esc(sub || "Please allow microphone access") + '</div>';
+        m.appendChild(ov);
+    }
+
+    function hideCallOverlay() { var ov = $("sai-co"); if (ov) ov.remove(); }
+
+    function updateCallOverlay(status, sub) {
+        var ov = $("sai-co");
+        if (!ov) return;
+        var s = ov.querySelector(".sai-cos");
+        var u = ov.querySelector(".sai-csu");
+        if (s) s.textContent = status;
+        if (u) u.textContent = sub || "";
+    }
+
+    function startCallTimer() {
+        callSeconds = 0;
+        callTimer = setInterval(function () {
+            callSeconds++;
+            var m = Math.floor(callSeconds / 60);
+            var s = callSeconds % 60;
+            var el = $("sai-ct");
+            if (el) el.textContent = m + ":" + (s < 10 ? "0" : "") + s;
+        }, 1000);
+    }
+
+    function stopCallTimer() { if (callTimer) clearInterval(callTimer); callTimer = null; }
+
+    function setVoiceBarsActive(active) {
+        var bars = document.querySelectorAll("#sai-widget .sai-vb span");
+        bars.forEach(function (b) {
+            if (active) b.classList.add("sai-spk");
+            else b.classList.remove("sai-spk");
+        });
+    }
+
+    async function startVoiceCall() {
+        if (vapiInstance) return;
+        var cb = $("sai-cb");
+        if (cb) cb.classList.add("sai-ringing");
+        showCallOverlay("Connecting...", "Fetching your AI assistant config");
+
+        try {
+            var res = await fetch(SUPABASE_URL + "/functions/v1/voice-token?chatbot_id=" + CHATBOT_ID, {
+                headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
+            });
+            var vc = await res.json();
+            if (!vc.vapi_public_key) throw new Error("Voice not configured");
+
+            updateCallOverlay("Loading voice engine...", "Almost ready");
+
+            await new Promise(function (resolve, reject) {
+                loadVapiSDK(function () { if (window.Vapi) resolve(); else reject(new Error("SDK load failed")); });
+            });
+
+            updateCallOverlay("Starting call...", "Please allow microphone access when prompted");
+
+            vapiInstance = new window.Vapi(vc.vapi_public_key);
+
+            vapiInstance.on("call-start", function () {
+                hideCallOverlay();
+                if (cb) cb.style.display = "none";
+                var ca = $("sai-ca");
+                if (ca) ca.style.display = "flex";
+                startCallTimer();
+                var inp = $("sai-in");
+                var sb = $("sai-sb");
+                if (inp) { inp.disabled = true; inp.placeholder = "Voice call active..."; }
+                if (sb) sb.style.pointerEvents = "none";
+            });
+
+            vapiInstance.on("call-end", function () { onCallEnded(); });
+            vapiInstance.on("speech-start", function () { setVoiceBarsActive(true); });
+            vapiInstance.on("speech-end", function () { setVoiceBarsActive(false); });
+
+            vapiInstance.on("volume-level", function (vol) {
+                var bars = document.querySelectorAll("#sai-widget .sai-vb span");
+                bars.forEach(function (b) {
+                    var h = Math.max(3, Math.min(16, vol * 16 + Math.random() * 4));
+                    b.style.height = h + "px";
+                });
+            });
+
+            vapiInstance.on("message", function (msg) {
+                if (msg.type === "transcript" && msg.role && msg.transcript) {
+                    console.log("[SlotAI Voice]", msg.role, ":", msg.transcript);
+                }
+            });
+
+            vapiInstance.on("error", function (err) {
+                console.error("[SlotAI Vapi Error]", err);
+                onCallEnded();
+                addBot("Voice call couldn\u2019t start. Please check your microphone and try again.");
+            });
+
+            await vapiInstance.start({
+                model: {
+                    provider: "anthropic",
+                    model: "claude-haiku-4-5-20251001",
+                    messages: [{ role: "system", content: vc.system_prompt }],
+                    temperature: 0.7,
+                    maxTokens: 200
+                },
+                voice: { provider: "deepgram", voiceId: "aura-asteria-en" },
+                transcriber: { provider: "deepgram", model: "nova-2", language: "en-IN" },
+                firstMessage: vc.first_message,
+                endCallMessage: "Thank you for calling! Have a great day. Goodbye!",
+                endCallPhrases: ["goodbye", "bye", "that's all", "thank you bye", "ok bye"],
+                maxDurationSeconds: 600,
+                backgroundSound: "off",
+                recordingEnabled: false,
+                clientMessages: ["transcript", "speech-update", "volume-level"],
+                metadata: { chatbot_id: CHATBOT_ID, session_id: sessionId, source_url: window.location.href }
+            });
+
+        } catch (err) {
+            console.error("[SlotAI] Voice call error:", err);
+            hideCallOverlay();
+            if (cb) cb.classList.remove("sai-ringing");
+            vapiInstance = null;
+            addBot("Voice call failed to start. Try again or continue in chat.");
+        }
+    }
+
+    function endVoiceCall() { if (vapiInstance) vapiInstance.stop(); }
+
+    function onCallEnded() {
+        stopCallTimer();
+        hideCallOverlay();
+        vapiInstance = null;
+        var cb = $("sai-cb");
+        var ca = $("sai-ca");
+        if (cb) { cb.style.display = "flex"; cb.classList.remove("sai-ringing"); }
+        if (ca) ca.style.display = "none";
+        setVoiceBarsActive(false);
+        var inp = $("sai-in");
+        var sb = $("sai-sb");
+        if (inp) { inp.disabled = false; inp.placeholder = "Type your message"; }
+        if (sb) sb.style.pointerEvents = "";
+        var dur = callSeconds;
+        var m = Math.floor(dur / 60);
+        var s = dur % 60;
+        var ds = dur > 0 ? " (" + m + ":" + (s < 10 ? "0" : "") + s + ")" : "";
+        addBot("\ud83d\udcde Voice call ended" + ds + ". Is there anything else I can help you with?");
+    }
+    /* ═══════════ END VOICE CALL MODULE ═══════════ */
 
     function init() {
         if ($("sai-widget")) return;
