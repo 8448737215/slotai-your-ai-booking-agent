@@ -52,7 +52,7 @@ export default function Embed() {
   }, []);
 
   const publishedUrl = "https://cldgzafouuhrwvodumkx.supabase.co/functions/v1";
-  const widgetVersion = "2.1";
+  const widgetVersion = "2.2";
 
   const embedCode = chatbotId
     ? `<script>\n  window.SlotAI = { chatbotId: "${chatbotId}" }\n</script>\n<script src="${publishedUrl}/widget-js?v=${widgetVersion}" async></script>`
