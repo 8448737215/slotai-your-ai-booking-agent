@@ -718,8 +718,9 @@ const WIDGET_JS = `(function () {
                 }
                 welcome();
                 showQP(C.prompts);
+                schedulePopup();
             })
-            .catch(function (e) { console.error("[SlotAI] Config:", e); welcome(); });
+            .catch(function (e) { console.error("[SlotAI] Config:", e); welcome(); schedulePopup(); });
     }
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
