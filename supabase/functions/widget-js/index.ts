@@ -73,7 +73,7 @@ const WIDGET_JS = `(function () {
     }
 
     function charImg() {
-        if (C.logo && C.logo.indexOf("http") === 0) return C.logo;
+        if (typeof C.logo === "string" && C.logo.trim()) return C.logo;
         var id = characterKey(C.character);
         return CHAR_BASE + id + ".png";
     }
@@ -96,8 +96,9 @@ const WIDGET_JS = `(function () {
 
     function imgOnError() {
         var id = characterKey(C.character);
-        var fallback = charSvg(id);
-        return "this.onerror=null;this.src='" + fallback + "';";
+        var pngFallback = CHAR_BASE + id + ".png";
+        var svgFallback = charSvg(id);
+        return "if(this.dataset.saiIconFallback==='png'){this.onerror=null;this.src='" + svgFallback + "';return;}this.dataset.saiIconFallback='png';this.src='" + pngFallback + "';";
     }
 
     function loadFont() {
