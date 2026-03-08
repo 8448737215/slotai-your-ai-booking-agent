@@ -39,7 +39,7 @@ const WIDGET_JS = `(function () {
         return CHAR_BASE + id + ".png";
     }
 
-    var FALLBACK_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%23f97316'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='28' font-weight='700'%3EAI%3C/text%3E%3C/svg%3E";
+    var FALLBACK_SVG = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23f97316%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-size=%2728%27 font-weight=%27700%27%3EAI%3C/text%3E%3C/svg%3E";
     var OE = "this.onerror=null;this.src='" + FALLBACK_SVG + "'";
 
     function loadFont() {
