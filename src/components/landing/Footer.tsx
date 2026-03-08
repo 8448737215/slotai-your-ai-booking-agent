@@ -4,71 +4,72 @@ import { Link } from "react-router-dom";
 const footerLinks = {
   Product: [
     { label: "Features", href: "#features" },
-    { label: "Voice AI", href: "#voice" },
     { label: "Pricing", href: "#pricing" },
-    { label: "Demo", href: "#demo" },
-  ],
-  Solutions: [
-    { label: "Salons & Spas", href: "#" },
-    { label: "Healthcare", href: "#" },
-    { label: "Restaurants", href: "#" },
-    { label: "E-commerce", href: "#" },
+    { label: "Integrations", href: "#" },
+    { label: "Widget", href: "#" },
   ],
   Company: [
-    { label: "Privacy Policy", href: "#" },
-    { label: "Terms of Service", href: "#" },
+    { label: "About", href: "#" },
     { label: "Contact", href: "#" },
+    { label: "Careers", href: "#" },
+    { label: "Security", href: "#" },
+  ],
+  Resources: [
+    { label: "Blog", href: "#" },
+    { label: "Docs", href: "#" },
+    { label: "Support", href: "#" },
+    { label: "Help Centre", href: "#" },
+  ],
+  "Follow us": [
+    { label: "Twitter / X", href: "#" },
+    { label: "LinkedIn", href: "#" },
+    { label: "Instagram", href: "#" },
   ],
 };
 
 export default function Footer() {
   return (
-    <footer className="border-t border-border/30 py-16 bg-card/30">
-      <div className="max-w-5xl mx-auto px-6">
-        <div className="grid md:grid-cols-[1.5fr_1fr_1fr_1fr] gap-10 mb-14">
-          <div>
-            <Link to="/" className="flex items-center gap-2 mb-5">
-              <div className="w-8 h-8 rounded-xl bg-foreground flex items-center justify-center">
-                <Zap className="w-4 h-4 text-background" />
-              </div>
-              <span className="font-heading text-xl">Slot</span>
-              <span className="font-mono font-semibold text-lg">AI</span>
-            </Link>
-            <p className="text-xs text-muted-foreground/50 max-w-[220px] leading-relaxed mb-6">
-              AI Agent for your website. Chat, voice & bookings — all on autopilot, 24/7.
-            </p>
-            <div className="flex gap-2">
-              {["X", "Li", "GH"].map((s) => (
-                <a
-                  key={s}
-                  href="#"
-                  className="w-9 h-9 rounded-xl border border-border/40 flex items-center justify-center text-[10px] text-muted-foreground/35 hover:text-foreground hover:border-foreground/15 hover:bg-muted/30 transition-all"
-                >
-                  {s}
-                </a>
-              ))}
+    <footer className="bg-[#080808] border-t border-[rgba(255,255,255,0.06)]">
+      <div className="max-w-5xl mx-auto px-6 py-14">
+        {/* Top row */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-10">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-brand flex items-center justify-center">
+              <Zap className="w-4 h-4 text-white" />
             </div>
-          </div>
-
-          {Object.entries(footerLinks).map(([title, links]) => (
-            <div key={title}>
-              <p className="text-xs font-semibold mb-5 uppercase tracking-wider text-foreground/30">{title}</p>
-              <ul className="space-y-3">
-                {links.map((link) => (
-                  <li key={link.label}>
-                    <a href={link.href} className="text-sm text-muted-foreground/45 hover:text-foreground transition-colors">
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+            <span className="font-heading text-lg text-white">SlotAI</span>
+          </Link>
+          <p className="text-xs text-[#555] italic">Start booking smarter today.</p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-6 border-t border-border/20">
-          <p className="text-xs text-muted-foreground/25">© 2026 SlotAI. All rights reserved.</p>
-          <p className="text-xs text-muted-foreground/25">Made with ♥ in India</p>
+        <div className="border-t border-[rgba(255,255,255,0.06)] pt-10 pb-8">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
+            {Object.entries(footerLinks).map(([title, links]) => (
+              <div key={title}>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[#444] mb-4">{title}</p>
+                <ul className="space-y-2.5">
+                  {links.map((link) => (
+                    <li key={link.label}>
+                      <a href={link.href} className="text-sm text-[#555] hover:text-white transition-colors">
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="border-t border-[rgba(255,255,255,0.06)] pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-4 text-[11px] text-[#333]">
+            <a href="#" className="hover:text-[#888] transition-colors">Privacy Policy</a>
+            <span>|</span>
+            <a href="#" className="hover:text-[#888] transition-colors">Terms of Service</a>
+            <span>|</span>
+            <a href="#" className="hover:text-[#888] transition-colors">Cookie Policy</a>
+          </div>
+          <p className="text-[11px] text-[#333]">© 2026 SlotAI — Built in India 🇮🇳</p>
         </div>
       </div>
     </footer>

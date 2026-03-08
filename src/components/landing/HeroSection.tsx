@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, Star } from "lucide-react";
+import { ArrowRight, Star } from "lucide-react";
 import HeroChatDemo from "./HeroChatDemo";
 
 export default function HeroSection() {
@@ -7,86 +7,78 @@ export default function HeroSection() {
     <section className="relative pt-36 pb-20 md:pt-44 md:pb-28 overflow-hidden" id="hero">
       {/* Background */}
       <div className="absolute inset-0 pointer-events-none">
-        {/* Large soft radial */}
-        <div className="absolute top-[-20%] left-1/2 -translate-x-1/2 w-[900px] h-[900px] rounded-full bg-muted/60 blur-[120px]" />
-        {/* Subtle grid */}
-        <div className="absolute inset-0 opacity-[0.4]" style={{
-          backgroundImage: "linear-gradient(hsl(var(--border)/0.3) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--border)/0.3) 1px, transparent 1px)",
-          backgroundSize: "80px 80px"
-        }} />
+        <div
+          className="absolute top-[-20%] left-1/2 -translate-x-1/2 w-[800px] h-[600px]"
+          style={{
+            background: "radial-gradient(ellipse 60% 40% at 50% 0%, rgba(249,115,22,0.06) 0%, transparent 70%)",
+          }}
+        />
+        <div className="absolute inset-0 dot-grid" />
       </div>
 
       <div className="max-w-6xl mx-auto px-6 relative z-10">
-        {/* Center-aligned hero */}
         <div className="text-center max-w-3xl mx-auto mb-16 md:mb-20">
-          {/* Rating badge */}
-          <div className="inline-flex items-center gap-2.5 rounded-full px-5 py-2 mb-8 bg-card border border-border/60 shadow-[0_2px_8px_hsl(var(--foreground)/0.04)]">
-            <div className="flex gap-0.5">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="w-3 h-3 fill-amber text-amber" />
-              ))}
-            </div>
-            <span className="text-xs text-muted-foreground font-medium">
-              4.9 rating <span className="text-muted-foreground/40">·</span> 500+ reviews
+          {/* Trust badge */}
+          <div className="inline-flex items-center gap-2.5 rounded-full px-5 py-2 mb-8 border border-[rgba(249,115,22,0.3)] bg-[rgba(249,115,22,0.05)]">
+            <Star className="w-3.5 h-3.5 fill-brand text-brand" />
+            <span className="text-xs text-brand font-medium">
+              Trusted by 500+ businesses
             </span>
           </div>
 
-          <h1 className="font-heading text-5xl sm:text-6xl lg:text-[4.5rem] leading-[1.05] tracking-tight mb-6">
-            AI Agent for
+          <h1 className="font-heading text-5xl sm:text-6xl lg:text-[4.5rem] leading-[1.08] tracking-[-0.02em] mb-6 text-white">
+            Turn Any Website Into an
             <br />
-            <span className="italic">your website.</span>
+            <span className="text-brand">AI Booking Assistant</span>
+            <br />
+            in Minutes
           </h1>
 
-          <p className="text-base md:text-lg text-muted-foreground max-w-xl mx-auto mb-10 leading-relaxed">
-            Train on your website in minutes. Answer queries, book appointments,
-            and handle voice calls — 24/7 with zero effort.
+          <p className="text-base md:text-lg text-[#888] max-w-[520px] mx-auto mb-10 leading-relaxed">
+            Paste your URL. We scan your site, build your AI agent,
+            and embed it — zero code needed.
           </p>
 
           {/* CTA */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-8">
             <Link
               to="/login"
-              className="group inline-flex items-center gap-2 font-medium bg-foreground text-background rounded-2xl px-8 py-4 text-sm shadow-[0_8px_30px_hsl(var(--foreground)/0.12)] hover:shadow-[0_12px_40px_hsl(var(--foreground)/0.2)] transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
+              className="group inline-flex items-center gap-2 font-semibold bg-brand text-white rounded-full px-8 py-4 text-sm hover:brightness-110 hover:-translate-y-[2px] transition-all duration-300 active:scale-[0.98] shadow-[0_8px_30px_rgba(249,115,22,0.25)]"
             >
-              Get Started Now
+              Start Free
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </Link>
             <a
               href="#demo"
-              className="inline-flex items-center gap-2 font-medium text-foreground rounded-2xl px-8 py-4 text-sm border border-border/60 bg-card hover:bg-muted/50 hover:border-foreground/10 transition-all duration-300"
+              className="inline-flex items-center gap-2 font-medium text-white rounded-full px-8 py-4 text-sm border border-[rgba(255,255,255,0.15)] bg-transparent hover:bg-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.25)] transition-all duration-300"
             >
-              Try Live Demo
+              Watch Demo
+              <ArrowRight className="w-3.5 h-3.5" />
             </a>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
-            {["Free forever plan", "5-min setup", "No credit card"].map((t) => (
-              <span key={t} className="flex items-center gap-1.5">
-                <Check className="w-3.5 h-3.5 text-green" />
-                {t}
-              </span>
-            ))}
           </div>
         </div>
 
         {/* Dashboard preview card */}
         <div className="relative max-w-5xl mx-auto">
-          {/* Ambient glow behind card */}
-          <div className="absolute -inset-4 md:-inset-8 bg-muted/40 rounded-[2rem] blur-2xl pointer-events-none" />
+          <div
+            className="absolute -inset-4 md:-inset-8 rounded-[2rem] pointer-events-none"
+            style={{
+              boxShadow: "0 0 80px rgba(249,115,22,0.1), 0 32px 80px rgba(0,0,0,0.5)",
+            }}
+          />
 
-          {/* Main card */}
-          <div className="relative rounded-3xl border border-border/60 bg-card overflow-hidden shadow-[0_32px_80px_-16px_hsl(var(--foreground)/0.1),0_0_0_1px_hsl(var(--foreground)/0.02)]">
+          <div className="relative rounded-[20px] border border-[rgba(255,255,255,0.08)] bg-[#111] overflow-hidden shadow-[0_32px_80px_rgba(0,0,0,0.5)]">
             {/* Browser chrome */}
-            <div className="flex items-center gap-2 px-5 py-3.5 bg-muted/30 border-b border-border/40">
+            <div className="flex items-center gap-2 px-5 py-3.5 bg-[#0a0a0a] border-b border-[rgba(255,255,255,0.06)]">
               <div className="flex gap-2">
-                <span className="w-3 h-3 rounded-full bg-destructive/20" />
-                <span className="w-3 h-3 rounded-full bg-amber/20" />
-                <span className="w-3 h-3 rounded-full bg-green/20" />
+                <span className="w-3 h-3 rounded-full bg-[#ff5f57]" />
+                <span className="w-3 h-3 rounded-full bg-[#ffbd2e]" />
+                <span className="w-3 h-3 rounded-full bg-[#28c840]" />
               </div>
               <div className="flex-1 flex justify-center">
-                <div className="bg-background rounded-lg px-5 py-1.5 text-[11px] text-muted-foreground/60 border border-border/40 font-mono flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-green/20 flex items-center justify-center">
-                    <div className="w-1.5 h-1.5 rounded-full bg-green" />
+                <div className="bg-[#1a1a1a] rounded-lg px-5 py-1.5 text-[11px] text-[#555] border border-[rgba(255,255,255,0.06)] font-mono flex items-center gap-2">
+                  <div className="w-3 h-3 rounded-full bg-[rgba(40,200,64,0.2)] flex items-center justify-center">
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#28c840]" />
                   </div>
                   yourwebsite.com
                 </div>
