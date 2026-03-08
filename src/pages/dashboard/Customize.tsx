@@ -219,7 +219,7 @@ export default function Customize() {
                   return (
                     <button
                       key={ch.id}
-                      onClick={() => setCharacter(normalizeCharacter(ch.id))}
+                      onClick={() => handleCharacterSelect(ch.id)}
                       className={`flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 transition-all hover:scale-105 ${selected
                           ? "border-primary bg-primary/5 shadow-md ring-2 ring-primary/20"
                           : "border-border/50 hover:border-primary/30"
