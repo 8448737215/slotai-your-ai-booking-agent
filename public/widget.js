@@ -461,133 +461,155 @@
     var vapiInstance = null;
     var callTimer = null;
     var callSeconds = 0;
+    var voiceConfig = null;
 
-    function loadVapiSDK(callback) {
-        if (window.Vapi) { callback(); return; }
-        var script = document.createElement("script");
-        script.src = "https://cdn.jsdelivr.net/npm/@vapi-ai/web@latest/dist/vapi.umd.js";
-        script.onload = callback;
-        script.onerror = function () { console.error("[SlotAI] Failed to load Vapi SDK"); };
-        document.head.appendChild(script);
+    function loadVapiSDK() {
+        return new Promise(function (resolve, reject) {
+            if (window.Vapi) { resolve(); return; }
+            var script = document.createElement("script");
+            script.src = "https://cdn.jsdelivr.net/gh/balacodeio/Vapi-Web-UMD@latest/dist/latest/vapi-web-bundle.min.js";
+            script.onload = function () {
+                if (window.Vapi) resolve();
+                else reject(new Error("Vapi not found on window after SDK load"));
+            };
+            script.onerror = function () { reject(new Error("Failed to load Vapi SDK from CDN")); };
+            document.head.appendChild(script);
+        });
     }
 
-    function showCallOverlay(status, sub) {
-        var m = $("sai-msgs");
-        if (!m) return;
-        var existing = $("sai-co");
-        if (existing) existing.remove();
-        var ov = document.createElement("div");
-        ov.id = "sai-co";
-        ov.className = "sai-co";
-        ov.innerHTML =
-            '<div class="sai-coa"><img src="' + esc(charImg()) + '" alt=""/></div>' +
-            '<div class="sai-cos">' + esc(status || "Connecting...") + '</div>' +
-            '<div class="sai-csu">' + esc(sub || "Please allow microphone access") + '</div>';
-        m.appendChild(ov);
+    function showVoiceUI() {
+        var vc = $("sai-vc");
+        var msgs = $("sai-msgs");
+        var qp = $("sai-qp");
+        var ib = $("sai-ib");
+        var cb = $("sai-cb");
+        if (vc) vc.classList.add("sai-vc-on");
+        if (msgs) msgs.style.display = "none";
+        if (qp) qp.style.display = "none";
+        if (ib) ib.style.display = "none";
+        if (cb) cb.style.display = "none";
+        var nm = $("sai-vc-name");
+        if (nm) nm.textContent = voiceConfig ? voiceConfig.chatbot_name || C.name : C.name;
+        var ava = $("sai-vc-ava");
+        if (ava) ava.innerHTML = '<img src="' + esc(charImg()) + '" alt=""/>';
     }
 
-    function hideCallOverlay() { var ov = $("sai-co"); if (ov) ov.remove(); }
+    function hideVoiceUI() {
+        var vc = $("sai-vc");
+        var msgs = $("sai-msgs");
+        var qp = $("sai-qp");
+        var ib = $("sai-ib");
+        var cb = $("sai-cb");
+        if (vc) vc.classList.remove("sai-vc-on");
+        if (msgs) msgs.style.display = "";
+        if (qp) qp.style.display = "";
+        if (ib) ib.style.display = "";
+        if (cb) cb.style.display = "";
+    }
 
-    function updateCallOverlay(status, sub) {
-        var ov = $("sai-co");
-        if (!ov) return;
-        var s = ov.querySelector(".sai-cos");
-        var u = ov.querySelector(".sai-csu");
-        if (s) s.textContent = status;
-        if (u) u.textContent = sub || "";
+    function setVoiceStatus(status) {
+        var el = $("sai-vc-st");
+        if (el) el.textContent = status;
     }
 
     function startCallTimer() {
         callSeconds = 0;
+        var el = $("sai-vc-timer");
+        if (el) { el.style.display = "block"; el.textContent = "0:00"; }
         callTimer = setInterval(function () {
             callSeconds++;
             var m = Math.floor(callSeconds / 60);
             var s = callSeconds % 60;
-            var el = $("sai-ct");
             if (el) el.textContent = m + ":" + (s < 10 ? "0" : "") + s;
         }, 1000);
     }
 
     function stopCallTimer() { if (callTimer) clearInterval(callTimer); callTimer = null; }
 
-    function setVoiceBarsActive(active) {
-        var bars = document.querySelectorAll("#sai-widget .sai-vb span");
+    function setWaveBars(speaking) {
+        var bars = document.querySelectorAll("#sai-vc-wave span");
         bars.forEach(function (b) {
-            if (active) b.classList.add("sai-spk");
-            else b.classList.remove("sai-spk");
+            if (speaking) { b.classList.remove("sai-idle"); }
+            else { b.classList.add("sai-idle"); }
         });
     }
 
     async function startVoiceCall() {
         if (vapiInstance) return;
-        var cb = $("sai-cb");
-        if (cb) cb.classList.add("sai-ringing");
-        showCallOverlay("Connecting...", "Fetching your AI assistant config");
+        if (!isOpen) open();
+
+        showVoiceUI();
+        setVoiceStatus("Connecting...");
+        var ava = $("sai-vc-ava");
 
         try {
             var res = await fetch(SUPABASE_URL + "/functions/v1/voice-token?chatbot_id=" + CHATBOT_ID, {
                 headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
             });
-            var vc = await res.json();
-            if (!vc.vapi_public_key) throw new Error("Voice not configured");
+            voiceConfig = await res.json();
+            if (!voiceConfig.vapi_public_key) throw new Error("Voice not configured for this assistant");
 
-            updateCallOverlay("Loading voice engine...", "Almost ready");
+            var nm = $("sai-vc-name");
+            if (nm) nm.textContent = voiceConfig.chatbot_name || C.name;
 
-            await new Promise(function (resolve, reject) {
-                loadVapiSDK(function () { if (window.Vapi) resolve(); else reject(new Error("SDK load failed")); });
-            });
+            setVoiceStatus("Loading voice engine...");
+            await loadVapiSDK();
 
-            updateCallOverlay("Starting call...", "Please allow microphone access when prompted");
-
-            vapiInstance = new window.Vapi(vc.vapi_public_key);
+            setVoiceStatus("Starting call — allow microphone");
+            vapiInstance = new window.Vapi(voiceConfig.vapi_public_key);
 
             vapiInstance.on("call-start", function () {
-                hideCallOverlay();
-                if (cb) cb.style.display = "none";
-                var ca = $("sai-ca");
-                if (ca) ca.style.display = "flex";
+                setVoiceStatus("Call active");
                 startCallTimer();
-                var inp = $("sai-in");
-                var sb = $("sai-sb");
-                if (inp) { inp.disabled = true; inp.placeholder = "Voice call active..."; }
-                if (sb) sb.style.pointerEvents = "none";
             });
 
             vapiInstance.on("call-end", function () { onCallEnded(); });
-            vapiInstance.on("speech-start", function () { setVoiceBarsActive(true); });
-            vapiInstance.on("speech-end", function () { setVoiceBarsActive(false); });
+
+            vapiInstance.on("speech-start", function () {
+                if (ava) ava.classList.add("sai-vc-speaking");
+                setWaveBars(true);
+            });
+
+            vapiInstance.on("speech-end", function () {
+                if (ava) ava.classList.remove("sai-vc-speaking");
+                setWaveBars(false);
+            });
 
             vapiInstance.on("volume-level", function (vol) {
-                var bars = document.querySelectorAll("#sai-widget .sai-vb span");
+                var bars = document.querySelectorAll("#sai-vc-wave span");
                 bars.forEach(function (b) {
-                    var h = Math.max(3, Math.min(16, vol * 16 + Math.random() * 4));
+                    var h = Math.max(4, Math.min(28, vol * 28 + Math.random() * 6));
                     b.style.height = h + "px";
+                    b.style.animation = "none";
                 });
             });
 
             vapiInstance.on("message", function (msg) {
                 if (msg.type === "transcript" && msg.role && msg.transcript) {
                     console.log("[SlotAI Voice]", msg.role, ":", msg.transcript);
+                    if (msg.role === "assistant") {
+                        setVoiceStatus(msg.transcript.length > 50 ? msg.transcript.slice(0, 50) + "\u2026" : msg.transcript);
+                    }
                 }
             });
 
             vapiInstance.on("error", function (err) {
                 console.error("[SlotAI Vapi Error]", err);
                 onCallEnded();
-                addBot("Voice call couldn\u2019t start. Please check your microphone and try again.");
+                addBot("Voice call couldn\u2019t connect. Please check your microphone and try again.");
             });
 
             await vapiInstance.start({
                 model: {
                     provider: "anthropic",
                     model: "claude-haiku-4-5-20251001",
-                    messages: [{ role: "system", content: vc.system_prompt }],
+                    messages: [{ role: "system", content: voiceConfig.system_prompt }],
                     temperature: 0.7,
                     maxTokens: 200
                 },
                 voice: { provider: "deepgram", voiceId: "aura-asteria-en" },
                 transcriber: { provider: "deepgram", model: "nova-2", language: "en-IN" },
-                firstMessage: vc.first_message,
+                firstMessage: voiceConfig.first_message,
                 endCallMessage: "Thank you for calling! Have a great day. Goodbye!",
                 endCallPhrases: ["goodbye", "bye", "that's all", "thank you bye", "ok bye"],
                 maxDurationSeconds: 600,
@@ -599,28 +621,25 @@
 
         } catch (err) {
             console.error("[SlotAI] Voice call error:", err);
-            hideCallOverlay();
-            if (cb) cb.classList.remove("sai-ringing");
+            hideVoiceUI();
             vapiInstance = null;
-            addBot("Voice call failed to start. Try again or continue in chat.");
+            addBot("Voice call failed: " + (err.message || "Unknown error") + ". Try again or continue in chat.");
         }
     }
 
-    function endVoiceCall() { if (vapiInstance) vapiInstance.stop(); }
+    function endVoiceCall() { if (vapiInstance) { vapiInstance.stop(); } else { onCallEnded(); } }
 
     function onCallEnded() {
         stopCallTimer();
-        hideCallOverlay();
         vapiInstance = null;
-        var cb = $("sai-cb");
-        var ca = $("sai-ca");
-        if (cb) { cb.style.display = "flex"; cb.classList.remove("sai-ringing"); }
-        if (ca) ca.style.display = "none";
-        setVoiceBarsActive(false);
-        var inp = $("sai-in");
-        var sb = $("sai-sb");
-        if (inp) { inp.disabled = false; inp.placeholder = "Type your message"; }
-        if (sb) sb.style.pointerEvents = "";
+        var ava = $("sai-vc-ava");
+        if (ava) { ava.classList.remove("sai-vc-speaking"); }
+        hideVoiceUI();
+        var timer = $("sai-vc-timer");
+        if (timer) { timer.style.display = "none"; timer.textContent = "0:00"; }
+        setWaveBars(false);
+        var bars = document.querySelectorAll("#sai-vc-wave span");
+        bars.forEach(function (b) { b.style.height = ""; b.style.animation = ""; });
         var dur = callSeconds;
         var m = Math.floor(dur / 60);
         var s = dur % 60;
