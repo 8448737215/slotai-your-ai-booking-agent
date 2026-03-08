@@ -84,7 +84,7 @@ export default function Customize() {
     setColor(chatbot.primary_color || "#6ee7b7");
     setLogoUrl(chatbot.bot_avatar_url || "");
     setShowBooking(chatbot.show_booking ?? true);
-    setCharacter((chatbot as any).bot_character || "salon");
+    setCharacter(normalizeCharacter((chatbot as any).bot_character));
 
     const qp = chatbot.generated_quick_prompts as any[];
     if (qp?.length) {
