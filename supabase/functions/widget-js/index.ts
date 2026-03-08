@@ -40,8 +40,7 @@ const WIDGET_JS = `(function () {
     }
 
     var FALLBACK_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%23f97316'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='28' font-weight='700'%3EAI%3C/text%3E%3C/svg%3E";
-
-    window.__sai_fallback = FALLBACK_SVG;
+    var OE = "this.onerror=null;this.src='" + FALLBACK_SVG + "'";
 
     function loadFont() {
         if (document.getElementById("sai-font")) return;
