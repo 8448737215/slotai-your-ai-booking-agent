@@ -461,7 +461,7 @@ const WIDGET_JS = `(function () {
         setBrand(C.color);
         var fab = $("sai-widget").querySelector(".sai-fab");
         if (fab && !isOpen) {
-            fab.innerHTML = '<img src="' + esc(charImg()) + '" alt=""/><div class="sai-dot" style="display:none"></div>';
+            fab.innerHTML = '<div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div>';
         }
     }
 
