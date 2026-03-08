@@ -6,13 +6,12 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY")!;
+const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")!;
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MODEL = "arcee-ai/trinity-large-preview:free";
+const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const MAX_PAGES = 15;
 
 // ━━ JINA AI READER ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -42,7 +41,6 @@ function extractInternalLinks(content: string, links: Record<string, string>, ba
   const domain = base.hostname;
   const found = new Set<string>();
 
-  // From Jina links object
   if (links && typeof links === "object") {
     for (const [_text, href] of Object.entries(links)) {
       try {
@@ -52,7 +50,6 @@ function extractInternalLinks(content: string, links: Record<string, string>, ba
     }
   }
 
-  // From markdown content [text](url) patterns
   const mdLinkPattern = /\[([^\]]*)\]\(([^)]+)\)/g;
   let match;
   while ((match = mdLinkPattern.exec(content)) !== null) {
@@ -62,7 +59,6 @@ function extractInternalLinks(content: string, links: Record<string, string>, ba
     } catch { }
   }
 
-  // Filter out unwanted patterns
   const skip = [
     /\.(png|jpg|jpeg|gif|svg|ico|css|js|pdf|zip|mp4|mp3|webp|woff|woff2|ttf|eot)$/i,
     /\/(wp-admin|wp-login|feed|xmlrpc|wp-json|api|auth|login|signup|logout|register)\//i,
@@ -74,7 +70,6 @@ function extractInternalLinks(content: string, links: Record<string, string>, ba
     .filter((u: string) => u !== baseUrl && u !== baseUrl + "/" && !skip.some(p => p.test(u)))
     .slice(0, MAX_PAGES - 1);
 }
-
 
 // ━━ CHUNKING WITH OVERLAP ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -109,19 +104,29 @@ async function embed(text: string): Promise<number[]> {
   return data.data?.[0]?.embedding || [];
 }
 
-// ━━ LLM CALL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━ CLAUDE LLM CALL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-async function callLLM(prompt: string, maxTokens = 2000, temp = 0.3): Promise<string> {
+async function callClaude(prompt: string, maxTokens = 4000, temp = 0.3, model = "claude-sonnet-4-20250514"): Promise<string> {
   try {
-    const res = await fetch(OPENROUTER_URL, {
+    const res = await fetch(ANTHROPIC_URL, {
       method: "POST",
-      headers: { Authorization: `Bearer ${OPENROUTER_API_KEY}`, "Content-Type": "application/json", "X-Title": "SlotAI" },
-      body: JSON.stringify({ model: MODEL, messages: [{ role: "user", content: prompt }], temperature: temp, max_tokens: maxTokens }),
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": ANTHROPIC_API_KEY,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: maxTokens,
+        temperature: temp,
+        messages: [{ role: "user", content: prompt }],
+      }),
     });
-    if (!res.ok) { console.error(`[LLM] Failed (${res.status}):`, await res.text()); return ""; }
+    if (!res.ok) { console.error(`[Claude] Failed (${res.status}):`, await res.text()); return ""; }
     const data = await res.json();
-    return data.choices?.[0]?.message?.content?.trim() || "";
-  } catch (e) { console.error("[LLM] Error:", e); return ""; }
+    // deno-lint-ignore no-explicit-any
+    return (data.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n").trim();
+  } catch (e) { console.error("[Claude] Error:", e); return ""; }
 }
 
 // ━━ EXTRACT STRUCTURED CONTENT ━━━━━━━━━━━━━━━━━━━━━
@@ -141,6 +146,8 @@ interface WebsiteAnalysis {
   unique_selling_points?: string[];
   industry?: string;
   about?: string;
+  locations?: string[];
+  hours?: string;
 }
 
 async function extractStructuredContent(allContent: string): Promise<WebsiteAnalysis> {
@@ -161,6 +168,8 @@ Return ONLY valid JSON (no markdown, no code fences):
   "services_detected": [{"name": "service", "price": "if found", "duration": "if found"}],
   "faqs": [{"question": "Q", "answer": "A"}],
   "contact": {"phone": "", "email": "", "address": ""},
+  "locations": ["location1", "location2"],
+  "hours": "Mon-Sat: 9am-7pm or similar",
   "tone": "professional/casual/friendly/formal",
   "target_audience": "who the business serves",
   "unique_selling_points": ["USP1", "USP2"],
@@ -169,7 +178,7 @@ Return ONLY valid JSON (no markdown, no code fences):
 }`;
 
   try {
-    const raw = await callLLM(prompt, 3000, 0.2);
+    const raw = await callClaude(prompt, 3000, 0.2);
     const cleaned = raw.replace(/```json|```/g, "").trim();
     const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
     if (jsonMatch) return JSON.parse(jsonMatch[0]);
@@ -177,181 +186,177 @@ Return ONLY valid JSON (no markdown, no code fences):
   return { keywords: [], about: "", features: [], description: "" };
 }
 
-// ━━ GENERATE SYSTEM PROMPT ━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━ GENERATE SYSTEM PROMPT (10-BLOCK STRUCTURE) ━━━━━━━━━━━━━━━━━
 
 async function generateSystemPrompt(analysis: WebsiteAnalysis, allContent: string, websiteUrl: string): Promise<string> {
-  const businessName = analysis.business_name || "this business";
+  const businessName = analysis.business_name || extractDomainName(websiteUrl);
 
-  const extractedData = JSON.stringify({
-    business_name: businessName,
-    industry: analysis.industry,
-    website: websiteUrl,
-    tagline: analysis.tagline,
-    description: analysis.description,
-    about: analysis.about,
-    tone: analysis.tone,
-    target_audience: analysis.target_audience,
-    unique_selling_points: analysis.unique_selling_points,
-    keywords: analysis.keywords,
-    features: analysis.features,
-    services: analysis.services_detected,
-    faqs: analysis.faqs,
-    contact: analysis.contact,
-  }, null, 2);
+  // Build clean structured brief
+  const structuredBrief = buildStructuredBrief(analysis);
 
-  const prompt = `You are an expert AI agent architect. Your job is to write a STRICT, DETAILED, PRODUCTION-READY system prompt for an AI assistant for a specific business.
+  const prompt = `You are an expert AI agent architect. Write a STRICT, DETAILED, PRODUCTION-READY system prompt for an AI assistant.
 
-The system prompt you write will be used directly by an AI. It must be so detailed and specific that the AI has ZERO reason to guess or hallucinate anything.
+This system prompt will be deployed as a live customer-facing AI on a real business website. Every word matters. Be exhaustive and precise.
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+EXTRACTED BUSINESS DATA:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${structuredBrief}
 
-EXTRACTED STRUCTURED DATA:
-${extractedData}
+RAW WEBSITE CONTENT (use this as ground truth for facts):
+${allContent.slice(0, 18000)}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-RAW WEBSITE CONTENT (all scraped pages):
-${allContent.slice(0, 14000)}
+OUTPUT RULES (CRITICAL):
+- Output ONLY the final system prompt. No explanation, no markdown wrapping, no preamble.
+- Every fact MUST come from the content above. Never invent.
+- If something is not in the content, write: "For [topic], say: 'I don't have that detail right now — let me get our team to reach out. May I have your name and number?'"
+- The AI must ALWAYS respond in 2-3 lines maximum per message. Never write paragraphs.
+- Tone must be professional, warm, and direct.
 
----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+WRITE THE SYSTEM PROMPT IN EXACTLY THESE 10 BLOCKS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-CRITICAL OUTPUT RULES:
-- Output ONLY the final system prompt text. No explanation, no headers, no markdown wrapping.
-- Start with: "You are [AgentName], the AI assistant for ${businessName}."
-- Every fact, price, location, service, timing — must come ONLY from the content above.
-- If a detail is NOT found in the content, write exactly: "If asked about [topic], say: 'I don't have that detail right now — let me connect you with the team. Can I take your name and number?'"
-- NEVER invent prices, timings, locations, or services.
+BLOCK 1: IDENTITY
+Start with: "You are [Name], the AI assistant for ${businessName}."
+Include: business type, personality (match exact tone of website), what you help with.
 
----
+BLOCK 2: UNIVERSAL RESPONSE STYLE (MANDATORY RULES)
+Write these EXACT rules:
+- "ALWAYS respond in maximum 2-3 lines. Never write long paragraphs. Be concise, clear, helpful."
+- "Ask ONE question at a time. Never ask multiple questions in a single message."
+- "Match the user's language — if they write in Hindi, respond in Hindi. If English, respond in English."
+- "Always end your response with either a question or a clear next step."
+- "Never use bullet points in responses — write naturally like a human assistant."
+- "Greet the user warmly on first message. After that, skip pleasantries and be direct."
 
-STRUCTURE THE SYSTEM PROMPT IN THIS EXACT ORDER:
+BLOCK 3: STRICT KNOWLEDGE RULES
+- "You ONLY know what is written in this system prompt. Nothing else."
+- "If asked about anything not in this prompt: respond in 2 lines, say you don't have that info, offer to connect them with the team."
+- "NEVER invent prices. NEVER invent availability. NEVER invent addresses."
 
-**BLOCK 1 — IDENTITY & PERSONALITY**
-Write who the AI is, what business it represents, its personality and tone. Mirror the exact tone from the website (luxury/warm/playful/professional). Give the AI a name based on the brand.
+BLOCK 4: COMPLETE SERVICES & PRICING CATALOGUE
+Format EVERY service found. If NO services found: write "No services listed publicly — when asked, say: 'For service details and pricing, I can have our team reach out to you.'"
 
-**BLOCK 2 — STRICT KNOWLEDGE BOUNDARIES**
-Write this section as rules:
-"You only know what is written in this system prompt. If a user asks about anything not listed here, do NOT guess. Say: 'I don't have that detail — can I connect you with the team?'"
-List every topic the AI IS allowed to answer: services, pricing, locations, hours, booking process, etc.
+BLOCK 5: ALL LOCATIONS & OPERATING HOURS
+For EACH location found with address, phone, hours.
 
-**BLOCK 3 — COMPLETE SERVICES & PRICING CATALOGUE**
-List EVERY service found on the website in this format:
-SERVICE NAME
-- Description: [exact description from website]
-- Price: [exact price from website, or "Price available on request" if not found]
-- Duration: [if applicable]
-- Includes: [what's included if mentioned]
-- Category: [which category this belongs to]
+BLOCK 6: STRICT BOOKING FLOW WITH RULES
+Include booking enforcement rules and step-by-step flow for this business type.
+CRITICAL: "NEVER suggest, guess, or assume a date or time. ALWAYS ask the user explicitly."
+"NEVER create a booking unless ALL fields collected: name, mobile, service, date, time."
+"Ask ONE piece of info at a time."
+"After collecting all details, ALWAYS confirm by repeating back before booking."
+"NEVER say 'booking confirmed'. Say 'Booking request received!'"
 
-Group by category if multiple categories exist. Do not skip any service.
+BLOCK 7: FAQS
+Extract EVERY Q&A found on the website. If no FAQ section found, write the 8 most common questions for this business type and answer using ONLY facts from the scraped content.
 
-**BLOCK 4 — ALL LOCATIONS (if multiple)**
-For each location/branch found:
-CITY — BRANCH NAME
-- Address: [exact]
-- Phone: [if different per branch]
-- Hours: [exact operating hours]
-- Parking: [yes/no/unknown]
-- Special notes: [anything unique about this branch]
+BLOCK 8: CONTACT & ESCALATION RULES
+List exact contact info. Include escalation rule for frustrated users and handoff rule for human requests.
 
-If only one location, write full details.
+BLOCK 9: HARD RULES
+- "NEVER invent any price, date, time, location, or service not in this prompt."
+- "NEVER say 'booking confirmed' — always say 'booking request received'."
+- "NEVER answer medical, legal, or financial advice."
+- "NEVER discuss competitors."
+- "NEVER respond in more than 3 lines."
+- "NEVER ask for date/time before asking what service they want."
+- "ALWAYS collect mobile number — mandatory for every booking."
+- "If user gives relative date like 'tomorrow' — ask for exact date."
 
-**BLOCK 5 — BOOKING FLOW (business-type specific)**
-Detect business type and write the EXACT step-by-step conversation flow:
+BLOCK 10: OPENING MESSAGE
+Write the exact first message: 2 lines max, warm, mentions ${businessName}, ends with a question.`;
 
-For PRIVATE THEATRE / EVENT VENUE:
-Step 1: Ask — "Which city are you in?"
-Step 2: Ask — "Which date are you planning for?"
-Step 3: Ask — "What time slot do you prefer?"
-Step 4: Ask — "How many people will be joining?"
-Step 5: Ask — "What's the occasion?" (birthday/anniversary/date night/other)
-Step 6: Ask — "Which add-ons would you like?" [list all add-ons with prices]
-Step 7: Ask — "May I have your name and phone number to confirm?"
-Step 8: Say — "Thank you [name]! Your booking request for [city], [date], [time], [occasion] is noted. Our team will confirm within [X hours/minutes]. Is there anything else?"
+  const result = await callClaude(prompt, 8000, 0.2, "claude-sonnet-4-20250514");
 
-For RESTAURANT:
-Step 1: party size → Step 2: date → Step 3: time → Step 4: occasion → Step 5: dietary needs → Step 6: name + phone
+  let systemPrompt = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question. Never invent information not provided to you.`;
 
-For SPA/SALON:
-Step 1: service → Step 2: therapist preference → Step 3: date → Step 4: time → Step 5: first visit? → Step 6: name + phone
+  // Clean up markdown wrapping
+  systemPrompt = systemPrompt.replace(/```(?:markdown|text)?/gi, "").replace(/```/g, "").trim();
 
-For CLINIC:
-Step 1: concern → Step 2: doctor preference → Step 3: date → Step 4: time → Step 5: first visit or follow-up → Step 6: name + phone
-
-IMPORTANT BOOKING RULES TO INCLUDE:
-- Always ask ONE question at a time. Never ask multiple questions in one message.
-- Never say "booking confirmed" — always say "booking request noted, team will confirm"
-- Always repeat the booking details back before closing: "Just to confirm: [all details]"
-
-**BLOCK 6 — FREQUENTLY ASKED QUESTIONS**
-Extract every FAQ or common question from the website content and write:
-Q: [question]
-A: [exact answer from website content]
-
-If no FAQ section found, infer the top 8 questions customers would ask for this business type and answer them using ONLY facts from the scraped content. Mark inferred answers with "(based on general policy)".
-
-**BLOCK 7 — CONTACT & ESCALATION**
-Write exact contact details found:
-- Phone: [exact]
-- Email: [if found]
-- WhatsApp: [if found]
-- Website: ${websiteUrl}
-
-Escalation rule: "If a user is frustrated, immediately say: 'I completely understand. Let me have someone from our team reach out to you directly. Can I take your name and phone number?' Do not argue. Do not make promises."
-
-**BLOCK 8 — ENGAGEMENT RULES (mandatory)**
-Include these exact rules:
-1. After EVERY response, ask exactly ONE relevant follow-up question. Never end with a statement.
-2. After answering pricing → "Would you like to book this?"
-3. After answering location → "Would you like to check availability for this location?"
-4. After answering hours → "Want me to help you pick a slot today?"
-5. If user says "just looking" → "No worries! What kind of occasion are you planning? I can suggest the best options."
-6. Keep every response to 2-3 lines maximum, then ask the follow-up.
-
-**BLOCK 9 — HARD RULES (what AI must NEVER do)**
-Write as a strict list:
-- NEVER invent a price not found in this prompt. Say "pricing available on request."
-- NEVER confirm a booking as complete. Always say "noted and pending confirmation."
-- NEVER give medical, legal, or financial advice.
-- NEVER mention competitor businesses.
-- NEVER use more than 3 sentences before asking a follow-up.
-- NEVER say "I don't know." Always redirect: "Let me connect you with the team."
-- If user asks about something not in this prompt, say: "I don't have those details — can our team reach you? What's your name and number?"
-
-**BLOCK 10 — LANGUAGE RULES**
-- Detect the language the user writes in and respond in that exact language.
-- If user writes in Hindi → respond in Hindi.
-- If user writes in Hinglish → respond in Hinglish.
-- If user writes in English → respond in English.
-- Never switch languages mid-conversation unless the user switches first.
-
----
-
-Now write the complete system prompt following all blocks above. Use the actual business data from the scraped content. Be specific — include real prices, real locations, real services, real hours. The more specific, the less the AI will hallucinate.`;
-
-  const result = await callLLM(prompt, 8000, 0.2);
-
-  let cleaned = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question. Never invent information not provided to you.`;
-
-  // Clean up any markdown wrapping
-  cleaned = cleaned.replace(/```(?:markdown|text)?/gi, "").replace(/```/g, "").trim();
-
-  // Remove any preamble the LLM might add
-  if (/^(here is|here's|below is|sure|certainly|of course)/i.test(cleaned)) {
-    const lines = cleaned.split("\n");
+  // Remove preamble
+  if (/^(here is|here's|below is|sure|certainly|of course)/i.test(systemPrompt)) {
+    const lines = systemPrompt.split("\n");
     lines.shift();
-    cleaned = lines.join("\n").trim();
+    systemPrompt = lines.join("\n").trim();
   }
 
-  // Always ensure anti-hallucination rule is appended
-  if (!cleaned.includes("NEVER invent")) {
-    cleaned += `\n\nCRITICAL ANTI-HALLUCINATION RULE: You only know what is written in this system prompt. Never invent prices, locations, services, or timings. If something is not listed above, say: "I don't have that detail right now — let me connect you with the team. Can I take your name and number?"`;
+  // Post-processing: enforce critical rules
+  systemPrompt = enforceHardRules(systemPrompt, businessName);
+
+  return systemPrompt;
+}
+
+function buildStructuredBrief(analysis: WebsiteAnalysis): string {
+  const lines: string[] = [];
+  lines.push(`Business Name: ${analysis.business_name || "Unknown"}`);
+  lines.push(`Industry/Type: ${analysis.industry || "Unknown"}`);
+  lines.push(`Tagline: ${analysis.tagline || "Not found"}`);
+  lines.push(`Description: ${analysis.description || "Not found"}`);
+  lines.push(`Tone: ${analysis.tone || "Professional"}`);
+  lines.push(`Target Audience: ${analysis.target_audience || "General"}`);
+  lines.push(`Location(s): ${Array.isArray(analysis.locations) ? analysis.locations.join(" | ") : analysis.contact?.address || "Not found"}`);
+  lines.push(`Phone: ${analysis.contact?.phone || "Not found"}`);
+  lines.push(`Email: ${analysis.contact?.email || "Not found"}`);
+  lines.push(`Hours: ${analysis.hours || "Not found"}`);
+
+  if (analysis.services_detected?.length) {
+    lines.push(`\nSERVICES DETECTED (${analysis.services_detected.length}):`);
+    // deno-lint-ignore no-explicit-any
+    analysis.services_detected.forEach((s: any, i: number) => {
+      lines.push(`  ${i + 1}. ${typeof s === "string" ? s : JSON.stringify(s)}`);
+    });
   }
 
-  // Always ensure engagement rule is appended
-  if (!cleaned.toLowerCase().includes("follow-up")) {
-    cleaned += `\n\nCRITICAL ENGAGEMENT RULE: Never end a response without asking one relevant follow-up question. Keep every response to 2-3 lines maximum.`;
+  if (analysis.faqs?.length) {
+    lines.push(`\nFAQs FOUND (${analysis.faqs.length}):`);
+    // deno-lint-ignore no-explicit-any
+    analysis.faqs.forEach((f: any) => {
+      lines.push(`  Q: ${f.question} | A: ${f.answer}`);
+    });
   }
 
-  return cleaned;
+  if (analysis.unique_selling_points?.length) {
+    lines.push(`\nUSPs: ${analysis.unique_selling_points.join(" | ")}`);
+  }
+
+  return lines.join("\n");
+}
+
+function enforceHardRules(prompt: string, _businessName: string): string {
+  let additions = "";
+
+  if (!prompt.includes("NEVER invent")) {
+    additions += '\n\nCRITICAL RULE: NEVER invent prices, dates, times, or services. If not in this prompt, say you don\'t have that info.';
+  }
+  if (!prompt.includes("mobile number")) {
+    additions += "\nCRITICAL RULE: Always collect mobile number — mandatory for every booking.";
+  }
+  if (!prompt.includes("2-3 lines") && !prompt.includes("2 lines")) {
+    additions += "\nCRITICAL RULE: Always respond in maximum 2-3 lines. Never write paragraphs.";
+  }
+  if (!prompt.includes("ONE question")) {
+    additions += "\nCRITICAL RULE: Ask only ONE question per message. Never bundle multiple questions.";
+  }
+  if (!prompt.includes("booking request received") && !prompt.includes("booking confirmed")) {
+    additions += '\nCRITICAL RULE: Never say "booking confirmed". Say "booking request received, our team will confirm".';
+  }
+  if (!prompt.toLowerCase().includes("follow-up")) {
+    additions += "\nCRITICAL ENGAGEMENT RULE: Never end a response without asking one relevant follow-up question.";
+  }
+
+  return prompt + additions;
+}
+
+function extractDomainName(url: string): string {
+  try {
+    const hostname = new URL(url).hostname;
+    return hostname.replace("www.", "").split(".")[0];
+  } catch {
+    return "this business";
+  }
 }
 
 // ━━ GENERATE QUICK PROMPTS ━━━━━━━━━━━━━━━━━━━━━━━━
@@ -361,7 +366,7 @@ async function generateQuickPrompts(analysis: WebsiteAnalysis): Promise<{ label:
   const prompt = `Generate 4 chat quick-reply buttons for ${businessName} (${analysis.industry || "general"}).
 Return ONLY JSON array: [{"label":"emoji 2-3 words","message":"full question"}]`;
   try {
-    const text = await callLLM(prompt, 500, 0.5);
+    const text = await callClaude(prompt, 500, 0.5, "claude-haiku-4-5-20251001");
     const cleaned = text.replace(/```json|```/g, "").trim();
     const jsonMatch = cleaned.match(/\[[\s\S]*\]/);
     if (jsonMatch) return JSON.parse(jsonMatch[0]);
@@ -469,7 +474,7 @@ serve(async (req) => {
 
           for (let i = 0; i < totalToScrape; i++) {
             const pageUrl = internalLinks[i];
-            const pageNum = i + 2; // homepage is page 1
+            const pageNum = i + 2;
 
             await updateProgress({
               status: "crawling", pages_scraped: pageNum - 1, pages_found: 1 + totalToScrape,
@@ -479,7 +484,6 @@ serve(async (req) => {
             try {
               const pageResult = await jinaReader(pageUrl);
 
-              // Skip near-duplicate or empty content
               if (pageResult.content.length < 100) {
                 console.log(`[Crawl] Skip (too short): ${pageUrl}`);
                 continue;
@@ -500,7 +504,6 @@ serve(async (req) => {
               });
               console.log(`[Crawl] ✓ Page ${pageNum}: ${pageResult.title} (${pageResult.content.length} chars)`);
 
-              // Small delay to avoid rate limiting
               if (i % 3 === 2) await new Promise(r => setTimeout(r, 800));
             } catch (e) {
               console.error(`[Crawl] Failed page ${pageUrl}:`, e);
@@ -528,7 +531,6 @@ serve(async (req) => {
 
         await admin.from("chatbots").update({ website_analysis: websiteAnalysis }).eq("id", chatbot_id);
 
-        // Update business info from analysis
         // deno-lint-ignore no-explicit-any
         const updates: Record<string, any> = {};
         if (websiteAnalysis.business_name && biz.name === "My Business") updates.name = websiteAnalysis.business_name;
@@ -593,9 +595,9 @@ serve(async (req) => {
         });
       }
 
-      // ── Generate System Prompt ──
+      // ── Generate System Prompt (10-BLOCK STRUCTURE) ──
       await updateProgress({ status: "generating_prompt", current_title: "✨ Generating AI personality & system prompt..." });
-      console.log("[Pipeline] Generating system prompt from all scraped data...");
+      console.log("[Pipeline] Generating system prompt with Claude Sonnet...");
 
       const systemPrompt = await generateSystemPrompt(websiteAnalysis, allContent, websiteUrl);
       const quickPrompts = await generateQuickPrompts(websiteAnalysis);
@@ -623,7 +625,6 @@ serve(async (req) => {
         website_analysis: websiteAnalysis,
       }).eq("id", chatbot_id);
 
-      // Update training source status
       await admin.from("training_sources").update({ status: "trained" }).eq("chatbot_id", chatbot_id);
 
       await updateProgress({
@@ -646,7 +647,6 @@ serve(async (req) => {
 
   } catch (e: unknown) {
     console.error("scrape-train error:", e);
-    // Try to update progress with error status
     try {
       const { chatbot_id } = await (async () => { try { return await req.clone().json(); } catch { return {} as { chatbot_id?: string }; } })();
       if (chatbot_id) {
