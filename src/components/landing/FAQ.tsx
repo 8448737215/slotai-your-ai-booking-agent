@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
-import { ChevronDown } from "lucide-react";
+import { Plus, Minus } from "lucide-react";
 
 const faqs = [
-  { q: "How long does setup take?", a: "About 5 minutes. Enter your URL, our AI scans your site, and your agent is ready. No coding needed." },
-  { q: "Does it work with my website builder?", a: "Yes. SlotAI works with WordPress, Shopify, Squarespace, Wix, Webflow, and any custom website. Just paste a 2-line embed code." },
-  { q: "How does voice AI calling work?", a: "Forward your business phone to our AI number. It answers calls in natural voice, handles FAQs, and books appointments automatically." },
-  { q: "Can I customize the AI's personality?", a: "Absolutely. Set the tone, language, and behavior. The AI adapts to your brand voice — professional, friendly, or casual." },
-  { q: "Is my data secure?", a: "100%. All data is encrypted, GDPR compliant, and never shared. Your customer conversations stay private." },
-  { q: "What happens if the AI can't answer?", a: "It gracefully hands off to your team via email or chat notification. No customer is ever left hanging." },
+  { q: "Do I need a developer to set this up?", a: "Not at all. Just enter your website URL, customize your agent, and paste a single script tag on your site. The whole process takes under 5 minutes." },
+  { q: "How does the AI learn about my business?", a: "SlotAI automatically crawls your website and all subdomains. It reads your services, pricing, hours, location, and FAQs — then uses that to answer customer questions accurately." },
+  { q: "What websites is this compatible with?", a: "Any website! WordPress, Shopify, Wix, Squarespace, custom HTML — if you can paste a script tag, you can use SlotAI." },
+  { q: "How does the voice agent work?", a: "Simply forward your business phone number to SlotAI. When customers call, our AI picks up, answers questions, and books appointments — handling unlimited concurrent calls." },
+  { q: "Can I customize how the AI responds?", a: "Yes! You can set the tone, personality, and specific responses. You can also add custom instructions and override answers for specific questions." },
+  { q: "What happens when the AI can't answer?", a: "The AI gracefully lets the customer know and offers to connect them with a human. You get notified immediately so you can follow up." },
+  { q: "Is my customer data safe?", a: "Absolutely. We use bank-level encryption, never share data with third parties, and are fully GDPR compliant. Your data is yours." },
+  { q: "Can I cancel anytime?", a: "Yes, no contracts. Cancel anytime from your dashboard. Your free plan stays active forever even if you downgrade." },
 ];
 
 export default function FAQ() {
@@ -16,29 +18,41 @@ export default function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
-    <section ref={ref} className="fade-in-section py-24 md:py-32 bg-muted">
+    <section ref={ref} className="fade-in-section py-20 md:py-28">
       <div className="max-w-3xl mx-auto px-6">
         <div className="text-center mb-14">
-          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold mb-4">FAQ</p>
-          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-foreground leading-[1.1] tracking-[-0.02em]">
-            Got questions?
+          <p className="text-sm uppercase tracking-widest text-muted-foreground mb-3 font-medium">FAQ</p>
+          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl">
+            Questions?
             <br />
-            We've got answers.
+            <span className="italic">We're Glad You Asked.</span>
           </h2>
         </div>
 
         <div className="space-y-2">
           {faqs.map((faq, i) => (
-            <div key={i} className="rounded-[16px] border border-foreground/[0.07] bg-card overflow-hidden">
-              <button onClick={() => setOpenIndex(openIndex === i ? null : i)} className="w-full flex items-center justify-between px-6 py-5 text-left">
-                <span className="text-sm font-semibold text-foreground pr-4">{faq.q}</span>
-                <ChevronDown className={`w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-300 ${openIndex === i ? "rotate-180" : ""}`} />
-              </button>
-              {openIndex === i && (
-                <div className="px-6 pb-5">
-                  <p className="text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
+            <div
+              key={i}
+              className={`rounded-xl border transition-all duration-200 ${
+                openIndex === i ? "border-foreground/10 bg-card shadow-sm" : "border-border bg-transparent hover:bg-card/50"
+              }`}
+            >
+              <button
+                onClick={() => setOpenIndex(openIndex === i ? null : i)}
+                className="w-full flex items-center justify-between px-5 py-4 text-left"
+              >
+                <span className="text-sm font-medium pr-4">{faq.q}</span>
+                <div className={`w-6 h-6 rounded-full border border-border flex items-center justify-center shrink-0 transition-colors ${openIndex === i ? "bg-primary border-primary" : ""}`}>
+                  {openIndex === i ? (
+                    <Minus className={`w-3 h-3 ${openIndex === i ? "text-primary-foreground" : "text-muted-foreground"}`} />
+                  ) : (
+                    <Plus className="w-3 h-3 text-muted-foreground" />
+                  )}
                 </div>
-              )}
+              </button>
+              <div className={`overflow-hidden transition-all duration-300 ${openIndex === i ? "max-h-40 pb-4 px-5" : "max-h-0"}`}>
+                <p className="text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
+              </div>
             </div>
           ))}
         </div>

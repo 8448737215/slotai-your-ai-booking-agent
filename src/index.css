@@ -2,55 +2,69 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://api.fontshare.com/v2/css?f[]=clash-display@200,300,400,500,600,700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
-
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 5%;
+    --background: 40 20% 98%;
+    --foreground: 0 0% 4%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 5%;
+    --card-foreground: 0 0% 4%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 5%;
-    --primary: 0 0% 5%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 5%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
-    --accent: 0 0% 96%;
-    --accent-foreground: 0 0% 5%;
+    --popover-foreground: 0 0% 4%;
+    --primary: 0 0% 4%;
+    --primary-foreground: 40 20% 98%;
+    --secondary: 40 13% 95%;
+    --secondary-foreground: 0 0% 4%;
+    --muted: 40 13% 95%;
+    --muted-foreground: 0 0% 42%;
+    --accent: 40 13% 95%;
+    --accent-foreground: 0 0% 4%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 0% / 0.08;
-    --input: 0 0% 0% / 0.08;
-    --ring: 0 0% 5%;
+    --border: 40 13% 90%;
+    --input: 40 13% 90%;
+    --ring: 0 0% 4%;
     --radius: 0.75rem;
     --green: 142 72% 36%;
     --green-foreground: 0 0% 100%;
+    --surface-dark: 0 0% 4%;
+    --surface-dark-foreground: 0 0% 96%;
+
+    --sidebar-background: 0 0% 4%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 0 0% 100%;
+    --sidebar-primary-foreground: 0 0% 4%;
+    --sidebar-accent: 0 0% 10%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 15%;
+    --sidebar-ring: 0 0% 100%;
+    --sidebar-muted: 0 0% 54%;
+
     --amber: 32 95% 44%;
     --amber-foreground: 0 0% 100%;
     --blue: 217 91% 60%;
     --blue-foreground: 0 0% 100%;
-    --brand: 0 0% 5%;
-    --brand-foreground: 0 0% 100%;
+  }
 
-    --surface-dark: 0 0% 97%;
-    --surface-dark-foreground: 0 0% 10%;
-    --bg-2: 0 0% 97%;
-    --bg-3: 0 0% 100%;
-    --bg-4: 0 0% 95%;
-
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 0 0% 10%;
-    --sidebar-primary: 0 0% 5%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 0% 95%;
-    --sidebar-accent-foreground: 0 0% 10%;
-    --sidebar-border: 0 0% 90%;
-    --sidebar-ring: 0 0% 5%;
-    --sidebar-muted: 0 0% 50%;
+  .dark {
+    --background: 0 0% 4%;
+    --foreground: 40 20% 98%;
+    --card: 0 0% 7%;
+    --card-foreground: 40 20% 98%;
+    --popover: 0 0% 7%;
+    --popover-foreground: 40 20% 98%;
+    --primary: 40 20% 98%;
+    --primary-foreground: 0 0% 4%;
+    --secondary: 0 0% 12%;
+    --secondary-foreground: 40 20% 98%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 65%;
+    --accent: 0 0% 12%;
+    --accent-foreground: 40 20% 98%;
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 15%;
+    --input: 0 0% 15%;
+    --ring: 40 20% 83%;
   }
 }
 
@@ -68,11 +82,10 @@
 
 @layer utilities {
   .font-heading {
-    font-family: 'Clash Display', sans-serif;
-    font-weight: 600;
+    font-family: 'Instrument Serif', serif;
   }
   .font-body {
-    font-family: 'Inter', sans-serif;
+    font-family: 'DM Sans', sans-serif;
   }
   .font-mono {
     font-family: 'DM Mono', monospace;
@@ -81,34 +94,20 @@
 
 /* Dot grid background */
 .dot-grid {
-  background-image: radial-gradient(circle, rgba(0,0,0,0.04) 1px, transparent 1px);
+  background-image: radial-gradient(circle, hsl(var(--border)) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
 /* Scroll fade-in animation */
 .fade-in-section {
   opacity: 0;
-  transform: translateY(24px);
+  transform: translateY(20px);
   transition: opacity 0.6s ease-out, transform 0.6s ease-out;
 }
 .fade-in-section.visible {
   opacity: 1;
   transform: translateY(0);
 }
-
-/* Stagger children */
-.stagger-children > * {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.5s ease-out, transform 0.5s ease-out;
-}
-.stagger-children.visible > *:nth-child(1) { transition-delay: 0s; opacity: 1; transform: translateY(0); }
-.stagger-children.visible > *:nth-child(2) { transition-delay: 0.08s; opacity: 1; transform: translateY(0); }
-.stagger-children.visible > *:nth-child(3) { transition-delay: 0.08s; opacity: 1; transform: translateY(0); }
-.stagger-children.visible > *:nth-child(4) { transition-delay: 0.16s; opacity: 1; transform: translateY(0); }
-.stagger-children.visible > *:nth-child(5) { transition-delay: 0.24s; opacity: 1; transform: translateY(0); }
-.stagger-children.visible > *:nth-child(6) { transition-delay: 0.32s; opacity: 1; transform: translateY(0); }
-.stagger-children.visible > *:nth-child(7) { transition-delay: 0.4s; opacity: 1; transform: translateY(0); }
 
 /* Marquee */
 @keyframes marquee {
@@ -147,6 +146,19 @@
 .typing-dot-2 { animation: typing-dot 1.4s ease-in-out 0.2s infinite; }
 .typing-dot-3 { animation: typing-dot 1.4s ease-in-out 0.4s infinite; }
 
+/* Stagger children */
+.stagger-children > * {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.4s ease-out, transform 0.4s ease-out;
+}
+.stagger-children.visible > *:nth-child(1) { transition-delay: 0s; opacity: 1; transform: translateY(0); }
+.stagger-children.visible > *:nth-child(2) { transition-delay: 0.1s; opacity: 1; transform: translateY(0); }
+.stagger-children.visible > *:nth-child(3) { transition-delay: 0.2s; opacity: 1; transform: translateY(0); }
+.stagger-children.visible > *:nth-child(4) { transition-delay: 0.3s; opacity: 1; transform: translateY(0); }
+.stagger-children.visible > *:nth-child(5) { transition-delay: 0.4s; opacity: 1; transform: translateY(0); }
+.stagger-children.visible > *:nth-child(6) { transition-delay: 0.5s; opacity: 1; transform: translateY(0); }
+
 /* Floating animation */
 @keyframes float {
   0%, 100% { transform: translateY(0px); }
@@ -154,6 +166,32 @@
 }
 .animate-float {
   animation: float 4s ease-in-out infinite;
+}
+.animate-float-delayed {
+  animation: float 4s ease-in-out 1s infinite;
+}
+.animate-float-slow {
+  animation: float 6s ease-in-out 0.5s infinite;
+}
+
+/* Gentle spin */
+@keyframes gentle-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.animate-gentle-spin {
+  animation: gentle-spin 20s linear infinite;
+}
+
+/* Shimmer */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.animate-shimmer {
+  background: linear-gradient(90deg, transparent 30%, hsl(var(--foreground) / 0.05) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: shimmer 3s ease-in-out infinite;
 }
 
 /* Chat message slide in */
@@ -172,36 +210,31 @@
   animation: slide-in-right 0.4s ease-out forwards;
 }
 
-/* Lift card hover */
-.lift-card {
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-.lift-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 40px -8px rgba(0,0,0,0.12);
-}
-
-/* Glow ring */
-@keyframes glow-ring {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0.1); }
-  50% { box-shadow: 0 0 0 12px rgba(0,0,0,0); }
-}
-.animate-glow-ring {
-  animation: glow-ring 3s ease-in-out infinite;
-}
-
-/* Tab underline */
-.tab-active {
+/* Gradient border */
+.gradient-border {
   position: relative;
+  background: hsl(var(--card));
+  border-radius: var(--radius);
 }
-.tab-active::after {
+.gradient-border::before {
   content: '';
   position: absolute;
-  bottom: -2px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 60%;
-  height: 2px;
-  background: hsl(var(--brand));
-  border-radius: 1px;
+  inset: -1px;
+  border-radius: calc(var(--radius) + 1px);
+  background: linear-gradient(135deg, hsl(var(--border)), hsl(var(--foreground) / 0.15), hsl(var(--border)));
+  z-index: -1;
+}
+
+/* Number counter animation */
+@keyframes count-up {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.animate-count-up {
+  animation: count-up 0.6s ease-out forwards;
+}
+
+/* Glow effect */
+.glow-sm {
+  box-shadow: 0 0 20px -5px hsl(var(--foreground) / 0.08);
 }

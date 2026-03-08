@@ -1,39 +1,29 @@
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
 
 const logos = [
-  "Shopify", "Squarespace", "Wix", "Square", "Calendly",
-  "WordPress", "Webflow", "Stripe", "Google", "Notion",
+  "Glamour Studio", "MedCare Clinic", "Zen Spa", "Bistro 24",
+  "FitLife Gym", "Peak Coaching", "Urban Salon", "Dr. Patel's",
+  "The Yoga Room", "Fresh Bites",
 ];
 
 export default function LogoStrip() {
   const ref = useScrollFadeIn();
 
   return (
-    <section
-      ref={ref}
-      className="fade-in-section py-8 border-y border-foreground/[0.06] bg-muted overflow-hidden"
-    >
-      <div className="max-w-6xl mx-auto px-6 flex items-center gap-10">
-        <p className="text-xs text-muted-foreground whitespace-nowrap shrink-0 font-medium hidden sm:block">
-          Teams of all sizes trust SlotAI
-        </p>
-        <div
-          className="flex-1 overflow-hidden relative"
-          style={{
-            maskImage: "linear-gradient(90deg, transparent 0%, black 10%, black 90%, transparent 100%)",
-            WebkitMaskImage: "linear-gradient(90deg, transparent 0%, black 10%, black 90%, transparent 100%)",
-          }}
-        >
-          <div className="flex gap-12 animate-marquee w-max">
-            {[...logos, ...logos].map((name, i) => (
-              <span
-                key={`${name}-${i}`}
-                className="text-sm font-semibold text-foreground/20 hover:text-foreground/40 transition-colors whitespace-nowrap select-none"
-              >
-                {name}
-              </span>
-            ))}
-          </div>
+    <section ref={ref} className="fade-in-section py-10 border-y border-border">
+      <p className="text-center text-xs uppercase tracking-widest text-muted-foreground mb-6 font-medium">
+        Trusted by businesses across every industry
+      </p>
+      <div className="overflow-hidden">
+        <div className="flex animate-marquee whitespace-nowrap">
+          {[...logos, ...logos].map((name, i) => (
+            <div
+              key={i}
+              className="inline-flex items-center justify-center mx-10 opacity-30 hover:opacity-70 transition-opacity"
+            >
+              <span className="font-mono text-sm tracking-wide text-foreground">{name}</span>
+            </div>
+          ))}
         </div>
       </div>
     </section>

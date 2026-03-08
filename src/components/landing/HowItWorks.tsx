@@ -1,96 +1,61 @@
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
-import { useState } from "react";
-import { Globe, Brain, Rocket, Check } from "lucide-react";
+import { Globe, Sparkles, Code, ArrowRight } from "lucide-react";
 
 const steps = [
   {
-    id: "url",
     num: "01",
-    label: "Add Your URL",
     icon: Globe,
-    heading: "Paste your website URL",
-    description: "Just enter your website address. Our AI crawler scans every page, understands your services, pricing, and brand voice.",
-    bullets: ["Auto-discovers all pages", "Extracts services & pricing", "Learns your brand tone", "Works with any website"],
+    title: "Paste your website URL",
+    desc: "SlotAI crawls every page and subdomain, extracts your services, pricing, hours, and FAQs automatically.",
     visual: (
-      <div className="rounded-[16px] border border-foreground/[0.07] bg-muted p-6">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-2 h-2 rounded-full bg-foreground animate-pulse-dot" />
-          <span className="text-[11px] text-foreground font-mono font-medium">Scanning...</span>
-        </div>
-        <div className="bg-background rounded-xl px-4 py-3 border border-foreground/[0.06] mb-3">
+      <div className="mt-4 rounded-xl border border-border bg-muted/50 p-4">
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
+          <Globe className="w-4 h-4 text-muted-foreground" />
           <span className="text-sm text-muted-foreground font-mono">https://yourbusiness.com</span>
         </div>
-        <div className="space-y-2">
-          {["Homepage", "Services", "About Us", "Contact"].map((page, i) => (
-            <div key={page} className="flex items-center gap-2 text-xs">
-              <Check className="w-3 h-3 text-green" />
-              <span className="text-muted-foreground">{page}</span>
-              <span className="ml-auto text-[10px] text-muted-foreground/50 font-mono">{(i + 1) * 12}s</span>
-            </div>
-          ))}
+        <div className="mt-3 flex items-center gap-2">
+          <div className="h-1.5 flex-1 rounded-full bg-green/20 overflow-hidden">
+            <div className="h-full w-3/4 rounded-full bg-green animate-shimmer" />
+          </div>
+          <span className="text-xs text-green font-medium">Scanning...</span>
         </div>
       </div>
     ),
   },
   {
-    id: "learn",
     num: "02",
-    label: "AI Learns",
-    icon: Brain,
-    heading: "AI trains on your content",
-    description: "Our AI processes your entire website, building deep understanding of your business, services, FAQs, and booking flow.",
-    bullets: ["Natural language processing", "Service & availability mapping", "FAQ auto-generation", "Custom personality training"],
+    icon: Sparkles,
+    title: "Review & customize",
+    desc: "Preview extracted info, set your services, availability, and tweak AI personality and responses.",
     visual: (
-      <div className="rounded-[16px] border border-foreground/[0.07] bg-muted p-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Brain className="w-4 h-4 text-foreground" />
-          <span className="text-[11px] text-muted-foreground font-medium">Training AI Agent...</span>
-        </div>
-        <div className="space-y-3">
-          {[
-            { label: "Content Analysis", pct: 100 },
-            { label: "Service Mapping", pct: 85 },
-            { label: "FAQ Generation", pct: 60 },
-          ].map((item) => (
-            <div key={item.label}>
-              <div className="flex justify-between text-[11px] mb-1.5">
-                <span className="text-muted-foreground">{item.label}</span>
-                <span className="text-foreground font-mono">{item.pct}%</span>
-              </div>
-              <div className="h-1.5 bg-foreground/[0.06] rounded-full overflow-hidden">
-                <div className="h-full bg-foreground rounded-full" style={{ width: `${item.pct}%` }} />
-              </div>
-            </div>
-          ))}
+      <div className="mt-4 rounded-xl border border-border bg-muted/50 p-4 space-y-2">
+        {["Business Name", "Services", "Hours"].map((label) => (
+          <div key={label} className="flex items-center gap-3">
+            <span className="text-xs text-muted-foreground w-24 shrink-0">{label}</span>
+            <div className="flex-1 h-6 rounded bg-card border border-border" />
+          </div>
+        ))}
+        <div className="flex justify-end pt-1">
+          <div className="text-xs bg-primary text-primary-foreground rounded-full px-3 py-1">Create Agent ✨</div>
         </div>
       </div>
     ),
   },
   {
-    id: "live",
     num: "03",
-    label: "Go Live",
-    icon: Rocket,
-    heading: "Embed & go live instantly",
-    description: "Copy two lines of code. Paste into your website. Your AI agent is live and handling bookings in minutes.",
-    bullets: ["2-line embed code", "Works on any platform", "Instant activation", "Zero maintenance"],
+    icon: Code,
+    title: "Embed & go live",
+    desc: "Paste one script tag on your site. Or forward your phone number. Your AI agent is live instantly.",
     visual: (
-      <div className="rounded-[16px] border border-foreground/[0.07] bg-muted p-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Rocket className="w-4 h-4 text-green" />
-          <span className="text-[11px] text-green font-medium">Live & Active</span>
-        </div>
-        <div className="bg-background rounded-xl p-4 border border-foreground/[0.06] font-mono text-[11px] leading-relaxed">
-          <span className="text-muted-foreground">{'<'}</span>
-          <span className="text-foreground">script</span>
-          <span className="text-muted-foreground">{' src='}</span>
-          <span className="text-green">"slotai.js"</span>
-          <span className="text-muted-foreground">{'>'}</span>
-          <br />
-          <span className="text-muted-foreground">{'</'}</span>
-          <span className="text-foreground">script</span>
-          <span className="text-muted-foreground">{'>'}</span>
-        </div>
+      <div className="mt-4 rounded-xl border border-border bg-surface-dark text-surface-dark-foreground p-4 font-mono text-xs leading-relaxed">
+        <span className="text-muted-foreground">&lt;</span>
+        <span className="text-green">script</span>
+        <span className="text-muted-foreground"> src=</span>
+        <span className="text-blue">"slotai.in/widget.js"</span>
+        <span className="text-muted-foreground">&gt;&lt;/</span>
+        <span className="text-green">script</span>
+        <span className="text-muted-foreground">&gt;</span>
+        <div className="mt-2 text-green/70">{"// That's it. You're done. 🎉"}</div>
       </div>
     ),
   },
@@ -98,53 +63,52 @@ const steps = [
 
 export default function HowItWorks() {
   const ref = useScrollFadeIn();
-  const [activeTab, setActiveTab] = useState("url");
-  const current = steps.find((s) => s.id === activeTab)!;
 
   return (
-    <section ref={ref} id="how-it-works" className="fade-in-section py-24 md:py-32">
-      <div className="max-w-5xl mx-auto px-6">
-        <div className="text-center mb-14">
-          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold mb-4">HOW IT WORKS</p>
-          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-foreground leading-[1.1] tracking-[-0.02em]">
-            Three steps to
+    <section ref={ref} id="how-it-works" className="fade-in-section py-20 md:py-28 bg-muted">
+      <div className="max-w-6xl mx-auto px-6">
+        <div className="text-center mb-16">
+          <p className="text-sm uppercase tracking-widest text-muted-foreground mb-3 font-medium">How it works</p>
+          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl mb-4">
+            Get started with our simple
             <br className="hidden sm:block" />
-            fully automated bookings.
+            <span className="italic">3 step process</span>
           </h2>
         </div>
 
-        <div className="flex justify-center gap-2 mb-12">
-          {steps.map((step) => (
-            <button
-              key={step.id}
-              onClick={() => setActiveTab(step.id)}
-              className={`inline-flex items-center gap-2 text-sm font-medium px-5 py-3 rounded-full border transition-all duration-300 ${
-                activeTab === step.id
-                  ? "bg-foreground text-background border-foreground"
-                  : "bg-transparent text-muted-foreground border-foreground/[0.08] hover:border-foreground/20"
-              }`}
-            >
-              <step.icon className="w-4 h-4" />
-              {step.label}
-            </button>
+        <div className="grid md:grid-cols-3 gap-6">
+          {steps.map((step, i) => (
+            <div key={step.num} className="relative group">
+              <div className="rounded-2xl border border-border bg-card p-6 h-full hover:-translate-y-1 transition-transform duration-300">
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="text-3xl font-heading text-muted-foreground/30">{step.num}</span>
+                  <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
+                    <step.icon className="w-5 h-5" />
+                  </div>
+                </div>
+                <h3 className="text-lg font-semibold mb-2">{step.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
+                {step.visual}
+              </div>
+              {/* Arrow between cards */}
+              {i < steps.length - 1 && (
+                <div className="hidden md:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10">
+                  <div className="w-6 h-6 rounded-full bg-border flex items-center justify-center">
+                    <ArrowRight className="w-3 h-3 text-muted-foreground" />
+                  </div>
+                </div>
+              )}
+            </div>
           ))}
         </div>
 
-        <div className="grid md:grid-cols-2 gap-10 items-center">
-          <div>
-            <div className="text-[80px] font-heading text-foreground/[0.06] leading-none mb-4">{current.num}</div>
-            <h3 className="text-2xl font-heading text-foreground mb-3">{current.heading}</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed mb-6">{current.description}</p>
-            <div className="space-y-3">
-              {current.bullets.map((b) => (
-                <div key={b} className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-foreground shrink-0" />
-                  <span className="text-sm text-foreground/60">{b}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div>{current.visual}</div>
+        <div className="text-center mt-12">
+          <a
+            href="/login"
+            className="inline-flex items-center gap-2 font-medium bg-primary text-primary-foreground rounded-full px-7 py-3 text-base hover:scale-[1.02] transition-transform"
+          >
+            Start for Free <ArrowRight className="w-4 h-4" />
+          </a>
         </div>
       </div>
     </section>
