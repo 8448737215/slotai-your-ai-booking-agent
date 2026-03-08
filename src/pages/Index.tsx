@@ -41,6 +41,7 @@ const Index = () => {
       <FeaturesGrid />
       <BookDemo />
       <VoiceAgent />
+      <WebsiteDemo />
       <DashboardPreview />
       <Testimonials />
       <Pricing />
