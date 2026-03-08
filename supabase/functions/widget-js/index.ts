@@ -662,6 +662,8 @@ const WIDGET_JS = `(function () {
         showCallOverlay("Connecting...", "Fetching your AI assistant config");
 
         try {
+            micWarmupStream = await warmupMic();
+
             var res = await fetch(SUPABASE_URL + "/functions/v1/voice-token?chatbot_id=" + CHATBOT_ID, {
                 headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
             });
