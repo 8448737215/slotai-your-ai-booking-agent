@@ -52,6 +52,7 @@ const App = () => (
               <Route path="embed" element={<Embed />} />
               <Route path="availability" element={<Availability />} />
               <Route path="profile" element={<Profile />} />
+              <Route path="subscription" element={<Subscription />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
