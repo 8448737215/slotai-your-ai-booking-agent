@@ -154,7 +154,7 @@ export default function Customize() {
       welcome_message: welcome,
       primary_color: color,
       show_booking: showBooking,
-      bot_avatar_url: logoUrl || null,
+      bot_avatar_url: null,
       bot_character: normalizedCharacter,
       generated_quick_prompts: prompts as any,
     }).eq("id", chatbot.id);
