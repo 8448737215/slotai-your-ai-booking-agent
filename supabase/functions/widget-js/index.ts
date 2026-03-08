@@ -65,7 +65,7 @@ const WIDGET_JS = `(function () {
     function characterKey(raw) {
         if (!raw) return "salon";
         var v = String(raw).toLowerCase().trim();
-        v = v.replace(/\.png$/i, "").replace(/[_\s-]/g, "");
+        v = v.replace(/\\.png$/i, "").replace(/[_\\s-]/g, "");
         if (v === "realestate" || v === "realestateagent") return "realestate";
         if (v === "restaurant" || v === "cafe") return "chef";
         if (v === "beauty") return "salon";
