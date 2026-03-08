@@ -866,9 +866,9 @@ const WIDGET_JS = `(function () {
                 }
                 welcome();
                 showQP(C.prompts);
-                schedulePopup();
+                if (window.SlotAI && window.SlotAI.autoOpen) { setTimeout(open, 600); } else { schedulePopup(); }
             })
-            .catch(function (e) { console.error("[SlotAI] Config:", e); welcome(); schedulePopup(); });
+            .catch(function (e) { console.error("[SlotAI] Config:", e); welcome(); if (window.SlotAI && window.SlotAI.autoOpen) { setTimeout(open, 600); } else { schedulePopup(); } });
     }
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
