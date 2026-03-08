@@ -28,16 +28,16 @@ const WIDGET_JS = `(function () {
     var CHAR_IDS = ["salon","doctor","hotel","chef","fitness","realestate","spa","auto","education","dental"];
 
     var CHAR_EMOJIS = {
-        salon: "%F0%9F%92%87",
-        doctor: "%F0%9F%A9%BA",
-        hotel: "%F0%9F%8F%A8",
-        chef: "%F0%9F%91%A8%E2%80%8D%F0%9F%8D%B3",
-        fitness: "%F0%9F%92%AA",
-        realestate: "%F0%9F%8F%A0",
-        spa: "%F0%9F%A7%96",
-        auto: "%F0%9F%9A%97",
-        education: "%F0%9F%8E%93",
-        dental: "%F0%9F%A6%B7"
+        salon: "💇",
+        doctor: "🩺",
+        hotel: "🏨",
+        chef: "👨‍🍳",
+        fitness: "💪",
+        realestate: "🏠",
+        spa: "🧖",
+        auto: "🚗",
+        education: "🎓",
+        dental: "🦷"
     };
 
     function uid() { return "sai_" + Math.random().toString(36).slice(2) + Date.now().toString(36); }
@@ -62,20 +62,38 @@ const WIDGET_JS = `(function () {
         return h + ":" + (m < 10 ? "0" : "") + m + " " + ap;
     }
 
+    function characterKey(raw) {
+        if (!raw) return "salon";
+        var v = String(raw).toLowerCase().trim();
+        v = v.replace(/\.png$/i, "").replace(/[_\s-]/g, "");
+        if (v === "realestate" || v === "realestateagent") return "realestate";
+        if (v === "restaurant" || v === "cafe") return "chef";
+        if (v === "beauty") return "salon";
+        if (v === "medical" || v === "healthcare") return "doctor";
+        return CHAR_IDS.indexOf(v) !== -1 ? v : "salon";
+    }
+
+    function charPngUrl(id, base) {
+        return (base || CHAR_BASE2) + id + ".png";
+    }
+
     function charSvg(id) {
-        var emoji = CHAR_EMOJIS[id] || CHAR_EMOJIS["salon"];
+        var key = characterKey(id);
+        var emoji = CHAR_EMOJIS[key] || CHAR_EMOJIS["salon"];
         var col = encodeURIComponent(C.color || "#f97316");
-        return "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27" + col + "%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E" + emoji + "%3C/text%3E%3C/svg%3E";
+        return "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27" + col + "%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E" + encodeURIComponent(emoji) + "%3C/text%3E%3C/svg%3E";
     }
 
     function charImg() {
-        var id = C.character || "salon";
-        if (CHAR_IDS.indexOf(id) === -1) id = "salon";
-        return charSvg(id);
+        var id = characterKey(C.character);
+        return charPngUrl(id, CHAR_BASE2);
     }
 
     function imgOnError() {
-        return "this.onerror=null;this.src='" + charSvg((CHAR_IDS.indexOf(C.character) === -1 ? "salon" : C.character) || "salon") + "'";
+        var id = characterKey(C.character);
+        var backup = charPngUrl(id, CHAR_BASE);
+        var fallback = charSvg(id);
+        return "if(this.dataset.saiFallback!=='1'){this.dataset.saiFallback='1';this.src='" + backup + "';}else{this.onerror=null;this.src='" + fallback + "';}";
     }
 
     function loadFont() {
