@@ -2,11 +2,10 @@ import { useState, useEffect } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Bot, CalendarDays, MessageSquare, Phone, Clock,
-  Palette, Code2, Settings, Menu, Search, Bell,
+  Palette, Code2, Menu, Search, Bell,
   HelpCircle, Zap, X, LogOut, MessageCircleHeart
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useBusiness } from "@/hooks/use-business";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -34,8 +33,8 @@ const pageTitles: Record<string, string> = {
   "/dashboard/customize": "Customize Widget",
   "/dashboard/embed": "Embed & Setup",
   "/dashboard/founder": "Talk to Founder",
-  "/dashboard/settings": "Settings",
   "/dashboard/availability": "Availability",
+  "/dashboard/profile": "Profile",
 };
 
 export default function DashboardLayout() {
@@ -47,6 +46,9 @@ export default function DashboardLayout() {
   const currentPath = location.pathname;
   const pageTitle = pageTitles[currentPath] || "Dashboard";
   const initials = (user?.user_metadata?.full_name || user?.email || "U").slice(0, 1).toUpperCase();
+  const websiteLabel = business?.website_url
+    ? business.website_url.replace(/^https?:\/\//, "").replace(/\/$/, "")
+    : "Add your website";
 
   // Scroll to top on route change
   useEffect(() => {
@@ -86,19 +88,20 @@ export default function DashboardLayout() {
           <p className="px-4 mb-2 text-[10px] uppercase tracking-widest text-[hsl(var(--sidebar-muted))]">Customize</p>
           <div className="space-y-0.5">{customizeNav.map(item => <NavItem key={item.path} item={item} />)}</div>
         </div>
-        <div className="border-t border-sidebar-border pt-2">
-          <NavItem item={{ label: "Settings", icon: Settings, path: "/dashboard/settings" }} />
-        </div>
       </div>
 
       <div className="border-t border-sidebar-border p-4">
-        <div className="flex items-center gap-3">
+        <Link
+          to="/dashboard/profile"
+          onClick={() => setSidebarOpen(false)}
+          className="flex items-center gap-3 rounded-xl p-2 hover:bg-sidebar-accent transition-colors"
+        >
           <div className="h-8 w-8 rounded-full bg-sidebar-accent flex items-center justify-center text-sidebar-primary text-sm font-medium">{initials}</div>
           <div className="flex-1 min-w-0">
             <p className="text-sm text-sidebar-primary truncate">{business?.name || "My Business"}</p>
-            <p className="text-xs text-[hsl(var(--sidebar-muted))]">Free Plan</p>
+            <p className="text-xs text-[hsl(var(--sidebar-muted))] truncate">{websiteLabel}</p>
           </div>
-        </div>
+        </Link>
         <Button variant="ghost" size="sm" onClick={async () => { await signOut(); navigate("/login"); }} className="w-full mt-2 text-[hsl(var(--sidebar-muted))] hover:text-sidebar-primary hover:bg-sidebar-accent text-xs gap-1">
           <LogOut className="h-3 w-3" /> Sign Out
         </Button>
