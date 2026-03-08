@@ -40,12 +40,34 @@ const WIDGET_JS = `(function () {
         dental: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%2306b6d4%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%A6%B7%3C/text%3E%3C/svg%3E"
     };
 
+    function uid() { return "sai_" + Math.random().toString(36).slice(2) + Date.now().toString(36); }
+
+    function esc(s) { if (!s) return ""; var d = document.createElement("div"); d.appendChild(document.createTextNode(s)); return d.innerHTML; }
+
+    function hx2rgb(hex) {
+        hex = hex.replace(/^#/, "");
+        if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+        var n = parseInt(hex, 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function lum(r, g, b) { return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
+
+    function timeStr() {
+        var d = new Date();
+        var h = d.getHours();
+        var m = d.getMinutes();
+        var ap = h >= 12 ? "PM" : "AM";
+        h = h % 12 || 12;
+        return h + ":" + (m < 10 ? "0" : "") + m + " " + ap;
+    }
+
     function charSvg(id) { return CHAR_SVGS[id] || CHAR_SVGS["salon"]; }
 
     function charImg() {
         var id = C.character || "salon";
         if (CHAR_IDS.indexOf(id) === -1) id = "salon";
-        if (C.logo && typeof C.logo === "string" && /^https?:\/\//i.test(C.logo)) return C.logo;
+        if (C.logo && typeof C.logo === "string" && (C.logo.indexOf("http://") === 0 || C.logo.indexOf("https://") === 0)) return C.logo;
         return charSvg(id);
     }
 
