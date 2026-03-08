@@ -23,6 +23,7 @@ import TalkToFounder from "./pages/dashboard/TalkToFounder";
 import Embed from "./pages/dashboard/Embed";
 import Availability from "./pages/dashboard/Availability";
 import Profile from "./pages/dashboard/Profile";
+import Subscription from "./pages/dashboard/Subscription";
 
 const queryClient = new QueryClient();
 
@@ -51,6 +52,7 @@ const App = () => (
               <Route path="embed" element={<Embed />} />
               <Route path="availability" element={<Availability />} />
               <Route path="profile" element={<Profile />} />
+              <Route path="subscription" element={<Subscription />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

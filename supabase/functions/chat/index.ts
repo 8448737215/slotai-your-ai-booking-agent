@@ -212,6 +212,47 @@ serve(async (req) => {
     const { data: chatbot } = await admin.from("chatbots").select("system_prompt, business_id").eq("id", chatbot_id).single();
     if (!chatbot) throw new Error("Chatbot not found");
 
+    // 1b. Check subscription & usage limits
+    const { data: biz } = await admin.from("businesses").select("user_id").eq("id", chatbot.business_id).single();
+    if (biz) {
+      const { data: sub } = await admin.from("subscriptions").select("*").eq("user_id", biz.user_id).maybeSingle();
+      const plan = sub?.plan || "free";
+      const monthlyLimit = sub?.monthly_message_limit || 100;
+      const dailyLimit = sub?.daily_message_limit || 20;
+      const month = new Date().toISOString().slice(0, 7);
+      const todayKey = new Date().toISOString().split("T")[0];
+
+      // Get or create usage row
+      let { data: usageRow } = await admin.from("usage").select("*").eq("business_id", chatbot.business_id).eq("month", month).maybeSingle();
+      if (!usageRow) {
+        const { data: newUsage } = await admin.from("usage").insert({ business_id: chatbot.business_id, month }).select().single();
+        usageRow = newUsage;
+      }
+
+      if (usageRow) {
+        const messagesUsed = usageRow.messages_used || 0;
+        const dailyMessages = (usageRow.daily_messages as Record<string, number>) || {};
+        const todayUsed = dailyMessages[todayKey] || 0;
+
+        // Check monthly limit
+        if (messagesUsed >= monthlyLimit) {
+          return new Response(JSON.stringify({ error: "monthly_limit_reached", message: "Monthly message limit reached. Please upgrade your plan." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+        // Check daily limit (free plan only)
+        if (plan === "free" && dailyLimit > 0 && todayUsed >= dailyLimit) {
+          return new Response(JSON.stringify({ error: "daily_limit_reached", message: "Daily message limit reached. Come back tomorrow or upgrade your plan." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+
+        // Increment usage
+        dailyMessages[todayKey] = todayUsed + 1;
+        await admin.from("usage").update({
+          messages_used: messagesUsed + 1,
+          daily_messages: dailyMessages,
+          updated_at: new Date().toISOString(),
+        }).eq("id", usageRow.id);
+      }
+    }
+
     // 2. RAG context — HYBRID SEARCH with CONTEXTUAL QUERY
     const lastUserMsg = [...messages].reverse().find((m: ChatMessage) => m.role === "user")?.content || "";
     const contextualQuery = buildContextualQuery(messages);
