@@ -128,27 +128,27 @@ export default function Login() {
         </div>
       </div>
 
-      {/* Right — form */}
-      <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
+      {/* Right — form (white bg) */}
+      <div className="flex-1 flex items-center justify-center p-6 lg:p-12 bg-white">
         <div className="w-full max-w-[400px]">
           {/* Mobile logo */}
           <div className="lg:hidden flex items-center gap-2.5 mb-10">
             <div className="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center">
               <Zap className="h-5 w-5 text-white" />
             </div>
-            <span className="text-white text-xl font-bold tracking-tight">SlotAI</span>
+            <span className="text-foreground text-xl font-bold tracking-tight">SlotAI</span>
           </div>
 
           <div className="mb-8">
-            <h1 className="text-white text-3xl font-bold tracking-tight">Welcome back</h1>
-            <p className="text-white/40 text-sm mt-2">Sign in to your dashboard</p>
+            <h1 className="text-foreground text-3xl font-bold tracking-tight">Welcome back</h1>
+            <p className="text-muted-foreground text-sm mt-2">Sign in to your dashboard</p>
           </div>
 
           {/* Google auth — primary CTA on top */}
           <Button
             variant="outline"
             onClick={handleGoogleLogin}
-            className="w-full h-12 rounded-xl gap-3 bg-white hover:bg-white/90 text-gray-800 border-0 font-semibold text-sm transition-all hover:scale-[1.01] active:scale-[0.99] shadow-lg shadow-white/5 mb-6"
+            className="w-full h-12 rounded-xl gap-3 bg-foreground hover:bg-foreground/90 text-white border-0 font-semibold text-sm transition-all hover:scale-[1.01] active:scale-[0.99] shadow-lg shadow-foreground/10 mb-6"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
@@ -162,31 +162,31 @@ export default function Login() {
           {/* Divider */}
           <div className="relative mb-6">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-white/[0.08]" />
+              <div className="w-full border-t border-border" />
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-[hsl(var(--surface-dark))] px-3 text-white/30 uppercase tracking-wider text-[11px]">or continue with email</span>
+              <span className="bg-white px-3 text-muted-foreground uppercase tracking-wider text-[11px]">or continue with email</span>
             </div>
           </div>
 
           {/* Email form */}
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-white/60 text-xs font-medium uppercase tracking-wider">Email</Label>
+              <Label htmlFor="email" className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Email</Label>
               <Input
                 id="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="h-12 rounded-xl bg-white/[0.05] border-white/[0.08] text-white placeholder:text-white/25 focus:border-orange-500/50 focus:ring-orange-500/20 transition-colors"
+                className="h-12 rounded-xl border-border text-foreground placeholder:text-muted-foreground/50 focus:border-foreground focus:ring-foreground/10 transition-colors"
                 placeholder="you@business.com"
               />
             </div>
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <Label htmlFor="password" className="text-white/60 text-xs font-medium uppercase tracking-wider">Password</Label>
-                <Link to="/forgot-password" className="text-xs text-orange-400/80 hover:text-orange-400 transition-colors">Forgot?</Link>
+                <Label htmlFor="password" className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Password</Label>
+                <Link to="/forgot-password" className="text-xs text-muted-foreground hover:text-foreground transition-colors">Forgot?</Link>
               </div>
               <Input
                 id="password"
@@ -194,7 +194,7 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="h-12 rounded-xl bg-white/[0.05] border-white/[0.08] text-white placeholder:text-white/25 focus:border-orange-500/50 focus:ring-orange-500/20 transition-colors"
+                className="h-12 rounded-xl border-border text-foreground placeholder:text-muted-foreground/50 focus:border-foreground focus:ring-foreground/10 transition-colors"
                 placeholder="••••••••"
               />
             </div>
@@ -209,9 +209,9 @@ export default function Login() {
             </Button>
           </form>
 
-          <p className="text-sm text-center text-white/30 mt-8">
+          <p className="text-sm text-center text-muted-foreground mt-8">
             Don't have an account?{" "}
-            <Link to="/signup" className="text-orange-400 hover:text-orange-300 font-medium transition-colors">Create one</Link>
+            <Link to="/signup" className="text-foreground font-medium hover:underline transition-colors">Create one</Link>
           </p>
         </div>
       </div>
