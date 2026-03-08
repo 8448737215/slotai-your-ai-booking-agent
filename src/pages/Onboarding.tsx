@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Zap, Globe, Sparkles, Check, Bot, FileText, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
+import { Zap, Globe, Sparkles, Check, Bot, FileText, ExternalLink, ChevronDown, ChevronUp, MessageCircle } from "lucide-react";
 
 interface ExtractedContent {
   business_name?: string;
@@ -252,6 +252,8 @@ export default function Onboarding() {
   const phasePct = Math.max(5, Math.round(((Math.max(0, currentPhaseIdx) + 1) / activePhases.length) * 100));
 
   const displayedPages = showAllPages ? scrapedPages : scrapedPages.slice(0, 4);
+
+  const whatsappUrl = "https://wa.me/919310022939";
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -593,6 +595,14 @@ export default function Onboarding() {
             <p className="text-muted-foreground text-sm">Redirecting to your dashboard...</p>
           </div>
         )}
+
+        <div className="mt-6 flex justify-center">
+          <Button asChild variant="outline" className="rounded-xl gap-2 text-xs sm:text-sm">
+            <a href={whatsappUrl} target="_blank" rel="noreferrer">
+              <MessageCircle className="h-4 w-4" /> Found a bug or need help? WhatsApp us
+            </a>
+          </Button>
+        </div>
       </div>
     </div>
   );
