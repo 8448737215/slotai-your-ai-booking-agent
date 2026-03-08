@@ -27,7 +27,7 @@ interface Chatbot {
   show_booking: boolean | null;
   generated_quick_prompts: any;
   bot_avatar_url: string | null;
-}
+  bot_character: string | null;
 
 export function useBusiness() {
   const { user } = useAuth();

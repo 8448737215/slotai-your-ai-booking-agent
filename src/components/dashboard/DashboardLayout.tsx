@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Bot, CalendarDays, MessageSquare, Phone, Clock,
-  Palette, BarChart3, Code2, Settings, Menu, Search, Bell,
-  HelpCircle, ChevronDown, Zap, X, LogOut
+  Palette, Code2, Settings, Menu, Search, Bell,
+  HelpCircle, Zap, X, LogOut, MessageCircleHeart
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,8 +21,8 @@ const mainNav = [
 
 const customizeNav = [
   { label: "Widget", icon: Palette, path: "/dashboard/customize" },
-  { label: "Analytics", icon: BarChart3, path: "/dashboard/analytics" },
   { label: "Embed & Setup", icon: Code2, path: "/dashboard/embed" },
+  { label: "Talk to Founder", icon: MessageCircleHeart, path: "/dashboard/founder" },
 ];
 
 const pageTitles: Record<string, string> = {
@@ -32,8 +32,8 @@ const pageTitles: Record<string, string> = {
   "/dashboard/chats": "Chat History",
   "/dashboard/calls": "Call Logs",
   "/dashboard/customize": "Customize Widget",
-  "/dashboard/analytics": "Analytics",
   "/dashboard/embed": "Embed & Setup",
+  "/dashboard/founder": "Talk to Founder",
   "/dashboard/settings": "Settings",
   "/dashboard/availability": "Availability",
 };
