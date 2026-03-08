@@ -725,7 +725,7 @@
                     },
                     voice: { provider: "vapi", voiceId: "Naina" },
                     transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
-                    serverUrl: SUPABASE_URL + "/functions/v1/vapi-webhook",
+                    serverUrl: webhookUrl,
                     firstMessage: voiceConfig.firstMessage,
                     metadata: { chatbot_id: CHATBOT_ID }
                 };
