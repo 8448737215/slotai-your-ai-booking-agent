@@ -6,20 +6,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Zap, Loader2, Eye, EyeOff } from "lucide-react";
+import { Zap, Loader2, ArrowRight, Eye, EyeOff, Check, Sparkles, Users, TrendingUp } from "lucide-react";
 
-function getPasswordStrength(pw: string): { label: string; color: string; width: string } {
-  if (pw.length === 0) return { label: "", color: "", width: "0%" };
+function getPasswordStrength(pw: string): { label: string; color: string; width: string; level: number } {
+  if (pw.length === 0) return { label: "", color: "", width: "0%", level: 0 };
   let score = 0;
   if (pw.length >= 8) score++;
   if (/[A-Z]/.test(pw)) score++;
   if (/[0-9]/.test(pw)) score++;
   if (/[^A-Za-z0-9]/.test(pw)) score++;
   const levels = [
-    { label: "Weak", color: "bg-destructive", width: "25%" },
-    { label: "Fair", color: "bg-[hsl(var(--amber))]", width: "50%" },
-    { label: "Good", color: "bg-[hsl(var(--blue))]", width: "75%" },
-    { label: "Strong", color: "bg-[hsl(var(--green))]", width: "100%" },
+    { label: "Weak", color: "bg-red-500", width: "25%", level: 1 },
+    { label: "Fair", color: "bg-amber-500", width: "50%", level: 2 },
+    { label: "Good", color: "bg-blue-500", width: "75%", level: 3 },
+    { label: "Strong", color: "bg-emerald-500", width: "100%", level: 4 },
   ];
   return levels[Math.min(score, 4) - 1] || levels[0];
 }
@@ -96,107 +96,202 @@ export default function Signup() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left */}
-      <div className="hidden lg:flex w-1/2 bg-[hsl(var(--surface-dark))] text-[hsl(var(--surface-dark-foreground))] flex-col justify-between p-12 relative overflow-hidden">
-        <div className="dot-grid absolute inset-0 opacity-10" />
-        <div className="relative z-10 flex items-center gap-2">
-          <Zap className="h-5 w-5" />
-          <span className="font-heading text-xl">Slot</span>
-          <span className="font-mono font-bold text-xl">AI</span>
+    <div className="min-h-screen flex bg-[hsl(var(--surface-dark))]">
+      {/* Left — immersive branding */}
+      <div className="hidden lg:flex w-[55%] flex-col justify-between p-12 relative overflow-hidden">
+        {/* Animated gradient orbs */}
+        <div className="absolute top-[-15%] right-[-10%] w-[500px] h-[500px] rounded-full bg-purple-500/10 blur-[120px] animate-pulse" />
+        <div className="absolute bottom-[-20%] left-[-5%] w-[400px] h-[400px] rounded-full bg-orange-500/8 blur-[100px] animate-pulse" style={{ animationDelay: "1.5s" }} />
+
+        {/* Grid pattern */}
+        <div className="absolute inset-0 opacity-[0.03]" style={{
+          backgroundImage: "linear-gradient(rgba(255,255,255,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.1) 1px, transparent 1px)",
+          backgroundSize: "60px 60px"
+        }} />
+
+        <div className="relative z-10 flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center">
+            <Zap className="h-5 w-5 text-white" />
+          </div>
+          <span className="text-white text-xl font-bold tracking-tight">SlotAI</span>
         </div>
-        <div className="relative z-10 max-w-md">
-          <p className="font-heading text-3xl leading-tight mb-6">
-            "We set up SlotAI in 10 minutes. Now our AI books 40+ appointments every week while we sleep."
+
+        <div className="relative z-10 max-w-lg">
+          <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-4 py-1.5 mb-8">
+            <Sparkles className="w-3.5 h-3.5 text-orange-400" />
+            <span className="text-white/60 text-xs font-medium">Free 7-day trial, no card required</span>
+          </div>
+
+          <h2 className="text-white text-4xl font-bold leading-[1.15] mb-6 tracking-tight">
+            Automate your<br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-amber-300 to-orange-500">entire front desk.</span>
+          </h2>
+
+          <p className="text-white/50 text-base leading-relaxed mb-10 max-w-md">
+            Let AI handle calls, book appointments, and answer customer questions — so you can focus on what matters.
           </p>
-          <p className="text-sm text-[hsl(var(--sidebar-muted))]">— Priya Sharma, Glam Studio Delhi</p>
-          <div className="flex gap-3 mt-8">
-            {["⚡ 5 min setup", "📅 24/7 booking", "📞 AI voice calls"].map((t) => (
-              <span key={t} className="text-xs border border-[hsl(var(--sidebar-border))] rounded-full px-3 py-1.5">{t}</span>
+
+          {/* Stats */}
+          <div className="grid grid-cols-3 gap-4 max-w-md">
+            {[
+              { icon: Users, value: "2,400+", label: "Businesses", color: "text-blue-400" },
+              { icon: TrendingUp, value: "40%", label: "More bookings", color: "text-emerald-400" },
+              { icon: Sparkles, value: "24/7", label: "AI availability", color: "text-orange-400" },
+            ].map(({ icon: Icon, value, label, color }) => (
+              <div key={label} className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-4 text-center backdrop-blur-sm">
+                <Icon className={`h-5 w-5 ${color} mx-auto mb-2`} />
+                <div className="text-white text-xl font-bold">{value}</div>
+                <div className="text-white/40 text-xs mt-0.5">{label}</div>
+              </div>
             ))}
           </div>
         </div>
+
         <div className="relative z-10" />
       </div>
 
-      {/* Right */}
-      <div className="flex-1 flex items-center justify-center p-6 bg-background">
-        <div className="w-full max-w-sm space-y-6">
-          <div className="lg:hidden flex items-center gap-2 mb-8">
-            <Zap className="h-5 w-5" />
-            <span className="font-heading text-xl">Slot</span>
-            <span className="font-mono font-bold text-xl">AI</span>
+      {/* Right — form */}
+      <div className="flex-1 flex items-center justify-center p-6 lg:p-12 overflow-y-auto">
+        <div className="w-full max-w-[400px]">
+          {/* Mobile logo */}
+          <div className="lg:hidden flex items-center gap-2.5 mb-10">
+            <div className="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center">
+              <Zap className="h-5 w-5 text-white" />
+            </div>
+            <span className="text-white text-xl font-bold tracking-tight">SlotAI</span>
           </div>
 
-          <div>
-            <h1 className="font-heading text-3xl">Create your account.</h1>
-            <p className="text-sm text-muted-foreground mt-1">Start booking on autopilot in 5 minutes.</p>
+          <div className="mb-8">
+            <h1 className="text-white text-3xl font-bold tracking-tight">Create your account</h1>
+            <p className="text-white/40 text-sm mt-2">Start automating in under 5 minutes</p>
           </div>
 
+          {/* Google auth — primary CTA on top */}
+          <Button
+            variant="outline"
+            onClick={handleGoogleSignup}
+            className="w-full h-12 rounded-xl gap-3 bg-white hover:bg-white/90 text-gray-800 border-0 font-semibold text-sm transition-all hover:scale-[1.01] active:scale-[0.99] shadow-lg shadow-white/5 mb-6"
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+            </svg>
+            Continue with Google
+          </Button>
+
+          {/* Divider */}
+          <div className="relative mb-6">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-white/[0.08]" />
+            </div>
+            <div className="relative flex justify-center text-xs">
+              <span className="bg-[hsl(var(--surface-dark))] px-3 text-white/30 uppercase tracking-wider text-[11px]">or sign up with email</span>
+            </div>
+          </div>
+
+          {/* Email form */}
           <form onSubmit={handleSignup} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Full name</Label>
-              <Input id="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required className="rounded-xl" placeholder="John Doe" />
+              <Label htmlFor="name" className="text-white/60 text-xs font-medium uppercase tracking-wider">Full name</Label>
+              <Input
+                id="name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+                className="h-12 rounded-xl bg-white/[0.05] border-white/[0.08] text-white placeholder:text-white/25 focus:border-orange-500/50 focus:ring-orange-500/20 transition-colors"
+                placeholder="John Doe"
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Work email</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="rounded-xl" placeholder="you@business.com" />
+              <Label htmlFor="email" className="text-white/60 text-xs font-medium uppercase tracking-wider">Work email</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="h-12 rounded-xl bg-white/[0.05] border-white/[0.08] text-white placeholder:text-white/25 focus:border-orange-500/50 focus:ring-orange-500/20 transition-colors"
+                placeholder="you@business.com"
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password" className="text-white/60 text-xs font-medium uppercase tracking-wider">Password</Label>
               <div className="relative">
-                <Input id="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required className="rounded-xl pr-10" placeholder="••••••••" />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="h-12 rounded-xl bg-white/[0.05] border-white/[0.08] text-white placeholder:text-white/25 focus:border-orange-500/50 focus:ring-orange-500/20 pr-12 transition-colors"
+                  placeholder="••••••••"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors"
+                >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               {password.length > 0 && (
-                <div className="space-y-1">
-                  <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                    <div className={`h-full rounded-full transition-all ${strength.color}`} style={{ width: strength.width }} />
+                <div className="space-y-1.5 pt-1">
+                  <div className="flex gap-1">
+                    {[1, 2, 3, 4].map((i) => (
+                      <div
+                        key={i}
+                        className={`h-1 flex-1 rounded-full transition-all duration-300 ${
+                          i <= strength.level ? strength.color : "bg-white/[0.06]"
+                        }`}
+                      />
+                    ))}
                   </div>
-                  <p className="text-xs text-muted-foreground">{strength.label}</p>
+                  <p className="text-[11px] text-white/30">{strength.label}</p>
                 </div>
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirm">Confirm password</Label>
-              <Input
-                id="confirm"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                className={`rounded-xl ${!passwordsMatch ? "border-destructive" : ""}`}
-                placeholder="••••••••"
-              />
-              {!passwordsMatch && <p className="text-xs text-destructive">Passwords don't match</p>}
+              <Label htmlFor="confirm" className="text-white/60 text-xs font-medium uppercase tracking-wider">Confirm password</Label>
+              <div className="relative">
+                <Input
+                  id="confirm"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  className={`h-12 rounded-xl bg-white/[0.05] border-white/[0.08] text-white placeholder:text-white/25 focus:border-orange-500/50 focus:ring-orange-500/20 transition-colors ${
+                    !passwordsMatch ? "border-red-500/50" : ""
+                  } ${confirmPassword.length > 0 && passwordsMatch ? "pr-12" : ""}`}
+                  placeholder="••••••••"
+                />
+                {confirmPassword.length > 0 && passwordsMatch && (
+                  <Check className="absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-400" />
+                )}
+              </div>
+              {!passwordsMatch && <p className="text-xs text-red-400">Passwords don't match</p>}
             </div>
-            <Button type="submit" disabled={loading || !passwordsMatch} className="w-full rounded-xl">
+            <Button
+              type="submit"
+              disabled={loading || !passwordsMatch}
+              className="w-full h-12 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm transition-all hover:scale-[1.01] active:scale-[0.99] border-0 shadow-lg shadow-orange-500/20"
+            >
               {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Create account →
+              Create account
+              <ArrowRight className="h-4 w-4 ml-1" />
             </Button>
           </form>
 
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>
-            <div className="relative flex justify-center text-xs uppercase"><span className="bg-background px-2 text-muted-foreground">or</span></div>
-          </div>
-
-          <Button variant="outline" onClick={handleGoogleSignup} className="w-full rounded-xl gap-2">
-            <svg className="h-4 w-4" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" /><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" /><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" /><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" /></svg>
-            Continue with Google
-          </Button>
-
-          <p className="text-sm text-center text-muted-foreground">
+          <p className="text-sm text-center text-white/30 mt-6">
             Already have an account?{" "}
-            <Link to="/login" className="text-foreground hover:underline">Sign in →</Link>
+            <Link to="/login" className="text-orange-400 hover:text-orange-300 font-medium transition-colors">Sign in</Link>
           </p>
 
-          <p className="text-xs text-center text-muted-foreground">
+          <p className="text-[11px] text-center text-white/20 mt-4">
             By signing up, you agree to our{" "}
-            <a href="#" className="underline">Terms of Service</a> and{" "}
-            <a href="#" className="underline">Privacy Policy</a>.
+            <Link to="/terms-of-service" className="underline hover:text-white/40 transition-colors">Terms</Link> and{" "}
+            <Link to="/privacy-policy" className="underline hover:text-white/40 transition-colors">Privacy Policy</Link>.
           </p>
         </div>
       </div>
