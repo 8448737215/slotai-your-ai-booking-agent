@@ -5,7 +5,7 @@
 
     var SUPABASE_URL = "https://cldgzafouuhrwvodumkx.supabase.co";
     var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsZGd6YWZvdXVocnd2b2R1bWt4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3NTkzMDIsImV4cCI6MjA4NzMzNTMwMn0._eb-1eBp7wXskMGoXIds_p-AnrsI_lAmFpV5n2g3gJY";
-    var CHAR_BASE = "https://snap-book-agent.lovable.app/characters/";
+    var CHAR_BASE = "/characters/";
 
     var CHATBOT_ID = (window.SlotAI && window.SlotAI.chatbotId)
         || (document.currentScript && document.currentScript.getAttribute("data-bot-id"))
@@ -544,14 +544,9 @@
         });
     }
 
-    var voiceSessionId = null;
-
     async function startVoiceCall() {
         if (vapiInstance) return;
         if (!isOpen) open();
-
-        // Generate unique session ID for this voice call
-        voiceSessionId = "voice_" + Date.now() + "_" + Math.random().toString(36).substr(2, 8);
 
         showVoiceUI();
         setVoiceStatus("Connecting...");
@@ -635,8 +630,8 @@
                 addBot(msg + " Try again or continue in chat.");
             });
 
-            // 5. START CALL — transient assistant with booking tools
-            console.log("[SlotAI Voice] Starting call with transient assistant config + booking tools");
+            // 5. START CALL — transient assistant, staged fallback
+            console.log("[SlotAI Voice] Starting call with transient assistant config");
             var vapiConfig = {
                 model: {
                     provider: "anthropic",
@@ -645,67 +640,41 @@
                     temperature: 0.7,
                     maxTokens: 150,
                 },
-                voice: { provider: "vapi", voiceId: "Neha" },
+                voice: { provider: "vapi", voiceId: "Naina" },
                 transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
                 firstMessage: voiceConfig.firstMessage,
                 endCallMessage: "Thank you for calling! Goodbye!",
                 endCallPhrases: ["goodbye", "bye", "ok bye", "that's all"],
                 silenceTimeoutSeconds: 30,
                 maxDurationSeconds: 600,
-                // Metadata for webhook to identify chatbot
-                metadata: {
-                    chatbot_id: CHATBOT_ID,
-                    session_id: voiceSessionId,
-                    source_url: window.location.href,
-                },
-                // Booking tools — Vapi calls these when AI decides to book
-                tools: [
-                    {
-                        type: "function",
-                        function: {
-                            name: "create_booking",
-                            description: "Create an appointment booking after collecting: customer name, mobile number, service, date, and time. Only call this when ALL 5 details are confirmed by the customer.",
-                            parameters: {
-                                type: "object",
-                                properties: {
-                                    customer_name: { type: "string", description: "Full name of the customer" },
-                                    customer_mobile: { type: "string", description: "10-digit mobile number" },
-                                    service: { type: "string", description: "Service the customer wants to book" },
-                                    booking_date: { type: "string", description: "Date in YYYY-MM-DD format" },
-                                    booking_time: { type: "string", description: "Time in HH:MM 24-hour format" },
-                                    notes: { type: "string", description: "Any additional notes (optional)" },
-                                },
-                                required: ["customer_name", "customer_mobile", "service", "booking_date", "booking_time"],
-                            },
-                        },
-                        server: {
-                            url: SUPABASE_URL + "/functions/v1/voice-booking-proxy",
-                            timeoutSeconds: 15,
-                            secret: "",
-                        },
-                    },
-                ],
+                metadata: { chatbot_id: CHATBOT_ID }
             };
 
             try {
                 await vapiInstance.start(vapiConfig);
             } catch (startErr) {
                 console.warn("[SlotAI Voice] Attempt 1 failed, trying simplified config:", startErr);
-                // Attempt B: minimal config without tools
+                // Attempt B: minimal config
                 var minConfig = {
                     model: {
                         provider: "anthropic",
                         model: "claude-haiku-4-5-20251001",
                         messages: [{ role: "system", content: voiceConfig.systemPrompt }],
                     },
-                    voice: { provider: "vapi", voiceId: "Neha" },
+                    voice: { provider: "vapi", voiceId: "Naina" },
                     transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
                     firstMessage: voiceConfig.firstMessage,
-                    metadata: { chatbot_id: CHATBOT_ID, session_id: voiceSessionId },
                 };
                 await vapiInstance.start(minConfig);
             }
+
+        } catch (err) {
+            console.error("[SlotAI] Voice call error:", err);
+            hideVoiceUI();
+            vapiInstance = null;
+            addBot("Voice call failed: " + (err.message || "Unknown error") + ". Try again or continue in chat.");
         }
+    }
 
     function endVoiceCall() { if (vapiInstance) { vapiInstance.stop(); } else { onCallEnded(); } }
 
