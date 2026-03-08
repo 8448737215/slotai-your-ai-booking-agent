@@ -169,13 +169,27 @@ const WIDGET_JS = `(function () {
             W + " .sai-ec{width:28px;height:28px;border-radius:50%;background:#ef4444;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:opacity .15s}",
             W + " .sai-ec:hover{opacity:.85}",
             W + " .sai-ec svg{display:block;width:14px;height:14px;fill:#fff;stroke:none}",
-            W + " .sai-co{position:absolute;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:10;backdrop-filter:blur(4px)}",
-            W + " .sai-co .sai-coa{width:72px;height:72px;border-radius:50%;background:var(--bl);border:2px solid var(--bm);display:flex;align-items:center;justify-content:center;overflow:hidden;animation:saiPulse 2s ease-in-out infinite}",
-            W + " .sai-co .sai-coa img{width:100%;height:100%;object-fit:cover;border-radius:50%}",
+            W + " .sai-co{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,15,30,.95) 0%,rgba(10,10,25,.98) 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:10;backdrop-filter:blur(8px);border-radius:0 0 20px 20px}",
+            W + " .sai-co .sai-coa{position:relative;width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden}",
+            W + " .sai-co .sai-coa img{width:100%;height:100%;object-fit:cover;border-radius:50%;position:relative;z-index:2}",
+            W + " .sai-co .sai-coa::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--b);opacity:.5;animation:saiRing1 2s ease-in-out infinite;z-index:1}",
+            W + " .sai-co .sai-coa::after{content:'';position:absolute;inset:-20px;border-radius:50%;border:1.5px solid var(--b);opacity:.25;animation:saiRing1 2s ease-in-out infinite .5s;z-index:0}",
+            "@keyframes saiRing1{0%,100%{transform:scale(.95);opacity:.3}50%{transform:scale(1.08);opacity:.7}}",
+            W + " .sai-co .sai-cos{font-size:16px;font-weight:700;color:#fff;margin-top:4px}",
+            W + " .sai-co .sai-csu{font-size:12px;color:rgba(255,255,255,.45);text-align:center;max-width:220px;line-height:1.4}",
+            W + " .sai-co .sai-cancel-btn{margin-top:12px;width:56px;height:56px;border-radius:50%;background:#ef4444;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 20px rgba(239,68,68,.4);transition:transform .15s,box-shadow .15s}",
+            W + " .sai-co .sai-cancel-btn:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(239,68,68,.5)}",
+            W + " .sai-co .sai-cancel-btn svg{display:block;width:24px;height:24px;fill:#fff;stroke:none}",
+            W + " .sai-co .sai-call-timer{font-size:22px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:1px}",
+            W + " .sai-co .sai-voice-bars{display:flex;align-items:center;gap:3px;height:24px}",
+            W + " .sai-co .sai-voice-bars span{display:block;width:4px;background:var(--b);border-radius:3px;min-height:4px;animation:saiVIdle 1.5s ease-in-out infinite}",
+            W + " .sai-co .sai-voice-bars span:nth-child(1){animation-delay:0s}",
+            W + " .sai-co .sai-voice-bars span:nth-child(2){animation-delay:.15s}",
+            W + " .sai-co .sai-voice-bars span:nth-child(3){animation-delay:.3s}",
+            W + " .sai-co .sai-voice-bars span:nth-child(4){animation-delay:.45s}",
+            W + " .sai-co .sai-voice-bars span:nth-child(5){animation-delay:.6s}",
             "@keyframes saiPulse{0%,100%{box-shadow:0 0 0 0 var(--bm)}50%{box-shadow:0 0 0 12px transparent}}",
-            W + " .sai-co .sai-cos{font-size:14px;font-weight:600;color:#fff}",
-            W + " .sai-co .sai-csu{font-size:12px;color:rgba(255,255,255,.5);text-align:center;max-width:200px}",
-            "@media(max-width:520px){" + W + " .sai-win{bottom:0;right:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none}" + W + " .sai-hd{border-radius:0}" + W + " .sai-fab{bottom:16px;right:16px;width:56px;height:56px}" + W + " .sai-pop{bottom:80px;right:16px;max-width:200px}}"
+            "@media(max-width:520px){" + W + " .sai-win{bottom:0;right:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none}" + W + " .sai-hd{border-radius:0}" + W + " .sai-fab{bottom:16px;right:16px;width:56px;height:56px}" + W + " .sai-pop{bottom:80px;right:16px;max-width:200px}" + W + " .sai-co{border-radius:0}}"
         ].join("\\n");
         document.head.appendChild(s);
     }
