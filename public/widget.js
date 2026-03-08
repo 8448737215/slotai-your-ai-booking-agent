@@ -630,18 +630,74 @@
                 addBot(msg + " Try again or continue in chat.");
             });
 
-            // 5. START CALL — transient assistant, staged fallback
+            // 5. START CALL — transient assistant with tools and webhook
             console.log("[SlotAI Voice] Starting call with transient assistant config");
+            var today = new Date().toISOString().split("T")[0];
+            var tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+            var bookingRules = "\n\n=== VOICE BOOKING RULES ===\nTODAY: " + today + " | TOMORROW: " + tomorrow + "\n1. Ask ONE question per response. Keep answers under 2 sentences.\n2. Before booking: collect Service, Date, Time, Name, Mobile (10 digits)\n3. ALWAYS call check_availability before create_booking\n4. Never assume dates/times - always confirm explicitly\n5. After booking: say 'Booking request received' with ID and details\n===";
+            
             var vapiConfig = {
                 model: {
                     provider: "anthropic",
                     model: "claude-haiku-4-5-20251001",
-                    messages: [{ role: "system", content: voiceConfig.systemPrompt }],
+                    messages: [{ role: "system", content: voiceConfig.systemPrompt + bookingRules }],
                     temperature: 0.7,
-                    maxTokens: 150,
+                    maxTokens: 200,
+                    tools: [
+                        {
+                            type: "function",
+                            function: {
+                                name: "check_availability",
+                                description: "Check if a date/time slot is available. Call before create_booking.",
+                                parameters: {
+                                    type: "object",
+                                    properties: {
+                                        date: { type: "string", description: "YYYY-MM-DD format" },
+                                        time: { type: "string", description: "HH:MM 24h format" },
+                                        service: { type: "string", description: "Service name" }
+                                    },
+                                    required: ["date", "time"]
+                                }
+                            }
+                        },
+                        {
+                            type: "function",
+                            function: {
+                                name: "create_booking",
+                                description: "Create a booking after all fields collected and user confirms.",
+                                parameters: {
+                                    type: "object",
+                                    properties: {
+                                        customer_name: { type: "string", description: "Full name" },
+                                        customer_phone: { type: "string", description: "10+ digit mobile" },
+                                        service: { type: "string", description: "Service name" },
+                                        date: { type: "string", description: "YYYY-MM-DD" },
+                                        time: { type: "string", description: "HH:MM 24h" },
+                                        notes: { type: "string", description: "Special requests" }
+                                    },
+                                    required: ["customer_name", "customer_phone", "service", "date", "time"]
+                                }
+                            }
+                        },
+                        {
+                            type: "function",
+                            function: {
+                                name: "get_bookings",
+                                description: "Look up existing bookings by phone number.",
+                                parameters: {
+                                    type: "object",
+                                    properties: {
+                                        phone: { type: "string", description: "Customer phone" }
+                                    },
+                                    required: ["phone"]
+                                }
+                            }
+                        }
+                    ]
                 },
                 voice: { provider: "vapi", voiceId: "Naina" },
                 transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
+                serverUrl: SUPABASE_URL + "/functions/v1/vapi-webhook",
                 firstMessage: voiceConfig.firstMessage,
                 endCallMessage: "Thank you for calling! Goodbye!",
                 endCallPhrases: ["goodbye", "bye", "ok bye", "that's all"],
@@ -654,7 +710,6 @@
                 await vapiInstance.start(vapiConfig);
             } catch (startErr) {
                 console.warn("[SlotAI Voice] Attempt 1 failed, trying simplified config:", startErr);
-                // Attempt B: minimal config
                 var minConfig = {
                     model: {
                         provider: "anthropic",
@@ -663,7 +718,9 @@
                     },
                     voice: { provider: "vapi", voiceId: "Naina" },
                     transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
+                    serverUrl: SUPABASE_URL + "/functions/v1/vapi-webhook",
                     firstMessage: voiceConfig.firstMessage,
+                    metadata: { chatbot_id: CHATBOT_ID }
                 };
                 await vapiInstance.start(minConfig);
             }
