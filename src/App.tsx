@@ -23,6 +23,7 @@ import TalkToFounder from "./pages/dashboard/TalkToFounder";
 import Embed from "./pages/dashboard/Embed";
 import Availability from "./pages/dashboard/Availability";
 import Profile from "./pages/dashboard/Profile";
+import Subscription from "./pages/dashboard/Subscription";
 
 const queryClient = new QueryClient();
 
