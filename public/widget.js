@@ -466,14 +466,24 @@
     function loadVapiSDK() {
         return new Promise(function (resolve, reject) {
             if (window.Vapi) { resolve(); return; }
-            var script = document.createElement("script");
-            script.src = "https://cdn.jsdelivr.net/gh/balacodeio/Vapi-Web-UMD@latest/dist/latest/vapi-web-bundle.min.js";
-            script.onload = function () {
-                if (window.Vapi) resolve();
-                else reject(new Error("Vapi not found on window after SDK load"));
-            };
-            script.onerror = function () { reject(new Error("Failed to load Vapi SDK from CDN")); };
-            document.head.appendChild(script);
+            var cdns = [
+                "https://cdn.jsdelivr.net/gh/balacodeio/Vapi-Web-UMD@2.1.0/dist/2.1.0/vapi-web-bundle-2.1.0.min.js",
+                "https://unpkg.com/@vapi-ai/web@2.3.10/dist/vapi.umd.js",
+                "https://cdn.jsdelivr.net/npm/@vapi-ai/web@2.3.10/dist/vapi.umd.js"
+            ];
+            var idx = 0;
+            function tryNext() {
+                if (idx >= cdns.length) { reject(new Error("All Vapi CDN sources failed")); return; }
+                var script = document.createElement("script");
+                script.src = cdns[idx];
+                script.onload = function () {
+                    if (window.Vapi) resolve();
+                    else { idx++; tryNext(); }
+                };
+                script.onerror = function () { idx++; tryNext(); };
+                document.head.appendChild(script);
+            }
+            tryNext();
         });
     }
 
@@ -594,27 +604,26 @@
             });
 
             vapiInstance.on("error", function (err) {
-                console.error("[SlotAI Vapi Error]", err);
+                console.error("[SlotAI Vapi Error]", JSON.stringify(err));
                 onCallEnded();
                 addBot("Voice call couldn\u2019t connect. Please check your microphone and try again.");
             });
 
             await vapiInstance.start({
+                transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
                 model: {
-                    provider: "anthropic",
-                    model: "claude-haiku-4-5-20251001",
+                    provider: "openai",
+                    model: "gpt-4o-mini",
                     messages: [{ role: "system", content: voiceConfig.system_prompt }],
                     temperature: 0.7,
                     maxTokens: 200
                 },
-                voice: { provider: "deepgram", voiceId: "aura-asteria-en" },
-                transcriber: { provider: "deepgram", model: "nova-2", language: "en-IN" },
+                voice: { provider: "11labs", voiceId: "sarah" },
                 firstMessage: voiceConfig.first_message,
                 endCallMessage: "Thank you for calling! Have a great day. Goodbye!",
                 endCallPhrases: ["goodbye", "bye", "that's all", "thank you bye", "ok bye"],
                 maxDurationSeconds: 600,
                 backgroundSound: "off",
-                recordingEnabled: false,
                 clientMessages: ["transcript", "speech-update", "volume-level"],
                 metadata: { chatbot_id: CHATBOT_ID, session_id: sessionId, source_url: window.location.href }
             });
