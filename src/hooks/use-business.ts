@@ -28,6 +28,7 @@ interface Chatbot {
   generated_quick_prompts: any;
   bot_avatar_url: string | null;
   bot_character: string | null;
+}
 
 export function useBusiness() {
   const { user } = useAuth();
