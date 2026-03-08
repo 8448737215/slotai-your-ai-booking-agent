@@ -37,7 +37,7 @@ const WIDGET_JS = `(function () {
         if (C.logo) return C.logo;
         var id = C.character || "salon";
         if (CHAR_IDS.indexOf(id) === -1) id = "salon";
-        return CHAR_BASE + id + ".png";
+        return CHAR_BASE2 + id + ".png";
     }
 
     var FALLBACK_SVG = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23f97316%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-size=%2728%27 font-weight=%27700%27%3EAI%3C/text%3E%3C/svg%3E";
