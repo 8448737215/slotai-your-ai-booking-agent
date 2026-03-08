@@ -9,6 +9,7 @@ import FeaturesGrid from "@/components/landing/FeaturesGrid";
 import BookDemo from "@/components/landing/BookDemo";
 import VoiceAgent from "@/components/landing/VoiceAgent";
 import DashboardPreview from "@/components/landing/DashboardPreview";
+import WebsiteDemo from "@/components/landing/WebsiteDemo";
 import Testimonials from "@/components/landing/Testimonials";
 import Pricing from "@/components/landing/Pricing";
 import FAQ from "@/components/landing/FAQ";
@@ -40,6 +41,7 @@ const Index = () => {
       <FeaturesGrid />
       <BookDemo />
       <VoiceAgent />
+      <WebsiteDemo />
       <DashboardPreview />
       <Testimonials />
       <Pricing />
