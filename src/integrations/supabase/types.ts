@@ -382,10 +382,12 @@ export type Database = {
         Row: {
           appointment_id: string | null
           chatbot_id: string
+          conversation_type: string | null
           created_at: string | null
           customer_email: string | null
           customer_name: string | null
           customer_phone: string | null
+          duration_seconds: number | null
           id: string
           session_id: string
           source_url: string | null
@@ -395,10 +397,12 @@ export type Database = {
         Insert: {
           appointment_id?: string | null
           chatbot_id: string
+          conversation_type?: string | null
           created_at?: string | null
           customer_email?: string | null
           customer_name?: string | null
           customer_phone?: string | null
+          duration_seconds?: number | null
           id?: string
           session_id: string
           source_url?: string | null
@@ -408,10 +412,12 @@ export type Database = {
         Update: {
           appointment_id?: string | null
           chatbot_id?: string
+          conversation_type?: string | null
           created_at?: string | null
           customer_email?: string | null
           customer_name?: string | null
           customer_phone?: string | null
+          duration_seconds?: number | null
           id?: string
           session_id?: string
           source_url?: string | null
@@ -485,6 +491,7 @@ export type Database = {
           conversation_id: string
           created_at: string | null
           id: string
+          message_type: string | null
           role: string
         }
         Insert: {
@@ -492,6 +499,7 @@ export type Database = {
           conversation_id: string
           created_at?: string | null
           id?: string
+          message_type?: string | null
           role: string
         }
         Update: {
@@ -499,6 +507,7 @@ export type Database = {
           conversation_id?: string
           created_at?: string | null
           id?: string
+          message_type?: string | null
           role?: string
         }
         Relationships: [
