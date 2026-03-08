@@ -907,11 +907,11 @@ const WIDGET_JS = `(function () {
                     C.logo = isCustomLogo(d.bot_avatar_url) ? d.bot_avatar_url : null;
                     apply();
                 }
-                welcome();
-                showQP(C.prompts);
+                var saved = loadHist();
+                if (saved.length > 0) { restoreHist(); } else { welcome(); showQP(C.prompts); }
                 if (window.SlotAI && window.SlotAI.autoOpen) { setTimeout(open, 600); } else { schedulePopup(); }
             })
-            .catch(function (e) { console.error("[SlotAI] Config:", e); welcome(); if (window.SlotAI && window.SlotAI.autoOpen) { setTimeout(open, 600); } else { schedulePopup(); } });
+            .catch(function (e) { console.error("[SlotAI] Config:", e); var saved = loadHist(); if (saved.length > 0) { restoreHist(); } else { welcome(); } if (window.SlotAI && window.SlotAI.autoOpen) { setTimeout(open, 600); } else { schedulePopup(); } });
     }
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
