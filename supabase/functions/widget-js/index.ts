@@ -28,16 +28,16 @@ const WIDGET_JS = `(function () {
     var CHAR_IDS = ["salon","doctor","hotel","chef","fitness","realestate","spa","auto","education","dental"];
 
     var CHAR_EMOJIS = {
-        salon: "%F0%9F%92%87",
-        doctor: "%F0%9F%A9%BA",
-        hotel: "%F0%9F%8F%A8",
-        chef: "%F0%9F%91%A8%E2%80%8D%F0%9F%8D%B3",
-        fitness: "%F0%9F%92%AA",
-        realestate: "%F0%9F%8F%A0",
-        spa: "%F0%9F%A7%96",
-        auto: "%F0%9F%9A%97",
-        education: "%F0%9F%8E%93",
-        dental: "%F0%9F%A6%B7"
+        salon: "💇",
+        doctor: "🩺",
+        hotel: "🏨",
+        chef: "👨‍🍳",
+        fitness: "💪",
+        realestate: "🏠",
+        spa: "🧖",
+        auto: "🚗",
+        education: "🎓",
+        dental: "🦷"
     };
 
     function uid() { return "sai_" + Math.random().toString(36).slice(2) + Date.now().toString(36); }
@@ -62,20 +62,38 @@ const WIDGET_JS = `(function () {
         return h + ":" + (m < 10 ? "0" : "") + m + " " + ap;
     }
 
+    function characterKey(raw) {
+        if (!raw) return "salon";
+        var v = String(raw).toLowerCase().trim();
+        v = v.replace(/\\.png$/i, "").replace(/[_\\s-]/g, "");
+        if (v === "realestate" || v === "realestateagent") return "realestate";
+        if (v === "restaurant" || v === "cafe") return "chef";
+        if (v === "beauty") return "salon";
+        if (v === "medical" || v === "healthcare") return "doctor";
+        return CHAR_IDS.indexOf(v) !== -1 ? v : "salon";
+    }
+
+    function charPngUrl(id, base) {
+        return (base || CHAR_BASE2) + id + ".png";
+    }
+
     function charSvg(id) {
-        var emoji = CHAR_EMOJIS[id] || CHAR_EMOJIS["salon"];
+        var key = characterKey(id);
+        var emoji = CHAR_EMOJIS[key] || CHAR_EMOJIS["salon"];
         var col = encodeURIComponent(C.color || "#f97316");
-        return "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27" + col + "%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E" + emoji + "%3C/text%3E%3C/svg%3E";
+        return "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27" + col + "%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E" + encodeURIComponent(emoji) + "%3C/text%3E%3C/svg%3E";
     }
 
     function charImg() {
-        var id = C.character || "salon";
-        if (CHAR_IDS.indexOf(id) === -1) id = "salon";
-        return charSvg(id);
+        var id = characterKey(C.character);
+        return charPngUrl(id, CHAR_BASE2);
     }
 
     function imgOnError() {
-        return "this.onerror=null;this.src='" + charSvg((CHAR_IDS.indexOf(C.character) === -1 ? "salon" : C.character) || "salon") + "'";
+        var id = characterKey(C.character);
+        var backup = charPngUrl(id, CHAR_BASE);
+        var fallback = charSvg(id);
+        return "if(this.dataset.saiFallback!=='1'){this.dataset.saiFallback='1';this.src='" + backup + "';}else{this.onerror=null;this.src='" + fallback + "';}";
     }
 
     function loadFont() {
@@ -204,20 +222,22 @@ const WIDGET_JS = `(function () {
             W + " .sai-ec{width:28px;height:28px;border-radius:50%;background:#ef4444;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:opacity .15s}",
             W + " .sai-ec:hover{opacity:.85}",
             W + " .sai-ec svg{display:block;width:14px;height:14px;fill:#fff;stroke:none}",
-            W + " .sai-co{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,15,30,.95) 0%,rgba(10,10,25,.98) 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:10;backdrop-filter:blur(8px);border-radius:0 0 20px 20px}",
-            W + " .sai-co .sai-coa{position:relative;width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden}",
-            W + " .sai-co .sai-coa img{width:100%;height:100%;object-fit:cover;border-radius:50%;position:relative;z-index:2}",
-            W + " .sai-co .sai-coa::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--b);opacity:.5;animation:saiRing1 2s ease-in-out infinite;z-index:1}",
-            W + " .sai-co .sai-coa::after{content:'';position:absolute;inset:-20px;border-radius:50%;border:1.5px solid var(--b);opacity:.25;animation:saiRing1 2s ease-in-out infinite .5s;z-index:0}",
-            "@keyframes saiRing1{0%,100%{transform:scale(.95);opacity:.3}50%{transform:scale(1.08);opacity:.7}}",
-            W + " .sai-co .sai-cos{font-size:16px;font-weight:700;color:#fff;margin-top:4px}",
-            W + " .sai-co .sai-csu{font-size:12px;color:rgba(255,255,255,.45);text-align:center;max-width:220px;line-height:1.4}",
-            W + " .sai-co .sai-cancel-btn{margin-top:12px;width:56px;height:56px;border-radius:50%;background:#ef4444;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 20px rgba(239,68,68,.4);transition:transform .15s,box-shadow .15s}",
-            W + " .sai-co .sai-cancel-btn:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(239,68,68,.5)}",
+            W + " .sai-co{position:absolute;inset:0;background:radial-gradient(circle at 20% 20%,rgba(255,255,255,.08) 0%,transparent 45%),linear-gradient(165deg,#0f1222 0%,#090b14 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:10;backdrop-filter:blur(12px);border-radius:0 0 20px 20px;padding:24px}",
+            W + " .sai-co .sai-co-card{width:min(92%,320px);padding:22px 18px;border-radius:26px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;gap:14px}",
+            W + " .sai-co .sai-coa{position:relative;width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px;background:linear-gradient(140deg,var(--b),rgba(255,255,255,.8))}",
+            W + " .sai-co .sai-coa img{width:100%;height:100%;object-fit:cover;border-radius:50%;position:relative;z-index:2;border:2px solid rgba(0,0,0,.22)}",
+            W + " .sai-co .sai-coa::before{content:'';position:absolute;inset:-10px;border-radius:50%;border:2px solid var(--b);opacity:.65;animation:saiRing1 1.8s ease-in-out infinite;z-index:1}",
+            W + " .sai-co .sai-coa::after{content:'';position:absolute;inset:-22px;border-radius:50%;border:1px solid rgba(255,255,255,.35);opacity:.3;animation:saiRing1 1.8s ease-in-out infinite .45s;z-index:0}",
+            "@keyframes saiRing1{0%,100%{transform:scale(.92);opacity:.28}50%{transform:scale(1.08);opacity:.9}}",
+            W + " .sai-co .sai-cos{font-size:18px;font-weight:700;color:#fff;text-align:center;letter-spacing:.2px}",
+            W + " .sai-co .sai-csu{font-size:12px;color:rgba(255,255,255,.68);text-align:center;max-width:240px;line-height:1.45}",
+            W + " .sai-co .sai-call-row{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}",
+            W + " .sai-co .sai-cancel-btn{margin-top:6px;width:58px;height:58px;border-radius:999px;background:linear-gradient(180deg,#ff5a63 0%,#e32738 100%);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 10px 24px rgba(227,39,56,.48);transition:transform .15s,box-shadow .15s}",
+            W + " .sai-co .sai-cancel-btn:hover{transform:translateY(-1px) scale(1.04);box-shadow:0 14px 30px rgba(227,39,56,.55)}",
             W + " .sai-co .sai-cancel-btn svg{display:block;width:24px;height:24px;fill:#fff;stroke:none}",
-            W + " .sai-co .sai-call-timer{font-size:22px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:1px}",
-            W + " .sai-co .sai-voice-bars{display:flex;align-items:center;gap:3px;height:24px}",
-            W + " .sai-co .sai-voice-bars span{display:block;width:4px;background:var(--b);border-radius:3px;min-height:4px;animation:saiVIdle 1.5s ease-in-out infinite}",
+            W + " .sai-co .sai-call-timer{font-size:20px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:1px}",
+            W + " .sai-co .sai-voice-bars{display:flex;align-items:flex-end;gap:4px;height:20px}",
+            W + " .sai-co .sai-voice-bars span{display:block;width:4px;background:var(--b);border-radius:999px;min-height:4px;animation:saiVIdle 1.5s ease-in-out infinite}",
             W + " .sai-co .sai-voice-bars span:nth-child(1){animation-delay:0s}",
             W + " .sai-co .sai-voice-bars span:nth-child(2){animation-delay:.15s}",
             W + " .sai-co .sai-voice-bars span:nth-child(3){animation-delay:.3s}",
@@ -541,12 +561,16 @@ const WIDGET_JS = `(function () {
         ov.id = "sai-co";
         ov.className = "sai-co";
         ov.innerHTML =
+            '<div class="sai-co-card">' +
             '<div class="sai-coa"><img src="' + esc(charImg()) + '" alt="" onerror="' + imgOnError() + '"/></div>' +
             '<div class="sai-cos" id="sai-cos">' + esc(status || "Connecting...") + '</div>' +
+            '<div class="sai-call-row" id="sai-co-row">' +
             '<div class="sai-call-timer" id="sai-co-timer" style="display:none">0:00</div>' +
             '<div class="sai-voice-bars" id="sai-co-bars" style="display:none"><span></span><span></span><span></span><span></span><span></span></div>' +
+            '</div>' +
             '<div class="sai-csu" id="sai-csu">' + esc(sub || "Please allow microphone access") + '</div>' +
-            '<div class="sai-cancel-btn" id="sai-co-cancel" title="End Call">' + ICO.endcall + '</div>';
+            '<div class="sai-cancel-btn" id="sai-co-cancel" title="End Call">' + ICO.endcall + '</div>' +
+            '</div>';
         m.appendChild(ov);
         var cancelBtn = document.getElementById("sai-co-cancel");
         if (cancelBtn) cancelBtn.onclick = function() { endVoiceCall(); };
@@ -778,7 +802,7 @@ const WIDGET_JS = `(function () {
                     C.welcome = d.welcome_message || C.welcome;
                     C.prompts = d.generated_quick_prompts || [];
                     C.logo = d.bot_avatar_url || null;
-                    C.character = d.bot_character || "salon";
+                    C.character = characterKey(d.bot_character || C.character);
                     apply();
                 }
                 welcome();
