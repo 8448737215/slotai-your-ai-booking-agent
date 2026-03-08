@@ -604,27 +604,26 @@
             });
 
             vapiInstance.on("error", function (err) {
-                console.error("[SlotAI Vapi Error]", err);
+                console.error("[SlotAI Vapi Error]", JSON.stringify(err));
                 onCallEnded();
                 addBot("Voice call couldn\u2019t connect. Please check your microphone and try again.");
             });
 
             await vapiInstance.start({
+                transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
                 model: {
-                    provider: "anthropic",
-                    model: "claude-haiku-4-5-20251001",
+                    provider: "openai",
+                    model: "gpt-4o-mini",
                     messages: [{ role: "system", content: voiceConfig.system_prompt }],
                     temperature: 0.7,
                     maxTokens: 200
                 },
-                voice: { provider: "deepgram", voiceId: "aura-asteria-en" },
-                transcriber: { provider: "deepgram", model: "nova-2", language: "en-IN" },
+                voice: { provider: "11labs", voiceId: "sarah" },
                 firstMessage: voiceConfig.first_message,
                 endCallMessage: "Thank you for calling! Have a great day. Goodbye!",
                 endCallPhrases: ["goodbye", "bye", "that's all", "thank you bye", "ok bye"],
                 maxDurationSeconds: 600,
                 backgroundSound: "off",
-                recordingEnabled: false,
                 clientMessages: ["transcript", "speech-update", "volume-level"],
                 metadata: { chatbot_id: CHATBOT_ID, session_id: sessionId, source_url: window.location.href }
             });
