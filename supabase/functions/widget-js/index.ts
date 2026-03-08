@@ -192,7 +192,8 @@ const WIDGET_JS = `(function () {
         var root = document.createElement("div");
         root.id = "sai-widget";
         root.innerHTML =
-            '<div class="sai-fab" role="button" tabindex="0"><img src="' + esc(charImg()) + '" alt=""/><div class="sai-dot"></div></div>' +
+            '<div class="sai-fab" role="button" tabindex="0"><div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div></div>' +
+            '<div class="sai-pop" id="sai-pop"><div class="sai-pop-close" id="sai-pop-close">&times;</div><div class="sai-pop-text"><span>\\ud83d\\udc4b</span> How can I help you today?</div></div>' +
             '<div class="sai-win">' +
             '<div class="sai-hd">' +
             '<div class="sai-av" id="sai-av"><img src="' + esc(charImg()) + '" alt=""/><div class="sai-on"></div></div>' +
