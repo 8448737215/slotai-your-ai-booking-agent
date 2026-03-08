@@ -22,6 +22,32 @@ const WIDGET_JS = `(function () {
     var isOpen = false;
     var busy = false;
     var sentOnce = false;
+
+    var HIST_KEY = "slotai_hist_" + CHATBOT_ID;
+    var HIST_TS_KEY = "slotai_hist_ts_" + CHATBOT_ID;
+    var HIST_TTL = 24 * 60 * 60 * 1000;
+
+    function saveHist() {
+        try {
+            localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+            if (!localStorage.getItem(HIST_TS_KEY)) localStorage.setItem(HIST_TS_KEY, String(Date.now()));
+        } catch(e) {}
+    }
+
+    function loadHist() {
+        try {
+            var ts = localStorage.getItem(HIST_TS_KEY);
+            if (ts && (Date.now() - Number(ts)) > HIST_TTL) { clearHist(); return []; }
+            var raw = localStorage.getItem(HIST_KEY);
+            if (raw) { var parsed = JSON.parse(raw); if (Array.isArray(parsed)) return parsed; }
+        } catch(e) {}
+        return [];
+    }
+
+    function clearHist() {
+        localStorage.removeItem(HIST_KEY);
+        localStorage.removeItem(HIST_TS_KEY);
+    }
     var C = { name: "AI Assistant", welcome: "Hi! \\ud83d\\udc4b I can help you with orders, appointments and more.\\n\\nWhat can I help you with today?", color: "#f97316", prompts: [], logo: null, character: "salon" };
 
     var CHAR_IDS = ["salon","doctor","hotel","chef","fitness","realestate","spa","auto","education","dental"];
