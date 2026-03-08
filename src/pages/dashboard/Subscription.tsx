@@ -3,10 +3,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Check, Zap, Rocket, Building2, Crown } from "lucide-react";
+import { Check, Zap, Rocket, Building2, Crown, ExternalLink, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 
-const PLAN_INFO = {
+const PLAN_INFO: Record<string, { label: string; icon: typeof Zap; color: string }> = {
   free: { label: "Free", icon: Zap, color: "text-muted-foreground" },
   starter: { label: "Starter", icon: Zap, color: "text-blue-500" },
   growth: { label: "Growth", icon: Rocket, color: "text-green" },
@@ -14,13 +16,27 @@ const PLAN_INFO = {
 };
 
 const UPGRADE_OPTIONS = [
-  { plan: "starter" as const, price: 19, messages: "4,000", agents: 1, voice: "—" },
-  { plan: "growth" as const, price: 49, messages: "10,000", agents: 2, voice: "2 hrs" },
-  { plan: "scale" as const, price: 99, messages: "20,000", agents: 3, voice: "10 hrs" },
+  { plan: "starter", price: 19, messages: "4,000", agents: 1, voice: "—" },
+  { plan: "growth", price: 49, messages: "10,000", agents: 2, voice: "2 hrs" },
+  { plan: "scale", price: 99, messages: "20,000", agents: 3, voice: "10 hrs" },
 ];
 
 export default function Subscription() {
-  const { subscription, usage, loading, isTrialActive, todayMessages, limits } = useSubscription();
+  const {
+    plan, subscribed, loading, isTrialActive, todayMessages, limits, usage,
+    createCheckout, openPortal, checkSubscription, trialEnd, subscriptionEnd,
+  } = useSubscription();
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get("success") === "true") {
+      toast.success("Subscription activated! Refreshing status...");
+      setTimeout(() => checkSubscription(), 2000);
+    }
+    if (searchParams.get("canceled") === "true") {
+      toast.info("Checkout canceled.");
+    }
+  }, [searchParams, checkSubscription]);
 
   if (loading) {
     return (
@@ -30,20 +46,18 @@ export default function Subscription() {
     );
   }
 
-  const plan = subscription?.plan || "free";
-  const info = PLAN_INFO[plan];
+  const info = PLAN_INFO[plan] || PLAN_INFO.free;
   const Icon = info.icon;
   const messagesUsed = usage?.messages_used || 0;
-  const monthlyLimit = subscription?.monthly_message_limit || limits.monthly;
+  const monthlyLimit = limits.monthly;
   const usagePercent = Math.min((messagesUsed / monthlyLimit) * 100, 100);
 
-  const handleUpgrade = async (newPlan: "starter" | "growth" | "scale") => {
-    const { useSubscription: useSub } = await import("@/hooks/use-subscription");
-    // Re-use the hook's upgradePlan isn't possible outside component, so we call supabase directly
-    const { supabase } = await import("@/integrations/supabase/client");
-    const { useAuth } = await import("@/contexts/AuthContext");
-    // This is a simplified approach - in production, use Stripe/Polar checkout
-    toast.info("Payment integration coming soon! Plan will be upgraded with 7-day trial.");
+  const handleCheckout = async (planName: string) => {
+    try {
+      await createCheckout(planName);
+    } catch {
+      toast.error("Failed to create checkout. Please try again.");
+    }
   };
 
   return (
@@ -59,19 +73,22 @@ export default function Subscription() {
               <div>
                 <h3 className="font-semibold text-lg">{info.label} Plan</h3>
                 <p className="text-sm text-muted-foreground">
-                  {isTrialActive && subscription?.trial_ends_at
-                    ? `Trial ends ${new Date(subscription.trial_ends_at).toLocaleDateString()}`
-                    : plan === "free"
-                    ? "Free forever"
-                    : `$${plan === "starter" ? 19 : plan === "growth" ? 49 : 99}/month`}
+                  {isTrialActive && trialEnd
+                    ? `Trial ends ${new Date(trialEnd).toLocaleDateString()}`
+                    : subscribed && subscriptionEnd
+                    ? `Renews ${new Date(subscriptionEnd).toLocaleDateString()}`
+                    : "Free forever"}
                 </p>
               </div>
             </div>
-            {isTrialActive && (
-              <Badge variant="outline" className="text-green border-green/30">
-                Trial Active
-              </Badge>
-            )}
+            <div className="flex items-center gap-2">
+              {isTrialActive && (
+                <Badge variant="outline" className="text-green border-green/30">Trial Active</Badge>
+              )}
+              <Button variant="ghost" size="icon" onClick={() => checkSubscription()} title="Refresh">
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
 
           {/* Usage Stats */}
@@ -88,15 +105,15 @@ export default function Subscription() {
               <div>
                 <div className="flex justify-between text-sm mb-1.5">
                   <span className="text-muted-foreground">Messages today</span>
-                  <span className="font-medium">{todayMessages} / {subscription?.daily_message_limit || 20}</span>
+                  <span className="font-medium">{todayMessages} / 20</span>
                 </div>
-                <Progress value={(todayMessages / (subscription?.daily_message_limit || 20)) * 100} className="h-2" />
+                <Progress value={(todayMessages / 20) * 100} className="h-2" />
               </div>
             )}
 
             <div className="grid grid-cols-3 gap-3 pt-2">
               <div className="bg-muted rounded-xl p-3 text-center">
-                <p className="text-2xl font-heading">{subscription?.max_agents || 1}</p>
+                <p className="text-2xl font-heading">{limits.agents}</p>
                 <p className="text-xs text-muted-foreground">AI Agents</p>
               </div>
               <div className="bg-muted rounded-xl p-3 text-center">
@@ -104,11 +121,18 @@ export default function Subscription() {
                 <p className="text-xs text-muted-foreground">Msg Limit</p>
               </div>
               <div className="bg-muted rounded-xl p-3 text-center">
-                <p className="text-2xl font-heading">{subscription?.voice_hours_limit || 0}h</p>
+                <p className="text-2xl font-heading">{limits.voiceHours}h</p>
                 <p className="text-xs text-muted-foreground">Voice Hours</p>
               </div>
             </div>
           </div>
+
+          {/* Manage subscription button for paid users */}
+          {subscribed && (
+            <Button variant="outline" className="rounded-xl mt-4 gap-2" onClick={() => openPortal()}>
+              <ExternalLink className="h-4 w-4" /> Manage Subscription
+            </Button>
+          )}
         </CardContent>
       </Card>
 
@@ -134,12 +158,10 @@ export default function Subscription() {
                     <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-green" />{opt.messages} msgs/mo</li>
                     <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-green" />{opt.voice} voice</li>
                   </ul>
-                  <Button
-                    className="w-full rounded-xl"
-                    onClick={() => handleUpgrade(opt.plan)}
-                  >
-                    Start 7-Day Trial
+                  <Button className="w-full rounded-xl" onClick={() => handleCheckout(opt.plan)}>
+                    Start 7-Day Free Trial
                   </Button>
+                  <p className="text-xs text-center text-muted-foreground">No charge for 7 days</p>
                 </CardContent>
               </Card>
             ))}
