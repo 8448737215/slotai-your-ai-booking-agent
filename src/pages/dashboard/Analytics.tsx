@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, PieChart, Pie, Cell, Legend } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { useBusiness } from "@/hooks/use-business";
-import { format, subDays, startOfDay } from "date-fns";
+import { format, subDays, startOfToday } from "date-fns";
 import { Loader2 } from "lucide-react";
 
 export default function Analytics() {
