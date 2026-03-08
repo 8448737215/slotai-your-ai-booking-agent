@@ -1,57 +1,107 @@
+## Plan: Fix Build Error + Enhance Scrape-Train Pipeline
 
-Goal: Fix the Vapi 400 error so voice call actually connects, using the exact errors you shared.
+### Part 1: Fix Build Error (LiveDemo.tsx)
 
-What logs show (confirmed):
-1) The fatal error is: assistant.voice.voiceId invalid. Current code sends deepgram voiceId "aura-asteria-en", but your active Vapi SDK/endpoint only accepts the listed IDs (like "asteria", "luna", etc.).
-2) There is a second hidden bug: public widget and edge-served widget are out of sync.
-   - public/widget.js uses camelCase response keys (vapiPublicKey, systemPrompt, firstMessage)
-   - supabase/functions/widget-js/index.ts expects snake_case keys (vapi_public_key, system_prompt, first_message)
-   This can break embed behavior differently between dashboard preview and real website.
-3) lovable.js postMessage and localhost websocket errors are non-blocking dev-noise, not the voice-call blocker.
+**Problem**: Line 174 references `typing` which is not a declared variable. The component uses `streaming` as the state variable instead.
 
-Implementation plan
+**Fix**: Replace `typing` with `streaming` on line 174 of `src/components/landing/LiveDemo.tsx`.
 
-1) Normalize voice config contract (single source of truth)
-- Keep voice-token response in camelCase (already done).
-- Update supabase/functions/widget-js/index.ts to read camelCase keys.
-- Add backward-compatible fallback (check both camelCase + snake_case) to avoid old cached clients breaking.
+---
 
-2) Fix Vapi call payload to match accepted voice schema
-- In both public/widget.js and supabase/functions/widget-js/index.ts:
-  - Replace current voice block with Vapi-compatible values from your error list:
-    - voice.provider: "vapi"
-    - voice.voiceId: "asteria" (safe default)
-- Keep transcriber and model config, but make model fallback-safe so bad model IDs don’t hard-fail:
-  - primary: your Anthropic model
-  - fallback: a known working model if Vapi rejects the first one
+### Part 2: Enhanced Scrape-Train Pipeline
 
-3) Add robust fallback start strategy (prevents future 400 loops)
-- Wrap vapi.start in staged attempts:
-  - Attempt A: preferred config
-  - Attempt B: same config with simplified model params (remove unsupported optional fields)
-  - Attempt C: minimal known-good config
-- If one fails with 400, auto-try next; only then show user-facing “couldn’t connect”.
+The current `scrape-train` edge function already crawls the website, extracts text, generates embeddings, and creates a system prompt + quick prompts. The user wants it to extract richer details like:
 
-4) Improve error visibility for real debugging
-- Parse and print structured Vapi errors (statusCode + message array) in both widget builds.
-- Show clearer in-chat failure reason (e.g., “voice profile rejected by Vapi”) instead of generic microphone message.
-- Keep microphone message only for permission-denied cases.
+- Keywords and suggested keywords
+- Features/services mentioned on the site
+- Business metadata (social links, email, phone from website)
+- FAQs found on the site
+- Testimonials/reviews
+- Pricing info
 
-5) Keep both widget delivery paths in sync
-- Apply identical voice module changes to:
-  - public/widget.js (dashboard live preview)
-  - supabase/functions/widget-js/index.ts (published embed script)
-- This ensures “preview works but website fails” mismatch does not happen again.
+**Approach**: Add a new `analyzeWebsiteContent()` function in the `scrape-train` edge function that uses OpenRouter (Trinity Large) to extract structured business intelligence from the scraped content. This extracted data will:
 
-6) Validation checklist after patch
-- Dashboard / Embed preview:
-  - Click call -> mic prompt -> call-start event -> timer runs -> transcript events visible.
-- Real embedded site (served from /functions/v1/widget-js):
-  - Same flow + no 400 on /call/web.
-- Confirm voice-token response shape in network tab and verify Vapi payload contains voiceId "asteria".
-- Quick mobile verification: call UI open/close and hangup controls remain usable.
+1. Be stored as a JSON column on the `chatbots` table (`website_analysis JSONB`)
+2. Be fed into the system prompt generator for a much richer, more accurate prompt
+3. Be displayed on the AI Agent dashboard page so the owner can see what was extracted
 
-Technical notes (for reliability)
-- Current breaking line in logs maps directly to voiceId format mismatch, so this is priority #1 fix.
-- Contract drift between widget sources is priority #2; otherwise one environment may keep failing.
-- The “lovable.dev target origin” and localhost ws errors are unrelated and should be ignored for this bug.
+#### Database Change
+
+Add a new column to `chatbots`:
+
+```sql
+ALTER TABLE chatbots ADD COLUMN website_analysis JSONB DEFAULT '{}';
+```
+
+#### Edge Function Changes (`scrape-train/index.ts`)
+
+Add a new function `analyzeWebsiteContent()` that calls OpenRouter to extract structured data:
+
+```
+Input: all scraped page content
+Output JSON: {
+  business_name, tagline, description,
+  keywords: [...],
+  features: [...],
+  services_detected: [{name, price?, duration?}],
+  faqs: [{question, answer}],
+  contact: {phone, email, address, social_links},
+  testimonials: [{quote, author}],
+  pricing_info: string,
+  tone: string,
+  target_audience: string,
+  unique_selling_points: [...]
+}
+```
+
+The analysis result feeds into `generateSystemPrompt()` so the prompt includes:
+
+- Detected FAQs as inline knowledge
+- Exact pricing and service details
+- Business tone/voice matching
+- USPs and features for the AI to highlight
+
+#### Enhanced System Prompt Generation
+
+Update `generateSystemPrompt()` to accept the analysis JSON and produce a much richer prompt that includes:
+
+- All detected FAQs with answers
+- Exact service names, prices, durations
+- Contact details found on website
+- Business personality/tone guidance
+- Keywords the AI should naturally use
+
+#### AI Agent Dashboard Enhancement
+
+Update `AIAgent.tsx` to display the extracted website analysis:
+
+- Show detected keywords as tags
+- Show extracted FAQs in a list
+- Show detected services vs. manually entered services
+- Show suggested improvements ("We found these FAQs on your site - verify they're correct")
+
+#### Retrain Flow
+
+When "Retrain" is clicked from the AI Agent page, the same enhanced pipeline runs again, re-extracting all structured data and regenerating the system prompt with the latest content.
+
+### Files to Change
+
+
+| File                                       | Change                                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `src/components/landing/LiveDemo.tsx`      | Fix `typing` → `streaming` (line 174)                                                    |
+| `supabase/functions/scrape-train/index.ts` | Add `analyzeWebsiteContent()`, enhance `generateSystemPrompt()`, save `website_analysis` |
+| `src/pages/dashboard/AIAgent.tsx`          | Display extracted website analysis (keywords, FAQs, detected services)                   |
+| Database migration                         | Add `website_analysis JSONB` column to `chatbots`                                        |
+
+
+### Technical Details
+
+- The analysis call uses OpenRouter Trinity Large (free tier) with a structured JSON extraction prompt
+- JSON parsing is wrapped in try/catch with an empty `{}` fallback
+- The analysis runs after scraping but before system prompt generation, so the prompt can use the structured data
+- Max content sent to analysis: 10,000 chars (prioritizing service/pricing pages)
+- The `website_analysis` column stores the raw JSON for display in the dashboard  
+  
+make dashbord with real data and and create user profile and make sure i can text my agent on dashborad agent demo section and there i should able to see my sytemt prompt and there i can add more context or edit system prompt and all required things like phone voice call configaration and all of things 
+- &nbsp;

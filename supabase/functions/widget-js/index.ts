@@ -501,7 +501,10 @@ const WIDGET_JS = `(function () {
                 headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
             });
             var vc = await res.json();
-            if (!vc.vapi_public_key) throw new Error("Voice not configured");
+            if (!vc.vapiPublicKey && !vc.vapi_public_key) throw new Error("Voice not configured");
+            var vapiKey = vc.vapiPublicKey || vc.vapi_public_key;
+            var vSysPrompt = vc.systemPrompt || vc.system_prompt || "";
+            var vFirstMsg = vc.firstMessage || vc.first_message || "Hi! How can I help you?";
 
             updateCallOverlay("Loading voice engine...", "Almost ready");
 
@@ -511,7 +514,7 @@ const WIDGET_JS = `(function () {
 
             updateCallOverlay("Starting call...", "Please allow microphone access when prompted");
 
-            vapiInstance = new window.Vapi(vc.vapi_public_key);
+            vapiInstance = new window.Vapi(vapiKey);
 
             vapiInstance.on("call-start", function () {
                 hideCallOverlay();
@@ -538,30 +541,51 @@ const WIDGET_JS = `(function () {
             });
 
             vapiInstance.on("error", function (err) {
-                console.error("[SlotAI Vapi Error]", err);
+                var errStr = typeof err === "object" ? JSON.stringify(err) : String(err);
+                console.error("[SlotAI Vapi Error]", errStr);
                 onCallEnded();
-                addBot("Voice call couldn't start. Please check your microphone and try again.");
+                var msg = "Voice call couldn't connect.";
+                if (err && err.error && err.error.message) {
+                    msg = "Voice error: " + (Array.isArray(err.error.message) ? err.error.message[0] : err.error.message);
+                }
+                addBot(msg + " Try again or continue in chat.");
             });
 
-            await vapiInstance.start({
+            var vapiCfg = {
                 model: {
                     provider: "anthropic",
                     model: "claude-haiku-4-5-20251001",
-                    messages: [{ role: "system", content: vc.system_prompt }],
+                    messages: [{ role: "system", content: vSysPrompt }],
                     temperature: 0.7,
                     maxTokens: 200
                 },
-                voice: { provider: "deepgram", voiceId: "aura-asteria-en" },
-                transcriber: { provider: "deepgram", model: "nova-2", language: "en-IN" },
-                firstMessage: vc.first_message,
+                voice: { provider: "vapi", voiceId: "asteria" },
+                transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
+                firstMessage: vFirstMsg,
                 endCallMessage: "Thank you for calling! Have a great day. Goodbye!",
                 endCallPhrases: ["goodbye", "bye", "that's all", "thank you bye", "ok bye"],
                 maxDurationSeconds: 600,
                 backgroundSound: "off",
-                recordingEnabled: false,
                 clientMessages: ["transcript", "speech-update", "volume-level"],
                 metadata: { chatbot_id: CHATBOT_ID, session_id: sessionId, source_url: window.location.href }
-            });
+            };
+
+            try {
+                await vapiInstance.start(vapiCfg);
+            } catch (startErr) {
+                console.warn("[SlotAI Voice] Attempt 1 failed, trying minimal config:", startErr);
+                var minCfg = {
+                    model: {
+                        provider: "anthropic",
+                        model: "claude-haiku-4-5-20251001",
+                        messages: [{ role: "system", content: vSysPrompt }],
+                    },
+                    voice: { provider: "vapi", voiceId: "asteria" },
+                    transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
+                    firstMessage: vFirstMsg,
+                };
+                await vapiInstance.start(minCfg);
+            }
 
         } catch (err) {
             console.error("[SlotAI] Voice call error:", err);

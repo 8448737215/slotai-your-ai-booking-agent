@@ -618,44 +618,55 @@
             });
 
             vapiInstance.on("error", function (err) {
-                console.error("[SlotAI Vapi Error]", JSON.stringify(err));
+                var errStr = JSON.stringify(err);
+                console.error("[SlotAI Vapi Error]", errStr);
                 onCallEnded();
-                addBot("Voice call couldn\u2019t connect. Please check your microphone and try again.");
+                var msg = "Voice call couldn\u2019t connect.";
+                if (err && err.error && err.error.message) {
+                    msg = "Voice error: " + (Array.isArray(err.error.message) ? err.error.message[0] : err.error.message);
+                } else if (err && err.message) {
+                    msg = "Voice error: " + err.message;
+                }
+                addBot(msg + " Try again or continue in chat.");
             });
 
-            // 5. START CALL — transient assistant (no assistantId needed)
+            // 5. START CALL — transient assistant, staged fallback
             console.log("[SlotAI Voice] Starting call with transient assistant config");
-            await vapiInstance.start({
+            var vapiConfig = {
                 model: {
                     provider: "anthropic",
                     model: "claude-haiku-4-5-20251001",
-                    messages: [
-                        {
-                            role: "system",
-                            content: voiceConfig.systemPrompt
-                        }
-                    ],
+                    messages: [{ role: "system", content: voiceConfig.systemPrompt }],
                     temperature: 0.7,
                     maxTokens: 150,
                 },
-                voice: {
-                    provider: "deepgram",
-                    voiceId: "aura-asteria-en",
-                },
-                transcriber: {
-                    provider: "deepgram",
-                    model: "nova-2",
-                    language: "en",
-                },
+                voice: { provider: "vapi", voiceId: "asteria" },
+                transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
                 firstMessage: voiceConfig.firstMessage,
                 endCallMessage: "Thank you for calling! Goodbye!",
                 endCallPhrases: ["goodbye", "bye", "ok bye", "that's all"],
                 silenceTimeoutSeconds: 30,
                 maxDurationSeconds: 600,
-                metadata: {
-                    chatbot_id: CHATBOT_ID,
-                }
-            });
+                metadata: { chatbot_id: CHATBOT_ID }
+            };
+
+            try {
+                await vapiInstance.start(vapiConfig);
+            } catch (startErr) {
+                console.warn("[SlotAI Voice] Attempt 1 failed, trying simplified config:", startErr);
+                // Attempt B: minimal config
+                var minConfig = {
+                    model: {
+                        provider: "anthropic",
+                        model: "claude-haiku-4-5-20251001",
+                        messages: [{ role: "system", content: voiceConfig.systemPrompt }],
+                    },
+                    voice: { provider: "vapi", voiceId: "asteria" },
+                    transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
+                    firstMessage: voiceConfig.firstMessage,
+                };
+                await vapiInstance.start(minConfig);
+            }
 
         } catch (err) {
             console.error("[SlotAI] Voice call error:", err);
