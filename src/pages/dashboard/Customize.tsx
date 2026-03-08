@@ -118,6 +118,12 @@ export default function Customize() {
     setPrompts(prev => prev.filter((_, j) => j !== i));
   };
 
+  const handleCharacterSelect = (id: string) => {
+    // Keep preview + saved widget strictly in sync with selected character
+    setCharacter(normalizeCharacter(id));
+    setLogoUrl("");
+  };
+
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !chatbot) return;
@@ -148,7 +154,7 @@ export default function Customize() {
       welcome_message: welcome,
       primary_color: color,
       show_booking: showBooking,
-      bot_avatar_url: logoUrl || null,
+      bot_avatar_url: null,
       bot_character: normalizedCharacter,
       generated_quick_prompts: prompts as any,
     }).eq("id", chatbot.id);
@@ -158,7 +164,7 @@ export default function Customize() {
   };
 
   const selectedChar = CHARACTERS.find(c => c.id === normalizedCharacter) || CHARACTERS[0];
-  const avatarSrc = logoUrl || selectedChar.img;
+  const avatarSrc = selectedChar.img;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -179,7 +185,7 @@ export default function Customize() {
                 <Input value={botName} onChange={e => setBotName(e.target.value)} className="rounded-xl" placeholder="Your AI Agent" />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Custom Logo (overrides character)</Label>
+                <Label className="text-sm font-medium">Custom Logo (optional)</Label>
                 <div className="flex items-center gap-2">
                   {logoUrl ? (
                     <div className="relative group">
@@ -213,7 +219,7 @@ export default function Customize() {
                   return (
                     <button
                       key={ch.id}
-                      onClick={() => setCharacter(normalizeCharacter(ch.id))}
+                      onClick={() => handleCharacterSelect(ch.id)}
                       className={`flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 transition-all hover:scale-105 ${selected
                           ? "border-primary bg-primary/5 shadow-md ring-2 ring-primary/20"
                           : "border-border/50 hover:border-primary/30"
