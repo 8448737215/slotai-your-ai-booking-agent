@@ -209,11 +209,11 @@ export default function Customize() {
               <p className="text-xs text-muted-foreground">Choose an industry-specific character avatar for your chat widget.</p>
               <div className="grid grid-cols-5 gap-2.5">
                 {CHARACTERS.map(ch => {
-                  const selected = character === ch.id;
+                  const selected = normalizedCharacter === ch.id;
                   return (
                     <button
                       key={ch.id}
-                      onClick={() => setCharacter(ch.id)}
+                      onClick={() => setCharacter(normalizeCharacter(ch.id))}
                       className={`flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 transition-all hover:scale-105 ${selected
                           ? "border-primary bg-primary/5 shadow-md ring-2 ring-primary/20"
                           : "border-border/50 hover:border-primary/30"
