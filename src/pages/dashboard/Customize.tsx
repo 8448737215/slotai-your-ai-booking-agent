@@ -138,6 +138,8 @@ export default function Customize() {
     setUploadingLogo(false);
   };
 
+  const normalizedCharacter = normalizeCharacter(character);
+
   const save = async () => {
     if (!chatbot) return;
     setSaving(true);
@@ -147,7 +149,7 @@ export default function Customize() {
       primary_color: color,
       show_booking: showBooking,
       bot_avatar_url: logoUrl || null,
-      bot_character: character,
+      bot_character: normalizedCharacter,
       generated_quick_prompts: prompts as any,
     }).eq("id", chatbot.id);
     await refetchChatbot();
@@ -155,8 +157,8 @@ export default function Customize() {
     toast({ title: "✅ Widget settings saved!", description: "Changes will appear on your embedded widget." });
   };
 
-  const selectedChar = CHARACTERS.find(c => c.id === character);
-  const avatarSrc = logoUrl || selectedChar?.img || "/characters/salon.png";
+  const selectedChar = CHARACTERS.find(c => c.id === normalizedCharacter) || CHARACTERS[0];
+  const avatarSrc = logoUrl || selectedChar.img;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
