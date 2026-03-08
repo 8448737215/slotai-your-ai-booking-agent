@@ -16,19 +16,19 @@ export default function LogoStrip() {
   const ref = useScrollFadeIn();
 
   return (
-    <section ref={ref} className="fade-in-section py-10 border-y border-border/60">
-      <p className="text-center text-[11px] uppercase tracking-[0.15em] text-muted-foreground/60 mb-6 font-medium">
-        Built for every appointment-based business
-      </p>
-      <div className="overflow-hidden">
-        <div className="flex animate-marquee whitespace-nowrap">
-          {[...industries, ...industries].map((item, i) => (
+    <section ref={ref} className="fade-in-section py-12">
+      <div className="max-w-5xl mx-auto px-6">
+        <p className="text-center text-xs text-muted-foreground/50 mb-8 font-medium tracking-wide">
+          Trusted by 500+ businesses across every industry
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          {industries.map((item) => (
             <div
-              key={i}
-              className="inline-flex items-center gap-2 mx-8 opacity-30 hover:opacity-70 transition-opacity duration-500"
+              key={item.name}
+              className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl bg-card border border-border/40 hover:border-foreground/10 hover:shadow-[0_4px_16px_hsl(var(--foreground)/0.04)] transition-all duration-300 group"
             >
-              <item.icon className="w-4 h-4 text-foreground" />
-              <span className="text-sm text-foreground/80 tracking-wide">{item.name}</span>
+              <item.icon className="w-4 h-4 text-muted-foreground/40 group-hover:text-foreground/60 transition-colors" />
+              <span className="text-sm text-muted-foreground/60 group-hover:text-foreground/80 transition-colors">{item.name}</span>
             </div>
           ))}
         </div>

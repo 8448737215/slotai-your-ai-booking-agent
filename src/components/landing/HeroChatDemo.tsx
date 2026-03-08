@@ -25,7 +25,6 @@ export default function HeroChatDemo() {
 
   useEffect(() => {
     if (msgIndex >= conversationFlow.length) return;
-
     const msg = conversationFlow[msgIndex];
     const delay = msgIndex === 0 ? 1000 : msg.role === "user" ? 1500 : 2000;
 
@@ -43,13 +42,9 @@ export default function HeroChatDemo() {
       setMsgIndex((prev) => prev + 1);
     }, delay);
 
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
+    return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [msgIndex]);
 
-  // Restart loop
   useEffect(() => {
     if (msgIndex >= conversationFlow.length) {
       const restart = setTimeout(() => {
@@ -64,37 +59,42 @@ export default function HeroChatDemo() {
   return (
     <div className="relative flex min-h-[420px] md:min-h-[460px]">
       {/* Fake website content */}
-      <div className="flex-1 p-6 md:p-10 hidden sm:block">
-        <div className="space-y-4">
-          <div className="h-6 w-32 rounded bg-muted" />
-          <div className="h-10 w-3/4 rounded bg-muted/70" />
-          <div className="h-4 w-full rounded bg-muted/40" />
-          <div className="h-4 w-5/6 rounded bg-muted/40" />
-          <div className="h-4 w-4/6 rounded bg-muted/40" />
-          <div className="mt-6 grid grid-cols-3 gap-3">
+      <div className="flex-1 p-8 md:p-10 hidden sm:block">
+        <div className="space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="h-8 w-8 rounded-xl bg-muted/80" />
+            <div className="h-4 w-28 rounded-full bg-muted/60" />
+          </div>
+          <div className="h-8 w-3/4 rounded-xl bg-muted/50" />
+          <div className="space-y-2.5">
+            <div className="h-3.5 w-full rounded-full bg-muted/30" />
+            <div className="h-3.5 w-5/6 rounded-full bg-muted/30" />
+            <div className="h-3.5 w-4/6 rounded-full bg-muted/30" />
+          </div>
+          <div className="mt-8 grid grid-cols-3 gap-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="aspect-square rounded-lg bg-muted/50" />
+              <div key={i} className="rounded-2xl bg-muted/40 aspect-[4/3] border border-border/20" />
             ))}
           </div>
-          <div className="mt-4 space-y-2">
-            <div className="h-3 w-full rounded bg-muted/30" />
-            <div className="h-3 w-2/3 rounded bg-muted/30" />
+          <div className="flex gap-3 mt-6">
+            <div className="h-10 w-32 rounded-xl bg-foreground/5" />
+            <div className="h-10 w-28 rounded-xl bg-muted/30" />
           </div>
         </div>
       </div>
 
-      {/* Chat widget overlay */}
-      <div className="w-full sm:w-[360px] border-l border-border bg-card flex flex-col">
-        {/* Chat header */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-primary text-primary-foreground">
-          <div className="w-8 h-8 rounded-full bg-primary-foreground/20 flex items-center justify-center">
-            <Bot className="w-4 h-4" />
+      {/* Chat widget */}
+      <div className="w-full sm:w-[360px] border-l border-border/40 bg-card flex flex-col">
+        {/* Header */}
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-border/40 bg-foreground text-background">
+          <div className="w-9 h-9 rounded-xl bg-background/10 flex items-center justify-center">
+            <Bot className="w-4.5 h-4.5" />
           </div>
           <div className="flex-1">
-            <p className="text-sm font-medium">Glamour Studio AI</p>
+            <p className="text-sm font-semibold">Glamour Studio AI</p>
             <div className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse-dot" />
-              <span className="text-xs opacity-70">Online now</span>
+              <span className="text-[11px] opacity-60">Online</span>
             </div>
           </div>
         </div>
@@ -109,21 +109,21 @@ export default function HeroChatDemo() {
               }`}
             >
               {msg.role === "bot" && (
-                <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center mr-2 mt-1 shrink-0">
-                  <Bot className="w-3 h-3 text-primary-foreground" />
+                <div className="w-6 h-6 rounded-lg bg-foreground flex items-center justify-center mr-2 mt-1 shrink-0">
+                  <Bot className="w-3 h-3 text-background" />
                 </div>
               )}
               <div
                 className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-line ${
                   msg.role === "user"
-                    ? "bg-primary text-primary-foreground rounded-br-md"
-                    : "bg-muted text-foreground rounded-bl-md"
+                    ? "bg-foreground text-background rounded-br-md"
+                    : "bg-muted/70 text-foreground rounded-bl-md"
                 }`}
               >
                 {msg.text}
               </div>
               {msg.role === "user" && (
-                <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center ml-2 mt-1 shrink-0">
+                <div className="w-6 h-6 rounded-lg bg-muted flex items-center justify-center ml-2 mt-1 shrink-0">
                   <User className="w-3 h-3 text-muted-foreground" />
                 </div>
               )}
@@ -132,10 +132,10 @@ export default function HeroChatDemo() {
 
           {typing && (
             <div className="flex justify-start animate-slide-in-left">
-              <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center mr-2 mt-1 shrink-0">
-                <Bot className="w-3 h-3 text-primary-foreground" />
+              <div className="w-6 h-6 rounded-lg bg-foreground flex items-center justify-center mr-2 mt-1 shrink-0">
+                <Bot className="w-3 h-3 text-background" />
               </div>
-              <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-3 flex gap-1">
+              <div className="bg-muted/70 rounded-2xl rounded-bl-md px-4 py-3 flex gap-1">
                 <span className="w-2 h-2 rounded-full bg-muted-foreground/50 typing-dot-1" />
                 <span className="w-2 h-2 rounded-full bg-muted-foreground/50 typing-dot-2" />
                 <span className="w-2 h-2 rounded-full bg-muted-foreground/50 typing-dot-3" />
@@ -155,20 +155,18 @@ export default function HeroChatDemo() {
 
         {/* Input */}
         <div className="px-4 pb-4">
-          <div className="flex items-center gap-2 border border-border rounded-full px-3 py-2.5 bg-muted/30">
+          <div className="flex items-center gap-2 border border-border/60 rounded-xl px-4 py-3 bg-muted/20">
             <input
               type="text"
               placeholder="Type a message..."
-              className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/50"
               disabled
             />
-            <button className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
+            <button className="w-8 h-8 rounded-xl bg-foreground text-background flex items-center justify-center">
               <Send className="w-3.5 h-3.5" />
             </button>
           </div>
-          <p className="text-[10px] text-muted-foreground text-center mt-2">
-            Powered by SlotAI
-          </p>
+          <p className="text-[10px] text-muted-foreground/40 text-center mt-2">Powered by SlotAI</p>
         </div>
       </div>
     </div>

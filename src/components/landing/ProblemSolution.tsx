@@ -27,7 +27,9 @@ export default function ProblemSolution() {
     <section ref={ref} className="fade-in-section py-24 md:py-32">
       <div className="max-w-5xl mx-auto px-6">
         <div className="text-center mb-16">
-          <p className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground/60 mb-4 font-medium">Why SlotAI</p>
+          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-6 bg-card border border-border/60 text-xs text-muted-foreground font-medium">
+            Why SlotAI
+          </div>
           <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl leading-tight">
             From missed calls to
             <br className="hidden sm:block" />
@@ -35,38 +37,31 @@ export default function ProblemSolution() {
           </h2>
         </div>
 
-        <div className="space-y-3">
+        <div className="grid sm:grid-cols-2 gap-4">
           {comparisons.map((item, i) => (
             <div
               key={i}
-              className="group grid md:grid-cols-[1fr_48px_1fr] gap-4 items-center rounded-2xl border border-border/70 bg-card p-5 md:p-6 lift-card"
+              className="group rounded-3xl border border-border/50 bg-card p-6 hover:shadow-[0_8px_32px_-8px_hsl(var(--foreground)/0.06)] transition-all duration-500 hover:border-border"
             >
               {/* Before */}
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-destructive/6 flex items-center justify-center shrink-0 mt-0.5">
-                  <X className="w-3.5 h-3.5 text-destructive/70" />
+              <div className="flex items-start gap-3 mb-4 pb-4 border-b border-border/30">
+                <div className="w-8 h-8 rounded-xl bg-destructive/8 flex items-center justify-center shrink-0">
+                  <X className="w-3.5 h-3.5 text-destructive/60" />
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground leading-relaxed">{item.before.text}</p>
-                  <p className="text-xs font-mono text-destructive/50 mt-1">{item.before.stat}</p>
-                </div>
-              </div>
-
-              {/* Arrow */}
-              <div className="hidden md:flex items-center justify-center">
-                <div className="w-8 h-8 rounded-full bg-muted/80 border border-border flex items-center justify-center group-hover:bg-green/8 group-hover:border-green/20 transition-all duration-500">
-                  <ArrowRight className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-green transition-colors duration-500" />
+                  <p className="text-xs font-mono text-destructive/40 mt-1">{item.before.stat}</p>
                 </div>
               </div>
 
               {/* After */}
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-green/6 flex items-center justify-center shrink-0 mt-0.5">
-                  <Check className="w-3.5 h-3.5 text-green/70" />
+                <div className="w-8 h-8 rounded-xl bg-green/8 flex items-center justify-center shrink-0">
+                  <Check className="w-3.5 h-3.5 text-green/60" />
                 </div>
                 <div>
                   <p className="text-sm font-medium text-foreground leading-relaxed">{item.after.text}</p>
-                  <p className="text-xs font-mono text-green/60 mt-1">{item.after.stat}</p>
+                  <p className="text-xs font-mono text-green/50 mt-1">{item.after.stat}</p>
                 </div>
               </div>
             </div>
