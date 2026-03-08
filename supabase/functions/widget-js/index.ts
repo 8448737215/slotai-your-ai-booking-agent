@@ -470,6 +470,7 @@ const WIDGET_JS = `(function () {
 
     function reset() {
         hist = []; sentOnce = false;
+        clearHist();
         sessionId = uid();
         localStorage.setItem("slotai_sess_" + CHATBOT_ID, sessionId);
         $("sai-msgs").innerHTML = "";
