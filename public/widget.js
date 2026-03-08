@@ -661,7 +661,7 @@
                         model: "claude-haiku-4-5-20251001",
                         messages: [{ role: "system", content: voiceConfig.systemPrompt }],
                     },
-                    voice: { provider: "vapi", voiceId: "asteria" },
+                    voice: { provider: "vapi", voiceId: "naina" },
                     transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
                     firstMessage: voiceConfig.firstMessage,
                 };
