@@ -316,30 +316,31 @@ After booking created, share booking ID and confirm full details.
 If slot taken, suggest the alternatives from the tool response.
 ` + BOOKING_ENFORCEMENT;
 
-    // 4. Convert messages to Anthropic format (system separate, no system in messages array)
-    const anthropicMessages = messages
-      .filter((m: ChatMessage) => m.role === "user" || m.role === "assistant")
-      .map((m: ChatMessage) => ({ role: m.role, content: m.content }));
+    // 4. Convert messages to OpenAI format
+    const openaiMessages = [
+      { role: "system", content: sysPrompt },
+      ...messages
+        .filter((m: ChatMessage) => m.role === "user" || m.role === "assistant")
+        .map((m: ChatMessage) => ({ role: m.role, content: m.content })),
+    ];
 
-    // 5. Agentic tool-calling loop with Claude
+    // 5. Agentic tool-calling loop with OpenRouter
     // deno-lint-ignore no-explicit-any
-    let currentMessages: any[] = [...anthropicMessages];
+    let currentMessages: any[] = [...openaiMessages];
     let finalText = "";
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       console.log(`[Chat] Round ${round + 1}`);
 
-      const aiResp = await fetch(ANTHROPIC_URL, {
+      const aiResp = await fetch(OPENROUTER_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-api-key": ANTHROPIC_API_KEY,
-          "anthropic-version": "2023-06-01",
+          "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
         },
         body: JSON.stringify({
           model: MODEL,
           max_tokens: 1024,
-          system: sysPrompt,
           tools,
           messages: currentMessages,
         }),
@@ -347,46 +348,41 @@ If slot taken, suggest the alternatives from the tool response.
 
       if (!aiResp.ok) {
         const errText = await aiResp.text();
-        console.error(`Claude error ${aiResp.status}:`, errText);
+        console.error(`OpenRouter error ${aiResp.status}:`, errText);
         throw new Error("AI unavailable");
       }
 
       const aiData = await aiResp.json();
+      const choice = aiData.choices?.[0];
+      const assistantMsg = choice?.message;
+
+      if (!assistantMsg) throw new Error("No response from AI");
 
       // Add assistant message to conversation
-      currentMessages.push({ role: "assistant", content: aiData.content });
+      currentMessages.push(assistantMsg);
 
-      // Check for tool use
-      // deno-lint-ignore no-explicit-any
-      const toolUseBlocks = (aiData.content || []).filter((b: any) => b.type === "tool_use");
+      // Check for tool calls
+      const toolCalls = assistantMsg.tool_calls || [];
 
-      if (toolUseBlocks.length === 0 || aiData.stop_reason === "end_turn") {
-        // No tool calls — extract final text
-        // deno-lint-ignore no-explicit-any
-        finalText = (aiData.content || [])
-          .filter((b: any) => b.type === "text")
-          .map((b: any) => b.text)
-          .join("\n");
+      if (toolCalls.length === 0 || choice.finish_reason === "stop") {
+        finalText = assistantMsg.content || "";
         break;
       }
 
       // Execute tools and add results
-      // deno-lint-ignore no-explicit-any
-      const toolResults: any[] = [];
-      for (const toolUse of toolUseBlocks) {
-        console.log(`[Chat] Tool: ${toolUse.name}`, toolUse.input);
-        const result = await execTool(toolUse.name, toolUse.input, admin, chatbot.business_id, chatbot_id, session_id);
+      for (const toolCall of toolCalls) {
+        const fnName = toolCall.function.name;
+        const fnArgs = JSON.parse(toolCall.function.arguments || "{}");
+        console.log(`[Chat] Tool: ${fnName}`, fnArgs);
+        const result = await execTool(fnName, fnArgs, admin, chatbot.business_id, chatbot_id, session_id);
         console.log(`[Chat] Result: ${result.slice(0, 200)}`);
 
-        toolResults.push({
-          type: "tool_result",
-          tool_use_id: toolUse.id,
+        currentMessages.push({
+          role: "tool",
+          tool_call_id: toolCall.id,
           content: result,
         });
       }
-
-      // Add tool results as user message (Anthropic format)
-      currentMessages.push({ role: "user", content: toolResults });
     }
 
     // 6. Save conversation to DB
