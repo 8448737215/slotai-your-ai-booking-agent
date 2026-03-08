@@ -146,13 +146,13 @@ const WIDGET_JS = `(function () {
             W + " .sai-ft{text-align:center;padding:4px 16px 8px;font-size:10px;color:#aaa;display:block}",
             W + " .sai-ft a{color:var(--b);font-weight:600;text-decoration:none;display:inline;cursor:pointer}",
             W + " .sai-ft a:hover{text-decoration:underline}",
-            W + " .sai-cb{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .15s,color .15s;color:#8e8e93}",
-            W + " .sai-cb:hover{background:rgba(34,197,94,0.1);color:#22c55e}",
+            W + " .sai-cb{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .15s,color .15s;color:var(--bt);opacity:.8}",
+            W + " .sai-cb:hover{background:rgba(255,255,255,.15);opacity:1}",
             W + " .sai-cb svg{display:block;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
             W + " .sai-cb.sai-ringing{color:#22c55e;animation:saiRing 1s ease-in-out infinite}",
             "@keyframes saiRing{0%,100%{transform:rotate(0)}20%{transform:rotate(-15deg)}40%{transform:rotate(15deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(10deg)}}",
             W + " .sai-ca{display:none;align-items:center;gap:6px}",
-            W + " .sai-ct{font-size:12px;font-weight:600;color:var(--b);font-variant-numeric:tabular-nums}",
+            W + " .sai-ct{font-size:12px;font-weight:600;color:var(--bt);font-variant-numeric:tabular-nums}",
             W + " .sai-vb{display:flex;align-items:center;gap:2px;height:16px}",
             W + " .sai-vb span{display:block;width:3px;background:var(--b);border-radius:2px;min-height:3px;animation:saiVIdle 1.5s ease-in-out infinite}",
             W + " .sai-vb span:nth-child(1){animation-delay:0s}",
@@ -225,28 +225,53 @@ const WIDGET_JS = `(function () {
 
     function bind() {
         var fab = $("sai-widget").querySelector(".sai-fab");
-        fab.onclick = toggle;
+        fab.onclick = function() { hidePopup(); toggle(); };
         $("sai-xb").onclick = shut;
         $("sai-sb").onclick = send;
         $("sai-hm").onclick = reset;
         $("sai-cb").onclick = startVoiceCall;
         $("sai-ec").onclick = endVoiceCall;
+        var pop = $("sai-pop");
+        if (pop) pop.onclick = function(e) { if (e.target.id !== "sai-pop-close") { hidePopup(); open(); } };
+        var pc = $("sai-pop-close");
+        if (pc) pc.onclick = function(e) { e.stopPropagation(); hidePopup(); popDismissed = true; };
         var inp = $("sai-in");
         inp.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
         inp.addEventListener("input", function () { $("sai-sb").setAttribute("data-off", inp.value.trim() ? "0" : "1"); });
+    }
+
+    var popDismissed = false;
+    var popTimer = null;
+
+    function showPopup() {
+        if (popDismissed || isOpen) return;
+        var p = $("sai-pop");
+        if (p) p.style.display = "block";
+    }
+
+    function hidePopup() {
+        var p = $("sai-pop");
+        if (p) p.style.display = "none";
+        if (popTimer) clearTimeout(popTimer);
+    }
+
+    function schedulePopup() {
+        if (popDismissed) return;
+        popTimer = setTimeout(showPopup, 3000);
     }
 
     function toggle() { isOpen ? shut() : open(); }
 
     function open() {
         isOpen = true;
+        hidePopup();
         var win = $("sai-widget").querySelector(".sai-win");
         var fab = $("sai-widget").querySelector(".sai-fab");
         win.setAttribute("data-open", "1");
         fab.setAttribute("data-open", "1");
-        fab.innerHTML = ICO.x + '<div class="sai-dot" style="display:none"></div>';
-        var dot = $("sai-widget").querySelector(".sai-dot");
-        if (dot) dot.style.display = "none";
+        fab.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">' + ICO.x + '</div>';
+        var ol = fab.querySelector(".sai-fab-online");
+        if (ol) ol.style.display = "none";
         setTimeout(function () { var i = $("sai-in"); if (i) i.focus(); }, 250);
     }
 
@@ -256,7 +281,8 @@ const WIDGET_JS = `(function () {
         var fab = $("sai-widget").querySelector(".sai-fab");
         win.setAttribute("data-open", "0");
         fab.setAttribute("data-open", "0");
-        fab.innerHTML = '<img src="' + esc(charImg()) + '" alt=""/><div class="sai-dot" style="display:none"></div>';
+        fab.innerHTML = '<div class="sai-fab-img"><img src="' + esc(charImg()) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div>';
+        schedulePopup();
     }
 
     function datePill() {
