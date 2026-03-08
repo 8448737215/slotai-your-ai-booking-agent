@@ -185,7 +185,7 @@ export default function Customize() {
                 <Input value={botName} onChange={e => setBotName(e.target.value)} className="rounded-xl" placeholder="Your AI Agent" />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Custom Logo (overrides character)</Label>
+                <Label className="text-sm font-medium">Custom Logo (optional)</Label>
                 <div className="flex items-center gap-2">
                   {logoUrl ? (
                     <div className="relative group">
