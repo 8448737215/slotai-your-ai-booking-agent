@@ -118,6 +118,12 @@ export default function Customize() {
     setPrompts(prev => prev.filter((_, j) => j !== i));
   };
 
+  const handleCharacterSelect = (id: string) => {
+    // Keep preview + saved widget strictly in sync with selected character
+    setCharacter(normalizeCharacter(id));
+    setLogoUrl("");
+  };
+
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !chatbot) return;
