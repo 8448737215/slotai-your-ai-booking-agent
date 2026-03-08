@@ -248,7 +248,7 @@
         $("sai-sb").onclick = send;
         $("sai-hm").onclick = reset;
         $("sai-cb").onclick = startVoiceCall;
-        $("sai-ec").onclick = endVoiceCall;
+        $("sai-vc-end").onclick = endVoiceCall;
         var inp = $("sai-in");
         inp.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
         inp.addEventListener("input", function () { $("sai-sb").setAttribute("data-off", inp.value.trim() ? "0" : "1"); });
