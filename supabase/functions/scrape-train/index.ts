@@ -6,13 +6,13 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY")!;
+const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")!;
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MODEL = "arcee-ai/trinity-large-preview:free";
+const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
+const MODEL = "claude-sonnet-4-20250514";
 const MAX_PAGES = 15;
 
 // ━━ JINA AI READER ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -42,7 +42,6 @@ function extractInternalLinks(content: string, links: Record<string, string>, ba
   const domain = base.hostname;
   const found = new Set<string>();
 
-  // From Jina links object
   if (links && typeof links === "object") {
     for (const [_text, href] of Object.entries(links)) {
       try {
@@ -52,7 +51,6 @@ function extractInternalLinks(content: string, links: Record<string, string>, ba
     }
   }
 
-  // From markdown content [text](url) patterns
   const mdLinkPattern = /\[([^\]]*)\]\(([^)]+)\)/g;
   let match;
   while ((match = mdLinkPattern.exec(content)) !== null) {
@@ -62,7 +60,6 @@ function extractInternalLinks(content: string, links: Record<string, string>, ba
     } catch { }
   }
 
-  // Filter out unwanted patterns
   const skip = [
     /\.(png|jpg|jpeg|gif|svg|ico|css|js|pdf|zip|mp4|mp3|webp|woff|woff2|ttf|eot)$/i,
     /\/(wp-admin|wp-login|feed|xmlrpc|wp-json|api|auth|login|signup|logout|register)\//i,
@@ -109,18 +106,29 @@ async function embed(text: string): Promise<number[]> {
   return data.data?.[0]?.embedding || [];
 }
 
-// ━━ LLM CALL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━ LLM CALL (ANTHROPIC CLAUDE) ━━━━━━━━━━━━━━━━━━━━
 
 async function callLLM(prompt: string, maxTokens = 2000, temp = 0.3): Promise<string> {
   try {
-    const res = await fetch(OPENROUTER_URL, {
+    const res = await fetch(ANTHROPIC_URL, {
       method: "POST",
-      headers: { Authorization: `Bearer ${OPENROUTER_API_KEY}`, "Content-Type": "application/json", "X-Title": "SlotAI" },
-      body: JSON.stringify({ model: MODEL, messages: [{ role: "user", content: prompt }], temperature: temp, max_tokens: maxTokens }),
+      headers: {
+        "x-api-key": ANTHROPIC_API_KEY,
+        "anthropic-version": "2023-06-01",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [{ role: "user", content: prompt }],
+        temperature: temp,
+        max_tokens: maxTokens,
+      }),
     });
     if (!res.ok) { console.error(`[LLM] Failed (${res.status}):`, await res.text()); return ""; }
     const data = await res.json();
-    return data.choices?.[0]?.message?.content?.trim() || "";
+    // Anthropic returns content as array of blocks
+    const textBlock = data.content?.find((b: { type: string }) => b.type === "text");
+    return textBlock?.text?.trim() || "";
   } catch (e) { console.error("[LLM] Error:", e); return ""; }
 }
 
@@ -329,24 +337,22 @@ Now write the complete system prompt following all blocks above. Use the actual 
 
   const result = await callLLM(prompt, 8000, 0.2);
 
-  let cleaned = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question. Never invent information not provided to you.`;
+  let cleaned = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.
 
-  // Clean up any markdown wrapping
+CRITICAL RULE: Never end a response without asking a relevant follow-up question. Never invent information not provided to you.`;
+
   cleaned = cleaned.replace(/```(?:markdown|text)?/gi, "").replace(/```/g, "").trim();
 
-  // Remove any preamble the LLM might add
   if (/^(here is|here's|below is|sure|certainly|of course)/i.test(cleaned)) {
     const lines = cleaned.split("\n");
     lines.shift();
     cleaned = lines.join("\n").trim();
   }
 
-  // Always ensure anti-hallucination rule is appended
   if (!cleaned.includes("NEVER invent")) {
     cleaned += `\n\nCRITICAL ANTI-HALLUCINATION RULE: You only know what is written in this system prompt. Never invent prices, locations, services, or timings. If something is not listed above, say: "I don't have that detail right now — let me connect you with the team. Can I take your name and number?"`;
   }
 
-  // Always ensure engagement rule is appended
   if (!cleaned.toLowerCase().includes("follow-up")) {
     cleaned += `\n\nCRITICAL ENGAGEMENT RULE: Never end a response without asking one relevant follow-up question. Keep every response to 2-3 lines maximum.`;
   }
@@ -415,7 +421,6 @@ serve(async (req) => {
       await admin.from("chatbots").update({ status: "training" }).eq("id", chatbot_id);
       await updateProgress({ status: "discovering", pages_found: 0, pages_scraped: 0, current_url: websiteUrl, current_title: "🔍 Discovering pages..." });
 
-      // Delete old training data
       await Promise.all([
         admin.from("documents").delete().eq("chatbot_id", chatbot_id),
         admin.from("scraped_pages").delete().eq("chatbot_id", chatbot_id),
@@ -430,7 +435,6 @@ serve(async (req) => {
           .select("id").single();
         const sourceId = source?.id;
 
-        // ── Step 1: Crawl homepage and discover internal links ──
         await updateProgress({ status: "crawling", current_title: "📄 Reading homepage...", current_url: websiteUrl, pages_found: 1, pages_scraped: 0 });
         console.log(`[Crawl] Starting homepage: ${websiteUrl}`);
 
@@ -456,7 +460,6 @@ serve(async (req) => {
           await updateProgress({ status: "crawling", current_title: "⚠️ Homepage scrape failed, continuing..." });
         }
 
-        // ── Step 2: Discover and crawl all internal pages ──
         if (homepageResult) {
           const internalLinks = extractInternalLinks(homepageResult.content, homepageResult.links, websiteUrl);
           const totalToScrape = Math.min(internalLinks.length, MAX_PAGES - 1);
@@ -469,7 +472,7 @@ serve(async (req) => {
 
           for (let i = 0; i < totalToScrape; i++) {
             const pageUrl = internalLinks[i];
-            const pageNum = i + 2; // homepage is page 1
+            const pageNum = i + 2;
 
             await updateProgress({
               status: "crawling", pages_scraped: pageNum - 1, pages_found: 1 + totalToScrape,
@@ -479,7 +482,6 @@ serve(async (req) => {
             try {
               const pageResult = await jinaReader(pageUrl);
 
-              // Skip near-duplicate or empty content
               if (pageResult.content.length < 100) {
                 console.log(`[Crawl] Skip (too short): ${pageUrl}`);
                 continue;
@@ -500,7 +502,6 @@ serve(async (req) => {
               });
               console.log(`[Crawl] ✓ Page ${pageNum}: ${pageResult.title} (${pageResult.content.length} chars)`);
 
-              // Small delay to avoid rate limiting
               if (i % 3 === 2) await new Promise(r => setTimeout(r, 800));
             } catch (e) {
               console.error(`[Crawl] Failed page ${pageUrl}:`, e);
@@ -517,7 +518,6 @@ serve(async (req) => {
           await admin.from("training_sources").update({ status: "processing", pages_count: totalPages }).eq("id", sourceId);
         }
 
-        // ── Step 3: Extract structured data from ALL scraped content ──
         await updateProgress({
           status: "extracting", pages_scraped: totalPages, pages_found: totalPages,
           current_title: "🧠 Extracting business intelligence from all pages...",
@@ -528,7 +528,6 @@ serve(async (req) => {
 
         await admin.from("chatbots").update({ website_analysis: websiteAnalysis }).eq("id", chatbot_id);
 
-        // Update business info from analysis
         // deno-lint-ignore no-explicit-any
         const updates: Record<string, any> = {};
         if (websiteAnalysis.business_name && biz.name === "My Business") updates.name = websiteAnalysis.business_name;
@@ -560,7 +559,6 @@ serve(async (req) => {
 
       const totalPages = allPages.length;
 
-      // ── Chunk + Embed with OVERLAP and METADATA ──
       await updateProgress({ status: "embedding", current_title: "📦 Building knowledge base with smart chunking...", pages_scraped: totalPages });
 
       let totalChunks = 0;
@@ -593,7 +591,6 @@ serve(async (req) => {
         });
       }
 
-      // ── Generate System Prompt ──
       await updateProgress({ status: "generating_prompt", current_title: "✨ Generating AI personality & system prompt..." });
       console.log("[Pipeline] Generating system prompt from all scraped data...");
 
@@ -602,7 +599,6 @@ serve(async (req) => {
 
       console.log(`[Pipeline] System prompt generated: ${systemPrompt.length} chars`);
 
-      // Save quick prompts
       await admin.from("quick_prompts").delete().eq("chatbot_id", chatbot_id);
       for (let i = 0; i < quickPrompts.length; i++) {
         await admin.from("quick_prompts").insert({
@@ -623,7 +619,6 @@ serve(async (req) => {
         website_analysis: websiteAnalysis,
       }).eq("id", chatbot_id);
 
-      // Update training source status
       await admin.from("training_sources").update({ status: "trained" }).eq("chatbot_id", chatbot_id);
 
       await updateProgress({
@@ -646,7 +641,6 @@ serve(async (req) => {
 
   } catch (e: unknown) {
     console.error("scrape-train error:", e);
-    // Try to update progress with error status
     try {
       const { chatbot_id } = await (async () => { try { return await req.clone().json(); } catch { return {} as { chatbot_id?: string }; } })();
       if (chatbot_id) {
