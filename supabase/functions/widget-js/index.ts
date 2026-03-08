@@ -73,7 +73,7 @@ const WIDGET_JS = `(function () {
     }
 
     function charImg() {
-        if (C.logo && C.logo.indexOf("http") === 0) return C.logo;
+        if (typeof C.logo === "string" && C.logo.trim()) return C.logo;
         var id = characterKey(C.character);
         return CHAR_BASE + id + ".png";
     }
@@ -96,8 +96,9 @@ const WIDGET_JS = `(function () {
 
     function imgOnError() {
         var id = characterKey(C.character);
-        var fallback = charSvg(id);
-        return "this.onerror=null;this.src='" + fallback + "';";
+        var pngFallback = CHAR_BASE + id + ".png";
+        var svgFallback = charSvg(id);
+        return "if(this.dataset.saiIconFallback==='png'){this.onerror=null;this.src='" + svgFallback + "';return;}this.dataset.saiIconFallback='png';this.src='" + pngFallback + "';";
     }
 
     function loadFont() {
@@ -546,6 +547,45 @@ const WIDGET_JS = `(function () {
     var vapiInstance = null;
     var callTimer = null;
     var callSeconds = 0;
+    var micWarmupStream = null;
+
+    async function warmupMic() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
+        try {
+            var stream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true,
+                    channelCount: 1,
+                    sampleRate: 48000
+                }
+            });
+            var tracks = stream.getAudioTracks ? stream.getAudioTracks() : [];
+            if (tracks[0] && tracks[0].applyConstraints) {
+                try {
+                    await tracks[0].applyConstraints({
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true,
+                        channelCount: 1
+                    });
+                } catch (_) {}
+            }
+            return stream;
+        } catch (e) {
+            console.warn("[SlotAI] Mic warmup skipped", e);
+            return null;
+        }
+    }
+
+    function releaseMic(stream) {
+        if (!stream) return;
+        try {
+            var tracks = stream.getTracks ? stream.getTracks() : [];
+            tracks.forEach(function (t) { try { t.stop(); } catch (_) {} });
+        } catch (_) {}
+    }
 
     function loadVapiSDK(callback) {
         if (window.Vapi) { callback(); return; }
@@ -622,6 +662,8 @@ const WIDGET_JS = `(function () {
         showCallOverlay("Connecting...", "Fetching your AI assistant config");
 
         try {
+            micWarmupStream = await warmupMic();
+
             var res = await fetch(SUPABASE_URL + "/functions/v1/voice-token?chatbot_id=" + CHATBOT_ID, {
                 headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
             });
@@ -642,6 +684,8 @@ const WIDGET_JS = `(function () {
             vapiInstance = new window.Vapi(vapiKey);
 
             vapiInstance.on("call-start", function () {
+                releaseMic(micWarmupStream);
+                micWarmupStream = null;
                 updateCallOverlay("Call Connected", C.name + " is listening...");
                 var timer = document.getElementById("sai-co-timer");
                 var bars = document.getElementById("sai-co-bars");
@@ -757,6 +801,8 @@ const WIDGET_JS = `(function () {
 
         } catch (err) {
             console.error("[SlotAI] Voice call error:", err);
+            releaseMic(micWarmupStream);
+            micWarmupStream = null;
             hideCallOverlay();
             if (cb) cb.classList.remove("sai-ringing");
             vapiInstance = null;
@@ -768,6 +814,8 @@ const WIDGET_JS = `(function () {
 
     function onCallEnded() {
         stopCallTimer();
+        releaseMic(micWarmupStream);
+        micWarmupStream = null;
         hideCallOverlay();
         vapiInstance = null;
         var cb = $("sai-cb");

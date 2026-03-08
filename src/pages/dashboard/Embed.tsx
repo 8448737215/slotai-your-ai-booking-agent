@@ -3,41 +3,13 @@ import { Copy, Check, Code, Globe, Zap, Eye } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { useBusiness } from "@/hooks/use-business";
 
 export default function Embed() {
-  const { user } = useAuth();
+  const { chatbot, loading } = useBusiness();
   const [copied, setCopied] = useState(false);
-  const [chatbotId, setChatbotId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [previewActive, setPreviewActive] = useState(false);
-
-  useEffect(() => {
-    (async () => {
-      if (!user) return;
-      const { data: biz } = await supabase
-        .from("businesses")
-        .select("id")
-        .eq("user_id", user.id)
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .single();
-
-      if (biz) {
-        const { data: cb } = await supabase
-          .from("chatbots")
-          .select("id")
-          .eq("business_id", biz.id)
-          .order("trained_at", { ascending: false, nullsFirst: false })
-          .limit(1)
-          .single();
-
-        if (cb) setChatbotId(cb.id);
-      }
-      setLoading(false);
-    })();
-  }, [user]);
+  const chatbotId = chatbot?.id ?? null;
 
   // Clean up widget when navigating away
   useEffect(() => {
@@ -52,7 +24,7 @@ export default function Embed() {
   }, []);
 
   const publishedUrl = "https://cldgzafouuhrwvodumkx.supabase.co/functions/v1";
-  const widgetVersion = "2.3";
+  const widgetVersion = "2.4";
 
   const embedCode = chatbotId
     ? `<script>\n  window.SlotAI = { chatbotId: "${chatbotId}" }\n</script>\n<script src="${publishedUrl}/widget-js?v=${widgetVersion}" async></script>`

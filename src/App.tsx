@@ -17,7 +17,7 @@ import Appointments from "./pages/dashboard/Appointments";
 import ChatHistory from "./pages/dashboard/ChatHistory";
 import CallLogs from "./pages/dashboard/CallLogs";
 import Customize from "./pages/dashboard/Customize";
-import Analytics from "./pages/dashboard/Analytics";
+import TalkToFounder from "./pages/dashboard/TalkToFounder";
 import Embed from "./pages/dashboard/Embed";
 import Settings from "./pages/dashboard/Settings";
 import Availability from "./pages/dashboard/Availability";
@@ -47,7 +47,7 @@ const App = () => (
               <Route path="chats" element={<ChatHistory />} />
               <Route path="calls" element={<CallLogs />} />
               <Route path="customize" element={<Customize />} />
-              <Route path="analytics" element={<Analytics />} />
+              <Route path="founder" element={<TalkToFounder />} />
               <Route path="embed" element={<Embed />} />
               <Route path="settings" element={<Settings />} />
               <Route path="availability" element={<Availability />} />
