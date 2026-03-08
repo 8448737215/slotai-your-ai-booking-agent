@@ -547,6 +547,45 @@ const WIDGET_JS = `(function () {
     var vapiInstance = null;
     var callTimer = null;
     var callSeconds = 0;
+    var micWarmupStream = null;
+
+    async function warmupMic() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
+        try {
+            var stream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true,
+                    channelCount: 1,
+                    sampleRate: 48000
+                }
+            });
+            var tracks = stream.getAudioTracks ? stream.getAudioTracks() : [];
+            if (tracks[0] && tracks[0].applyConstraints) {
+                try {
+                    await tracks[0].applyConstraints({
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true,
+                        channelCount: 1
+                    });
+                } catch (_) {}
+            }
+            return stream;
+        } catch (e) {
+            console.warn("[SlotAI] Mic warmup skipped", e);
+            return null;
+        }
+    }
+
+    function releaseMic(stream) {
+        if (!stream) return;
+        try {
+            var tracks = stream.getTracks ? stream.getTracks() : [];
+            tracks.forEach(function (t) { try { t.stop(); } catch (_) {} });
+        } catch (_) {}
+    }
 
     function loadVapiSDK(callback) {
         if (window.Vapi) { callback(); return; }
