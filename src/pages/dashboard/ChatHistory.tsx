@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Search, Bot, User, MessageSquare, Loader2, Clock, Globe, Calendar } from "lucide-react";
+import { Search, Bot, User, MessageSquare, Loader2, Clock, Globe, Calendar, Phone } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -43,6 +43,7 @@ export default function ChatHistory() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [filter, setFilter] = useState("All");
+  const [typeFilter, setTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -130,6 +131,8 @@ export default function ChatHistory() {
         || (c.session_id || "").toLowerCase().includes(lc);
       if (!hasMatch) return false;
     }
+    if (typeFilter === "chat" && (c as any).conversation_type === "voice") return false;
+    if (typeFilter === "voice" && (c as any).conversation_type !== "voice") return false;
     if (filter === "Booked") return !!c.appointment_id;
     if (filter === "Recent") {
       const hrs24 = Date.now() - 24 * 60 * 60 * 1000;
@@ -188,6 +191,12 @@ export default function ChatHistory() {
                 {f}
               </Button>
             ))}
+            <div className="w-px bg-border mx-1" />
+            {[{k:"all",l:"All Types"},{k:"chat",l:"💬 Chat"},{k:"voice",l:"📞 Voice"}].map(t => (
+              <Button key={t.k} variant={typeFilter === t.k ? "secondary" : "ghost"} size="sm" className="text-xs rounded-full h-7" onClick={() => setTypeFilter(t.k)}>
+                {t.l}
+              </Button>
+            ))}
           </div>
         </div>
         <div className="flex-1 overflow-y-auto min-h-0">
@@ -201,7 +210,10 @@ export default function ChatHistory() {
                 className={`w-full text-left p-4 border-b hover:bg-muted/50 transition-colors ${selected?.id === c.id ? "bg-muted" : ""}`}
               >
                 <div className="flex justify-between items-start">
-                  <p className="font-medium text-sm">{c.customer_name || `Visitor ${c.session_id.slice(0, 8)}`}</p>
+                  <p className="font-medium text-sm flex items-center gap-1.5">
+                    {(c as any).conversation_type === "voice" ? <Phone className="h-3.5 w-3.5 text-green-500" /> : null}
+                    {c.customer_name || `Visitor ${c.session_id.slice(0, 8)}`}
+                  </p>
                   <span className="text-xs text-muted-foreground">{timeAgo(c.updated_at)}</span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 truncate">"{firstUserMsg(c).slice(0, 60)}"</p>
