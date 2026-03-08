@@ -627,40 +627,40 @@ const WIDGET_JS = `(function () {
                     model: "claude-haiku-4-5-20251001",
                     messages: [{ role: "system", content: vSysPrompt + bookingRules }],
                     temperature: 0.7,
-                    maxTokens: 200
+                    maxTokens: 200,
+                    tools: [
+                        {
+                            type: "function",
+                            function: {
+                                name: "check_availability",
+                                description: "Check if a date/time slot is available. Call before create_booking.",
+                                parameters: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD format" }, time: { type: "string", description: "HH:MM 24h format" }, service: { type: "string", description: "Service name" } }, required: ["date", "time"] }
+                            },
+                            async: false,
+                            server: { url: webhookUrl }
+                        },
+                        {
+                            type: "function",
+                            function: {
+                                name: "create_booking",
+                                description: "Create a booking after all fields collected and user confirms.",
+                                parameters: { type: "object", properties: { customer_name: { type: "string", description: "Full name" }, customer_phone: { type: "string", description: "10+ digit mobile" }, service: { type: "string", description: "Service name" }, date: { type: "string", description: "YYYY-MM-DD" }, time: { type: "string", description: "HH:MM 24h" }, notes: { type: "string", description: "Special requests" } }, required: ["customer_name", "customer_phone", "service", "date", "time"] }
+                            },
+                            async: false,
+                            server: { url: webhookUrl }
+                        },
+                        {
+                            type: "function",
+                            function: {
+                                name: "get_bookings",
+                                description: "Look up existing bookings by phone number.",
+                                parameters: { type: "object", properties: { phone: { type: "string", description: "Customer phone" } }, required: ["phone"] }
+                            },
+                            async: false,
+                            server: { url: webhookUrl }
+                        }
+                    ]
                 },
-                tools: [
-                    {
-                        type: "function",
-                        function: {
-                            name: "check_availability",
-                            description: "Check if a date/time slot is available. Call before create_booking.",
-                            parameters: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD format" }, time: { type: "string", description: "HH:MM 24h format" }, service: { type: "string", description: "Service name" } }, required: ["date", "time"] }
-                        },
-                        async: false,
-                        server: { url: webhookUrl }
-                    },
-                    {
-                        type: "function",
-                        function: {
-                            name: "create_booking",
-                            description: "Create a booking after all fields collected and user confirms.",
-                            parameters: { type: "object", properties: { customer_name: { type: "string", description: "Full name" }, customer_phone: { type: "string", description: "10+ digit mobile" }, service: { type: "string", description: "Service name" }, date: { type: "string", description: "YYYY-MM-DD" }, time: { type: "string", description: "HH:MM 24h" }, notes: { type: "string", description: "Special requests" } }, required: ["customer_name", "customer_phone", "service", "date", "time"] }
-                        },
-                        async: false,
-                        server: { url: webhookUrl }
-                    },
-                    {
-                        type: "function",
-                        function: {
-                            name: "get_bookings",
-                            description: "Look up existing bookings by phone number.",
-                            parameters: { type: "object", properties: { phone: { type: "string", description: "Customer phone" } }, required: ["phone"] }
-                        },
-                        async: false,
-                        server: { url: webhookUrl }
-                    }
-                ],
                 voice: { provider: "vapi", voiceId: "Naina" },
                 transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
                 serverUrl: webhookUrl,
