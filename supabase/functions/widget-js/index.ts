@@ -476,8 +476,8 @@ const WIDGET_JS = `(function () {
     function loadVapiSDK(callback) {
         if (window.Vapi) { callback(); return; }
         var script = document.createElement("script");
-        script.src = "https://cdn.jsdelivr.net/npm/@vapi-ai/web@latest/dist/vapi.umd.js";
-        script.onload = callback;
+        script.src = "https://cdn.jsdelivr.net/gh/balacodeio/Vapi-Web-UMD@latest/dist/latest/vapi-web-bundle.min.js";
+        script.onload = function() { if (window.Vapi) callback(); else { console.error("[SlotAI] Vapi not found after load"); } };
         script.onerror = function () { console.error("[SlotAI] Failed to load Vapi SDK"); };
         document.head.appendChild(script);
     }
