@@ -561,12 +561,16 @@ const WIDGET_JS = `(function () {
         ov.id = "sai-co";
         ov.className = "sai-co";
         ov.innerHTML =
+            '<div class="sai-co-card">' +
             '<div class="sai-coa"><img src="' + esc(charImg()) + '" alt="" onerror="' + imgOnError() + '"/></div>' +
             '<div class="sai-cos" id="sai-cos">' + esc(status || "Connecting...") + '</div>' +
+            '<div class="sai-call-row" id="sai-co-row">' +
             '<div class="sai-call-timer" id="sai-co-timer" style="display:none">0:00</div>' +
             '<div class="sai-voice-bars" id="sai-co-bars" style="display:none"><span></span><span></span><span></span><span></span><span></span></div>' +
+            '</div>' +
             '<div class="sai-csu" id="sai-csu">' + esc(sub || "Please allow microphone access") + '</div>' +
-            '<div class="sai-cancel-btn" id="sai-co-cancel" title="End Call">' + ICO.endcall + '</div>';
+            '<div class="sai-cancel-btn" id="sai-co-cancel" title="End Call">' + ICO.endcall + '</div>' +
+            '</div>';
         m.appendChild(ov);
         var cancelBtn = document.getElementById("sai-co-cancel");
         if (cancelBtn) cancelBtn.onclick = function() { endVoiceCall(); };
@@ -798,7 +802,7 @@ const WIDGET_JS = `(function () {
                     C.welcome = d.welcome_message || C.welcome;
                     C.prompts = d.generated_quick_prompts || [];
                     C.logo = d.bot_avatar_url || null;
-                    C.character = d.bot_character || "salon";
+                    C.character = characterKey(d.bot_character || C.character);
                     apply();
                 }
                 welcome();
