@@ -23,7 +23,7 @@ export default function Overview() {
 
     const fetchAll = async () => {
       // Bookings this month
-      const firstOfMonth = format(startOfDay(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), "yyyy-MM-dd");
+      const firstOfMonth = format(new Date(new Date().getFullYear(), new Date().getMonth(), 1), "yyyy-MM-dd");
       const { count: bCount } = await supabase
         .from("appointments")
         .select("*", { count: "exact", head: true })
