@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ResponsiveContainer, Area, AreaChart, XAxis, YAxis, Tooltip, PieChart, Pie, Cell } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { useBusiness } from "@/hooks/use-business";
-import { format, subDays, startOfDay } from "date-fns";
+import { format, subDays, startOfToday } from "date-fns";
 
 export default function Overview() {
   const { business } = useBusiness();
