@@ -576,7 +576,11 @@ const WIDGET_JS = `(function () {
             vapiInstance = new window.Vapi(vapiKey);
 
             vapiInstance.on("call-start", function () {
-                hideCallOverlay();
+                updateCallOverlay("Call Connected", C.name + " is listening...");
+                var timer = document.getElementById("sai-co-timer");
+                var bars = document.getElementById("sai-co-bars");
+                if (timer) timer.style.display = "block";
+                if (bars) bars.style.display = "flex";
                 if (cb) cb.style.display = "none";
                 var ca = $("sai-ca");
                 if (ca) ca.style.display = "flex";
