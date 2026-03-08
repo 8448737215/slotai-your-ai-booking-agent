@@ -1,27 +1,36 @@
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
+import { Scissors, Stethoscope, Dumbbell, UtensilsCrossed, Hotel, GraduationCap, Car, Palette } from "lucide-react";
 
-const logos = [
-  "Glamour Studio", "MedCare Clinic", "Zen Spa", "Bistro 24",
-  "FitLife Gym", "Peak Coaching", "Urban Salon", "Dr. Patel's",
-  "The Yoga Room", "Fresh Bites",
+const industries = [
+  { icon: Scissors, name: "Salons & Spas" },
+  { icon: Stethoscope, name: "Healthcare" },
+  { icon: Dumbbell, name: "Fitness" },
+  { icon: UtensilsCrossed, name: "Restaurants" },
+  { icon: Hotel, name: "Hotels" },
+  { icon: GraduationCap, name: "Education" },
+  { icon: Car, name: "Auto Services" },
+  { icon: Palette, name: "Creative Studios" },
 ];
 
 export default function LogoStrip() {
   const ref = useScrollFadeIn();
 
   return (
-    <section ref={ref} className="fade-in-section py-10 border-y border-border">
-      <p className="text-center text-xs uppercase tracking-widest text-muted-foreground mb-6 font-medium">
-        Trusted by businesses across every industry
+    <section ref={ref} className="fade-in-section py-12 border-y border-border bg-muted/30">
+      <p className="text-center text-xs uppercase tracking-widest text-muted-foreground mb-8 font-medium">
+        Built for every industry
       </p>
       <div className="overflow-hidden">
         <div className="flex animate-marquee whitespace-nowrap">
-          {[...logos, ...logos].map((name, i) => (
+          {[...industries, ...industries].map((item, i) => (
             <div
               key={i}
-              className="inline-flex items-center justify-center mx-10 opacity-30 hover:opacity-70 transition-opacity"
+              className="inline-flex items-center gap-2.5 mx-8 opacity-40 hover:opacity-80 transition-opacity duration-300"
             >
-              <span className="font-mono text-sm tracking-wide text-foreground">{name}</span>
+              <div className="w-8 h-8 rounded-lg bg-card border border-border flex items-center justify-center">
+                <item.icon className="w-4 h-4 text-foreground" />
+              </div>
+              <span className="text-sm font-medium text-foreground tracking-wide">{item.name}</span>
             </div>
           ))}
         </div>

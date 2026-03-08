@@ -1,26 +1,26 @@
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
-import { CalendarDays, MessageSquare, Settings, BarChart3, TrendingUp, Users, Phone } from "lucide-react";
+import { CalendarDays, MessageSquare, Settings, BarChart3, TrendingUp, Phone } from "lucide-react";
 
 export default function DashboardPreview() {
   const ref = useScrollFadeIn();
 
   return (
-    <section ref={ref} className="fade-in-section py-20 md:py-28 bg-muted">
+    <section ref={ref} className="fade-in-section py-24 md:py-32 bg-muted/50">
       <div className="max-w-6xl mx-auto px-6">
-        <div className="text-center mb-14">
+        <div className="text-center mb-16">
           <p className="text-sm uppercase tracking-widest text-muted-foreground mb-3 font-medium">Dashboard</p>
           <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl mb-4">
-            A command center for
+            Your command center for
             <br className="hidden sm:block" />
-            <span className="italic">all your bookings.</span>
+            <span className="italic">every interaction.</span>
           </h2>
           <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-            Track every chat, call, and appointment from one beautiful dashboard.
+            Track chats, calls, and bookings from one beautiful dashboard.
           </p>
         </div>
 
         {/* Browser mockup */}
-        <div className="rounded-2xl border border-border shadow-lg overflow-hidden bg-card">
+        <div className="rounded-2xl border border-border shadow-2xl shadow-foreground/[0.06] overflow-hidden bg-card">
           {/* Chrome bar */}
           <div className="flex items-center gap-2 px-4 py-3 bg-muted/60 border-b border-border">
             <div className="flex gap-1.5">
@@ -36,11 +36,11 @@ export default function DashboardPreview() {
           </div>
 
           {/* Dashboard content */}
-          <div className="flex min-h-[400px]">
+          <div className="flex min-h-[420px]">
             {/* Sidebar */}
-            <div className="w-52 bg-surface-dark text-surface-dark-foreground p-4 hidden sm:block">
-              <div className="flex items-center gap-2 mb-6 px-2">
-                <div className="w-6 h-6 rounded bg-surface-dark-foreground/20" />
+            <div className="w-52 bg-foreground text-background p-4 hidden sm:block">
+              <div className="flex items-center gap-2 mb-8 px-2">
+                <div className="w-6 h-6 rounded bg-background/15" />
                 <span className="text-sm font-medium">SlotAI</span>
               </div>
               <div className="space-y-0.5">
@@ -53,10 +53,10 @@ export default function DashboardPreview() {
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${
-                      item.active 
-                        ? "bg-surface-dark-foreground/10 text-surface-dark-foreground border-l-2 border-surface-dark-foreground" 
-                        : "text-surface-dark-foreground/50 hover:text-surface-dark-foreground/70"
+                    className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition-colors ${
+                      item.active
+                        ? "bg-background/10 text-background"
+                        : "text-background/40 hover:text-background/60"
                     }`}
                   >
                     <item.icon className="w-4 h-4" />
@@ -83,7 +83,7 @@ export default function DashboardPreview() {
                   <div key={stat.label} className="rounded-xl border border-border p-4 bg-card">
                     <div className="flex items-center justify-between mb-2">
                       <stat.icon className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-xs text-green font-medium">{stat.trend}</span>
+                      <span className="text-xs text-green font-medium bg-green/8 px-2 py-0.5 rounded-full">{stat.trend}</span>
                     </div>
                     <p className="text-2xl font-semibold">{stat.value}</p>
                     <p className="text-xs text-muted-foreground mt-1">{stat.label}</p>
@@ -91,14 +91,14 @@ export default function DashboardPreview() {
                 ))}
               </div>
 
-              {/* Chart placeholder */}
-              <div className="rounded-xl border border-border p-4">
-                <p className="text-sm font-medium mb-3">Booking Trend</p>
-                <div className="flex items-end gap-2 h-24">
+              {/* Chart */}
+              <div className="rounded-xl border border-border p-5">
+                <p className="text-sm font-medium mb-4">Booking Trend</p>
+                <div className="flex items-end gap-2.5 h-28">
                   {[40, 65, 45, 80, 60, 90, 75].map((h, i) => (
-                    <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                    <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
                       <div
-                        className="w-full rounded-t bg-primary/15 hover:bg-primary/25 transition-colors"
+                        className="w-full rounded-md bg-foreground/8 hover:bg-foreground/15 transition-colors"
                         style={{ height: `${h}%` }}
                       />
                       <span className="text-[10px] text-muted-foreground">
