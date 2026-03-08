@@ -16,27 +16,27 @@ export default function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
-    <section ref={ref} className="fade-in-section py-24 md:py-32 bg-[#0a0a0a]">
+    <section ref={ref} className="fade-in-section py-24 md:py-32 bg-muted">
       <div className="max-w-3xl mx-auto px-6">
         <div className="text-center mb-14">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#555] font-semibold mb-4">FAQ</p>
-          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-white leading-[1.1] tracking-[-0.02em]">
+          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold mb-4">FAQ</p>
+          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-foreground leading-[1.1] tracking-[-0.02em]">
             Got questions?
             <br />
-            <span className="text-brand">We've got answers.</span>
+            We've got answers.
           </h2>
         </div>
 
         <div className="space-y-2">
           {faqs.map((faq, i) => (
-            <div key={i} className="rounded-[16px] border border-[rgba(255,255,255,0.07)] bg-[#111] overflow-hidden">
+            <div key={i} className="rounded-[16px] border border-foreground/[0.07] bg-card overflow-hidden">
               <button onClick={() => setOpenIndex(openIndex === i ? null : i)} className="w-full flex items-center justify-between px-6 py-5 text-left">
-                <span className="text-sm font-semibold text-white pr-4">{faq.q}</span>
-                <ChevronDown className={`w-4 h-4 text-[#555] shrink-0 transition-transform duration-300 ${openIndex === i ? "rotate-180" : ""}`} />
+                <span className="text-sm font-semibold text-foreground pr-4">{faq.q}</span>
+                <ChevronDown className={`w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-300 ${openIndex === i ? "rotate-180" : ""}`} />
               </button>
               {openIndex === i && (
                 <div className="px-6 pb-5">
-                  <p className="text-sm text-[#888] leading-relaxed">{faq.a}</p>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
                 </div>
               )}
             </div>

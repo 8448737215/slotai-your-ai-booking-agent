@@ -13,13 +13,13 @@ export default function Integrations() {
     <section ref={ref} className="fade-in-section py-24 md:py-32">
       <div className="max-w-5xl mx-auto px-6">
         <div className="text-center mb-14">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#555] font-semibold mb-4">INTEGRATIONS</p>
-          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-white leading-[1.1] tracking-[-0.02em] mb-4">
+          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold mb-4">INTEGRATIONS</p>
+          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-foreground leading-[1.1] tracking-[-0.02em] mb-4">
             Works with your
             <br className="hidden sm:block" />
-            <span className="text-brand">existing tools.</span>
+            existing tools.
           </h2>
-          <p className="text-[#888] text-base max-w-lg mx-auto">
+          <p className="text-muted-foreground text-base max-w-lg mx-auto">
             Connect SlotAI to the platforms you already use. No migration needed.
           </p>
         </div>
@@ -28,12 +28,12 @@ export default function Integrations() {
           {integrations.map((name) => (
             <div
               key={name}
-              className="rounded-[16px] border border-[rgba(255,255,255,0.07)] bg-[#111] p-5 flex flex-col items-center justify-center gap-3 lift-card hover:border-brand/30 transition-all"
+              className="rounded-[16px] border border-foreground/[0.07] bg-card p-5 flex flex-col items-center justify-center gap-3 lift-card hover:border-foreground/20 transition-all"
             >
-              <div className="w-10 h-10 rounded-xl bg-[#1a1a1a] border border-[rgba(255,255,255,0.06)] flex items-center justify-center">
-                <span className="text-xs font-bold text-[#444]">{name.slice(0, 2)}</span>
+              <div className="w-10 h-10 rounded-xl bg-muted border border-foreground/[0.06] flex items-center justify-center">
+                <span className="text-xs font-bold text-muted-foreground">{name.slice(0, 2)}</span>
               </div>
-              <span className="text-[11px] text-[#888] font-medium text-center">{name}</span>
+              <span className="text-[11px] text-muted-foreground font-medium text-center">{name}</span>
             </div>
           ))}
         </div>

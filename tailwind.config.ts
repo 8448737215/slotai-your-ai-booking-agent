@@ -14,7 +14,7 @@ export default {
     },
     extend: {
       fontFamily: {
-        heading: ["'Inter'", "sans-serif"],
+        heading: ["'Clash Display'", "sans-serif"],
         body: ["'Inter'", "sans-serif"],
         mono: ["'DM Mono'", "monospace"],
       },

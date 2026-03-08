@@ -26,14 +26,14 @@ export default function Testimonials() {
   const ref = useScrollFadeIn();
 
   return (
-    <section ref={ref} className="fade-in-section py-24 md:py-32 bg-[#0a0a0a]">
+    <section ref={ref} className="fade-in-section py-24 md:py-32 bg-muted">
       <div className="max-w-5xl mx-auto px-6">
         <div className="text-center mb-14">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#555] font-semibold mb-4">TESTIMONIALS</p>
-          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-white leading-[1.1] tracking-[-0.02em]">
+          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold mb-4">TESTIMONIALS</p>
+          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl text-foreground leading-[1.1] tracking-[-0.02em]">
             What businesses say
             <br className="hidden sm:block" />
-            <span className="text-brand">about SlotAI</span>
+            about SlotAI
           </h2>
         </div>
 
@@ -41,23 +41,23 @@ export default function Testimonials() {
           {testimonials.map((t) => (
             <div
               key={t.author}
-              className="rounded-[20px] border border-[rgba(255,255,255,0.08)] bg-[#111] p-7 lift-card"
+              className="rounded-[20px] border border-foreground/[0.08] bg-card p-7 lift-card"
             >
               <div className="flex gap-0.5 mb-4">
                 {[...Array(t.stars)].map((_, i) => (
-                  <Star key={i} className="w-4 h-4 fill-brand text-brand" />
+                  <Star key={i} className="w-4 h-4 fill-foreground text-foreground" />
                 ))}
               </div>
-              <p className="text-sm text-[#d0d0d0] leading-relaxed mb-6 italic">
+              <p className="text-sm text-foreground/60 leading-relaxed mb-6 italic">
                 "{t.quote}"
               </p>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#1a1a1a] border border-[rgba(255,255,255,0.06)] flex items-center justify-center">
-                  <span className="text-xs font-bold text-[#555]">{t.author[0]}</span>
+                <div className="w-10 h-10 rounded-full bg-muted border border-foreground/[0.06] flex items-center justify-center">
+                  <span className="text-xs font-bold text-muted-foreground">{t.author[0]}</span>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-white">{t.author}</p>
-                  <p className="text-[11px] text-[#555]">{t.role}</p>
+                  <p className="text-sm font-semibold text-foreground">{t.author}</p>
+                  <p className="text-[11px] text-muted-foreground">{t.role}</p>
                 </div>
               </div>
             </div>
