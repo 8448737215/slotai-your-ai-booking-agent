@@ -7,7 +7,8 @@ const WIDGET_JS = `(function () {
 
     var SUPABASE_URL = "https://cldgzafouuhrwvodumkx.supabase.co";
     var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsZGd6YWZvdXVocnd2b2R1bWt4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3NTkzMDIsImV4cCI6MjA4NzMzNTMwMn0._eb-1eBp7wXskMGoXIds_p-AnrsI_lAmFpV5n2g3gJY";
-    var CHAR_BASE = "https://snap-book-agent.lovable.app/characters/";
+    var CHAR_BASE = "https://cldgzafouuhrwvodumkx.supabase.co/storage/v1/object/public/characters/";
+    var CHAR_BASE2 = "https://snap-book-agent.lovable.app/characters/";
 
     var CHATBOT_ID = (window.SlotAI && window.SlotAI.chatbotId)
         || (document.currentScript && document.currentScript.getAttribute("data-bot-id"))
@@ -36,7 +37,7 @@ const WIDGET_JS = `(function () {
         if (C.logo) return C.logo;
         var id = C.character || "salon";
         if (CHAR_IDS.indexOf(id) === -1) id = "salon";
-        return CHAR_BASE + id + ".png";
+        return CHAR_BASE2 + id + ".png";
     }
 
     var FALLBACK_SVG = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23f97316%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-size=%2728%27 font-weight=%27700%27%3EAI%3C/text%3E%3C/svg%3E";
@@ -168,13 +169,27 @@ const WIDGET_JS = `(function () {
             W + " .sai-ec{width:28px;height:28px;border-radius:50%;background:#ef4444;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:opacity .15s}",
             W + " .sai-ec:hover{opacity:.85}",
             W + " .sai-ec svg{display:block;width:14px;height:14px;fill:#fff;stroke:none}",
-            W + " .sai-co{position:absolute;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:10;backdrop-filter:blur(4px)}",
-            W + " .sai-co .sai-coa{width:72px;height:72px;border-radius:50%;background:var(--bl);border:2px solid var(--bm);display:flex;align-items:center;justify-content:center;overflow:hidden;animation:saiPulse 2s ease-in-out infinite}",
-            W + " .sai-co .sai-coa img{width:100%;height:100%;object-fit:cover;border-radius:50%}",
+            W + " .sai-co{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,15,30,.95) 0%,rgba(10,10,25,.98) 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:10;backdrop-filter:blur(8px);border-radius:0 0 20px 20px}",
+            W + " .sai-co .sai-coa{position:relative;width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden}",
+            W + " .sai-co .sai-coa img{width:100%;height:100%;object-fit:cover;border-radius:50%;position:relative;z-index:2}",
+            W + " .sai-co .sai-coa::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--b);opacity:.5;animation:saiRing1 2s ease-in-out infinite;z-index:1}",
+            W + " .sai-co .sai-coa::after{content:'';position:absolute;inset:-20px;border-radius:50%;border:1.5px solid var(--b);opacity:.25;animation:saiRing1 2s ease-in-out infinite .5s;z-index:0}",
+            "@keyframes saiRing1{0%,100%{transform:scale(.95);opacity:.3}50%{transform:scale(1.08);opacity:.7}}",
+            W + " .sai-co .sai-cos{font-size:16px;font-weight:700;color:#fff;margin-top:4px}",
+            W + " .sai-co .sai-csu{font-size:12px;color:rgba(255,255,255,.45);text-align:center;max-width:220px;line-height:1.4}",
+            W + " .sai-co .sai-cancel-btn{margin-top:12px;width:56px;height:56px;border-radius:50%;background:#ef4444;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 20px rgba(239,68,68,.4);transition:transform .15s,box-shadow .15s}",
+            W + " .sai-co .sai-cancel-btn:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(239,68,68,.5)}",
+            W + " .sai-co .sai-cancel-btn svg{display:block;width:24px;height:24px;fill:#fff;stroke:none}",
+            W + " .sai-co .sai-call-timer{font-size:22px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:1px}",
+            W + " .sai-co .sai-voice-bars{display:flex;align-items:center;gap:3px;height:24px}",
+            W + " .sai-co .sai-voice-bars span{display:block;width:4px;background:var(--b);border-radius:3px;min-height:4px;animation:saiVIdle 1.5s ease-in-out infinite}",
+            W + " .sai-co .sai-voice-bars span:nth-child(1){animation-delay:0s}",
+            W + " .sai-co .sai-voice-bars span:nth-child(2){animation-delay:.15s}",
+            W + " .sai-co .sai-voice-bars span:nth-child(3){animation-delay:.3s}",
+            W + " .sai-co .sai-voice-bars span:nth-child(4){animation-delay:.45s}",
+            W + " .sai-co .sai-voice-bars span:nth-child(5){animation-delay:.6s}",
             "@keyframes saiPulse{0%,100%{box-shadow:0 0 0 0 var(--bm)}50%{box-shadow:0 0 0 12px transparent}}",
-            W + " .sai-co .sai-cos{font-size:14px;font-weight:600;color:#fff}",
-            W + " .sai-co .sai-csu{font-size:12px;color:rgba(255,255,255,.5);text-align:center;max-width:200px}",
-            "@media(max-width:520px){" + W + " .sai-win{bottom:0;right:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none}" + W + " .sai-hd{border-radius:0}" + W + " .sai-fab{bottom:16px;right:16px;width:56px;height:56px}" + W + " .sai-pop{bottom:80px;right:16px;max-width:200px}}"
+            "@media(max-width:520px){" + W + " .sai-win{bottom:0;right:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none}" + W + " .sai-hd{border-radius:0}" + W + " .sai-fab{bottom:16px;right:16px;width:56px;height:56px}" + W + " .sai-pop{bottom:80px;right:16px;max-width:200px}" + W + " .sai-co{border-radius:0}}"
         ].join("\\n");
         document.head.appendChild(s);
     }
@@ -492,9 +507,14 @@ const WIDGET_JS = `(function () {
         ov.className = "sai-co";
         ov.innerHTML =
             '<div class="sai-coa"><img src="' + esc(charImg()) + '" alt="" onerror="' + OE + '"/></div>' +
-            '<div class="sai-cos">' + esc(status || "Connecting...") + '</div>' +
-            '<div class="sai-csu">' + esc(sub || "Please allow microphone access") + '</div>';
+            '<div class="sai-cos" id="sai-cos">' + esc(status || "Connecting...") + '</div>' +
+            '<div class="sai-call-timer" id="sai-co-timer" style="display:none">0:00</div>' +
+            '<div class="sai-voice-bars" id="sai-co-bars" style="display:none"><span></span><span></span><span></span><span></span><span></span></div>' +
+            '<div class="sai-csu" id="sai-csu">' + esc(sub || "Please allow microphone access") + '</div>' +
+            '<div class="sai-cancel-btn" id="sai-co-cancel" title="End Call">' + ICO.endcall + '</div>';
         m.appendChild(ov);
+        var cancelBtn = document.getElementById("sai-co-cancel");
+        if (cancelBtn) cancelBtn.onclick = function() { endVoiceCall(); };
     }
 
     function hideCallOverlay() { var ov = document.getElementById("sai-co"); if (ov) ov.remove(); }
@@ -514,8 +534,11 @@ const WIDGET_JS = `(function () {
             callSeconds++;
             var m = Math.floor(callSeconds / 60);
             var s = callSeconds % 60;
+            var ts = m + ":" + (s < 10 ? "0" : "") + s;
             var el = $("sai-ct");
-            if (el) el.textContent = m + ":" + (s < 10 ? "0" : "") + s;
+            if (el) el.textContent = ts;
+            var ot = document.getElementById("sai-co-timer");
+            if (ot) ot.textContent = ts;
         }, 1000);
     }
 
@@ -556,7 +579,11 @@ const WIDGET_JS = `(function () {
             vapiInstance = new window.Vapi(vapiKey);
 
             vapiInstance.on("call-start", function () {
-                hideCallOverlay();
+                updateCallOverlay("Call Connected", C.name + " is listening...");
+                var timer = document.getElementById("sai-co-timer");
+                var bars = document.getElementById("sai-co-bars");
+                if (timer) timer.style.display = "block";
+                if (bars) bars.style.display = "flex";
                 if (cb) cb.style.display = "none";
                 var ca = $("sai-ca");
                 if (ca) ca.style.display = "flex";
@@ -572,9 +599,9 @@ const WIDGET_JS = `(function () {
             vapiInstance.on("speech-end", function () { setVoiceBarsActive(false); });
 
             vapiInstance.on("volume-level", function (vol) {
-                var bars = document.querySelectorAll("#sai-widget .sai-vb span");
+                var bars = document.querySelectorAll("#sai-widget .sai-vb span, #sai-widget .sai-voice-bars span");
                 bars.forEach(function (b) {
-                    var h = Math.max(3, Math.min(16, vol * 16 + Math.random() * 4));
+                    var h = Math.max(3, Math.min(18, vol * 18 + Math.random() * 5));
                     b.style.height = h + "px";
                 });
             });
@@ -600,40 +627,40 @@ const WIDGET_JS = `(function () {
                     model: "claude-haiku-4-5-20251001",
                     messages: [{ role: "system", content: vSysPrompt + bookingRules }],
                     temperature: 0.7,
-                    maxTokens: 200
+                    maxTokens: 200,
+                    tools: [
+                        {
+                            type: "function",
+                            function: {
+                                name: "check_availability",
+                                description: "Check if a date/time slot is available. Call before create_booking.",
+                                parameters: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD format" }, time: { type: "string", description: "HH:MM 24h format" }, service: { type: "string", description: "Service name" } }, required: ["date", "time"] }
+                            },
+                            async: false,
+                            server: { url: webhookUrl }
+                        },
+                        {
+                            type: "function",
+                            function: {
+                                name: "create_booking",
+                                description: "Create a booking after all fields collected and user confirms.",
+                                parameters: { type: "object", properties: { customer_name: { type: "string", description: "Full name" }, customer_phone: { type: "string", description: "10+ digit mobile" }, service: { type: "string", description: "Service name" }, date: { type: "string", description: "YYYY-MM-DD" }, time: { type: "string", description: "HH:MM 24h" }, notes: { type: "string", description: "Special requests" } }, required: ["customer_name", "customer_phone", "service", "date", "time"] }
+                            },
+                            async: false,
+                            server: { url: webhookUrl }
+                        },
+                        {
+                            type: "function",
+                            function: {
+                                name: "get_bookings",
+                                description: "Look up existing bookings by phone number.",
+                                parameters: { type: "object", properties: { phone: { type: "string", description: "Customer phone" } }, required: ["phone"] }
+                            },
+                            async: false,
+                            server: { url: webhookUrl }
+                        }
+                    ]
                 },
-                tools: [
-                    {
-                        type: "function",
-                        function: {
-                            name: "check_availability",
-                            description: "Check if a date/time slot is available. Call before create_booking.",
-                            parameters: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD format" }, time: { type: "string", description: "HH:MM 24h format" }, service: { type: "string", description: "Service name" } }, required: ["date", "time"] }
-                        },
-                        async: false,
-                        server: { url: webhookUrl }
-                    },
-                    {
-                        type: "function",
-                        function: {
-                            name: "create_booking",
-                            description: "Create a booking after all fields collected and user confirms.",
-                            parameters: { type: "object", properties: { customer_name: { type: "string", description: "Full name" }, customer_phone: { type: "string", description: "10+ digit mobile" }, service: { type: "string", description: "Service name" }, date: { type: "string", description: "YYYY-MM-DD" }, time: { type: "string", description: "HH:MM 24h" }, notes: { type: "string", description: "Special requests" } }, required: ["customer_name", "customer_phone", "service", "date", "time"] }
-                        },
-                        async: false,
-                        server: { url: webhookUrl }
-                    },
-                    {
-                        type: "function",
-                        function: {
-                            name: "get_bookings",
-                            description: "Look up existing bookings by phone number.",
-                            parameters: { type: "object", properties: { phone: { type: "string", description: "Customer phone" } }, required: ["phone"] }
-                        },
-                        async: false,
-                        server: { url: webhookUrl }
-                    }
-                ],
                 voice: { provider: "vapi", voiceId: "Naina" },
                 transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
                 serverUrl: webhookUrl,
