@@ -35,7 +35,7 @@ const useCases = [
       { speaker: "customer", text: "I received a damaged product, order #7832" },
       { speaker: "ai", text: "I'm sorry about that. I can see your order. Would you like a replacement or refund?" },
       { speaker: "customer", text: "Replacement please" },
-      { speaker: "ai", text: "Replacement initiated! You'll receive a pickup notification within 24 hours. Anything else?" },
+      { speaker: "ai", text: "Replacement initiated! You'll receive a pickup notification within 24 hours." },
     ],
     result: "✓ Replacement initiated",
   },
@@ -48,20 +48,20 @@ export default function VoiceAgent() {
 
   return (
     <section ref={ref} className="fade-in-section py-24 md:py-32">
-      <div className="max-w-6xl mx-auto px-6">
+      <div className="max-w-5xl mx-auto px-6">
         <div className="text-center mb-14">
-          <p className="text-sm uppercase tracking-widest text-muted-foreground mb-3 font-medium">Voice AI</p>
+          <p className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground/60 mb-4 font-medium">Voice AI</p>
           <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl mb-4">
             Your AI doesn't just chat.
             <br className="hidden sm:block" />
             <span className="italic">It picks up the phone.</span>
           </h2>
-          <p className="text-muted-foreground text-lg max-w-xl mx-auto">
+          <p className="text-muted-foreground text-base max-w-lg mx-auto">
             From booking appointments to tracking orders — handle every call scenario with natural voice AI.
           </p>
         </div>
 
-        {/* Use case tabs */}
+        {/* Tabs */}
         <div className="flex flex-wrap justify-center gap-2 mb-10">
           {useCases.map((uc) => (
             <button
@@ -69,73 +69,69 @@ export default function VoiceAgent() {
               onClick={() => setActiveCase(uc.id)}
               className={`inline-flex items-center gap-2 text-sm font-medium rounded-full px-5 py-2.5 border transition-all duration-300 ${
                 activeCase === uc.id
-                  ? "bg-foreground text-background border-foreground shadow-md"
-                  : "bg-card text-muted-foreground border-border hover:border-foreground/20"
+                  ? "bg-foreground text-background border-foreground"
+                  : "bg-card text-muted-foreground border-border/70 hover:border-foreground/15"
               }`}
             >
-              <uc.icon className="w-4 h-4" />
+              <uc.icon className="w-3.5 h-3.5" />
               {uc.label}
             </button>
           ))}
         </div>
 
-        <div className="grid md:grid-cols-2 gap-10 items-center">
+        <div className="grid md:grid-cols-2 gap-12 items-center">
           {/* Phone mockup */}
           <div className="flex justify-center">
-            <div className="w-[340px] rounded-[2rem] border border-border bg-card overflow-hidden shadow-2xl shadow-foreground/[0.06] relative">
+            <div className="w-[300px] rounded-[2rem] border border-border/60 bg-card overflow-hidden shadow-[0_24px_80px_-12px_hsl(var(--foreground)/0.08)] relative">
               {/* Notch */}
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-28 h-6 bg-foreground/5 rounded-b-2xl" />
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-5 bg-foreground/[0.03] rounded-b-2xl" />
 
               {/* Phone header */}
-              <div className="bg-green/5 px-6 pt-10 pb-5 text-center border-b border-border">
-                <div className="w-16 h-16 rounded-full bg-green/10 border-2 border-green/20 flex items-center justify-center mx-auto mb-3 relative">
-                  <Phone className="w-7 h-7 text-green" />
-                  {/* Pulse ring */}
-                  <div className="absolute inset-0 rounded-full border-2 border-green/30 animate-ping" />
+              <div className="bg-green/[0.03] px-5 pt-9 pb-4 text-center border-b border-border/40">
+                <div className="w-14 h-14 rounded-full bg-green/8 border border-green/15 flex items-center justify-center mx-auto mb-2.5 relative">
+                  <Phone className="w-6 h-6 text-green" />
+                  <div className="absolute inset-0 rounded-full border border-green/20 animate-ping" />
                 </div>
                 <p className="text-sm font-semibold">Active Call</p>
-                <p className="text-xs text-muted-foreground mt-1">+91 98765 43210</p>
-                <div className="flex items-center justify-center gap-1.5 mt-2">
+                <p className="text-[11px] text-muted-foreground mt-0.5">+91 98765 43210</p>
+                <div className="flex items-center justify-center gap-1.5 mt-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse-dot" />
-                  <span className="text-xs text-green font-medium">00:42</span>
+                  <span className="text-[11px] text-green font-medium font-mono">00:42</span>
                 </div>
               </div>
 
               {/* Conversation */}
-              <div className="p-5 space-y-3 min-h-[260px]">
+              <div className="p-4 space-y-2.5 min-h-[220px]">
                 {current.conversation.map((msg, i) => (
-                  <div key={i} className="flex gap-2.5">
+                  <div key={i} className="flex gap-2">
                     <div
-                      className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                      className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                         msg.speaker === "customer"
-                          ? "bg-muted border border-border"
+                          ? "bg-muted/80 border border-border/50"
                           : "bg-foreground"
                       }`}
                     >
                       {msg.speaker === "customer" ? (
-                        <Mic className="w-3 h-3 text-muted-foreground" />
+                        <Mic className="w-2.5 h-2.5 text-muted-foreground/60" />
                       ) : (
-                        <Volume2 className="w-3 h-3 text-background" />
+                        <Volume2 className="w-2.5 h-2.5 text-background" />
                       )}
                     </div>
-                    <div
-                      className={`rounded-2xl px-4 py-2.5 text-sm max-w-[85%] ${
-                        msg.speaker === "customer"
-                          ? "bg-muted rounded-bl-sm"
-                          : "bg-foreground/[0.03] border border-border rounded-bl-sm"
-                      }`}
-                    >
-                      <p className="text-[10px] text-muted-foreground mb-0.5 uppercase tracking-wider font-medium">
+                    <div className={`rounded-xl px-3 py-2 text-xs max-w-[85%] ${
+                      msg.speaker === "customer"
+                        ? "bg-muted/50 rounded-bl-sm"
+                        : "bg-foreground/[0.03] border border-border/40 rounded-bl-sm"
+                    }`}>
+                      <p className="text-[9px] text-muted-foreground/50 mb-0.5 uppercase tracking-wider font-medium">
                         {msg.speaker === "customer" ? "Customer" : "AI Agent"}
                       </p>
-                      <p className="text-sm leading-relaxed">"{msg.text}"</p>
+                      <p className="text-xs leading-relaxed">"{msg.text}"</p>
                     </div>
                   </div>
                 ))}
 
-                {/* Result */}
                 <div className="flex items-center justify-center pt-2">
-                  <span className="text-sm font-medium text-green bg-green/8 border border-green/15 rounded-full px-4 py-2">
+                  <span className="text-xs font-medium text-green bg-green/6 border border-green/10 rounded-full px-3 py-1.5">
                     {current.result}
                   </span>
                 </div>
@@ -145,32 +141,32 @@ export default function VoiceAgent() {
 
           {/* Info */}
           <div>
-            <h3 className="text-2xl font-heading mb-4">
+            <h3 className="text-2xl font-heading mb-3">
               Forward your number. AI handles the rest.
             </h3>
-            <p className="text-muted-foreground mb-8 leading-relaxed">
+            <p className="text-sm text-muted-foreground mb-8 leading-relaxed">
               Your customers call their usual number. SlotAI's voice AI picks up, understands their request,
-              and takes action — booking appointments, tracking orders, or handling support — all in natural conversation.
+              and takes action — all in natural conversation.
             </p>
 
             {/* Flow */}
-            <div className="flex flex-wrap items-center gap-3 mb-8">
+            <div className="flex flex-wrap items-center gap-2 mb-8">
               {[
                 { icon: Phone, label: "Customer calls" },
                 { icon: Bot, label: "AI answers" },
                 { icon: CalendarCheck, label: "Action taken" },
               ].map((step, i) => (
                 <div key={step.label} className="flex items-center gap-2">
-                  <span className="flex items-center gap-1.5 border border-border rounded-full px-4 py-2 text-sm bg-card">
-                    <step.icon className="w-3.5 h-3.5" />
+                  <span className="flex items-center gap-1.5 border border-border/60 rounded-full px-3.5 py-2 text-xs bg-card">
+                    <step.icon className="w-3 h-3 text-muted-foreground/60" />
                     {step.label}
                   </span>
-                  {i < 2 && <span className="text-muted-foreground">→</span>}
+                  {i < 2 && <span className="text-muted-foreground/30 text-xs">→</span>}
                 </div>
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5">
               {[
                 "Unlimited concurrent calls",
                 "Full transcript saved",
@@ -179,8 +175,8 @@ export default function VoiceAgent() {
                 "Order tracking ready",
                 "Custom voice personality",
               ].map((item) => (
-                <div key={item} className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <div className="w-1.5 h-1.5 rounded-full bg-green shrink-0" />
+                <div key={item} className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <div className="w-1 h-1 rounded-full bg-foreground/20 shrink-0" />
                   {item}
                 </div>
               ))}

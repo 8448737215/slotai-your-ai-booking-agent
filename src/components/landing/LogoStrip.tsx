@@ -16,21 +16,19 @@ export default function LogoStrip() {
   const ref = useScrollFadeIn();
 
   return (
-    <section ref={ref} className="fade-in-section py-12 border-y border-border bg-muted/30">
-      <p className="text-center text-xs uppercase tracking-widest text-muted-foreground mb-8 font-medium">
-        Built for every industry
+    <section ref={ref} className="fade-in-section py-10 border-y border-border/60">
+      <p className="text-center text-[11px] uppercase tracking-[0.15em] text-muted-foreground/60 mb-6 font-medium">
+        Built for every appointment-based business
       </p>
       <div className="overflow-hidden">
         <div className="flex animate-marquee whitespace-nowrap">
           {[...industries, ...industries].map((item, i) => (
             <div
               key={i}
-              className="inline-flex items-center gap-2.5 mx-8 opacity-40 hover:opacity-80 transition-opacity duration-300"
+              className="inline-flex items-center gap-2 mx-8 opacity-30 hover:opacity-70 transition-opacity duration-500"
             >
-              <div className="w-8 h-8 rounded-lg bg-card border border-border flex items-center justify-center">
-                <item.icon className="w-4 h-4 text-foreground" />
-              </div>
-              <span className="text-sm font-medium text-foreground tracking-wide">{item.name}</span>
+              <item.icon className="w-4 h-4 text-foreground" />
+              <span className="text-sm text-foreground/80 tracking-wide">{item.name}</span>
             </div>
           ))}
         </div>

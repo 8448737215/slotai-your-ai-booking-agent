@@ -18,23 +18,23 @@ export default function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
-    <section ref={ref} className="fade-in-section py-20 md:py-28">
-      <div className="max-w-3xl mx-auto px-6">
+    <section ref={ref} className="fade-in-section py-24 md:py-32">
+      <div className="max-w-2xl mx-auto px-6">
         <div className="text-center mb-14">
-          <p className="text-sm uppercase tracking-widest text-muted-foreground mb-3 font-medium">FAQ</p>
+          <p className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground/60 mb-4 font-medium">FAQ</p>
           <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl">
             Questions?
             <br />
-            <span className="italic">We're Glad You Asked.</span>
+            <span className="italic">We're glad you asked.</span>
           </h2>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {faqs.map((faq, i) => (
             <div
               key={i}
-              className={`rounded-xl border transition-all duration-200 ${
-                openIndex === i ? "border-foreground/10 bg-card shadow-sm" : "border-border bg-transparent hover:bg-card/50"
+              className={`rounded-xl border transition-all duration-300 ${
+                openIndex === i ? "border-foreground/8 bg-card shadow-sm" : "border-border/50 bg-transparent hover:bg-card/50"
               }`}
             >
               <button
@@ -42,11 +42,13 @@ export default function FAQ() {
                 className="w-full flex items-center justify-between px-5 py-4 text-left"
               >
                 <span className="text-sm font-medium pr-4">{faq.q}</span>
-                <div className={`w-6 h-6 rounded-full border border-border flex items-center justify-center shrink-0 transition-colors ${openIndex === i ? "bg-primary border-primary" : ""}`}>
+                <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-all duration-300 ${
+                  openIndex === i ? "bg-foreground border-foreground rotate-0" : "border-border/60 rotate-0"
+                }`}>
                   {openIndex === i ? (
-                    <Minus className={`w-3 h-3 ${openIndex === i ? "text-primary-foreground" : "text-muted-foreground"}`} />
+                    <Minus className="w-2.5 h-2.5 text-background" />
                   ) : (
-                    <Plus className="w-3 h-3 text-muted-foreground" />
+                    <Plus className="w-2.5 h-2.5 text-muted-foreground/50" />
                   )}
                 </div>
               </button>
