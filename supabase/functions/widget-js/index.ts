@@ -27,17 +27,17 @@ const WIDGET_JS = `(function () {
 
     var CHAR_IDS = ["salon","doctor","hotel","chef","fitness","realestate","spa","auto","education","dental"];
 
-    var CHAR_SVGS = {
-        salon: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23ec4899%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%92%87%3C/text%3E%3C/svg%3E",
-        doctor: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%232563eb%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%A9%BA%3C/text%3E%3C/svg%3E",
-        hotel: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23d97706%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%8F%A8%3C/text%3E%3C/svg%3E",
-        chef: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23dc2626%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%91%A8%E2%80%8D%F0%9F%8D%B3%3C/text%3E%3C/svg%3E",
-        fitness: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%2316a34a%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%92%AA%3C/text%3E%3C/svg%3E",
-        realestate: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%230d9488%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%8F%A0%3C/text%3E%3C/svg%3E",
-        spa: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%238b5cf6%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%A7%96%3C/text%3E%3C/svg%3E",
-        auto: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23475569%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%9A%97%3C/text%3E%3C/svg%3E",
-        education: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%237c3aed%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E",
-        dental: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%2306b6d4%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E%F0%9F%A6%B7%3C/text%3E%3C/svg%3E"
+    var CHAR_EMOJIS = {
+        salon: "%F0%9F%92%87",
+        doctor: "%F0%9F%A9%BA",
+        hotel: "%F0%9F%8F%A8",
+        chef: "%F0%9F%91%A8%E2%80%8D%F0%9F%8D%B3",
+        fitness: "%F0%9F%92%AA",
+        realestate: "%F0%9F%8F%A0",
+        spa: "%F0%9F%A7%96",
+        auto: "%F0%9F%9A%97",
+        education: "%F0%9F%8E%93",
+        dental: "%F0%9F%A6%B7"
     };
 
     function uid() { return "sai_" + Math.random().toString(36).slice(2) + Date.now().toString(36); }
@@ -62,12 +62,15 @@ const WIDGET_JS = `(function () {
         return h + ":" + (m < 10 ? "0" : "") + m + " " + ap;
     }
 
-    function charSvg(id) { return CHAR_SVGS[id] || CHAR_SVGS["salon"]; }
+    function charSvg(id) {
+        var emoji = CHAR_EMOJIS[id] || CHAR_EMOJIS["salon"];
+        var col = encodeURIComponent(C.color || "#f97316");
+        return "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27" + col + "%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2726%27%3E" + emoji + "%3C/text%3E%3C/svg%3E";
+    }
 
     function charImg() {
         var id = C.character || "salon";
         if (CHAR_IDS.indexOf(id) === -1) id = "salon";
-        if (C.logo && typeof C.logo === "string" && (C.logo.indexOf("http://") === 0 || C.logo.indexOf("https://") === 0)) return C.logo;
         return charSvg(id);
     }
 
