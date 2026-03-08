@@ -214,16 +214,22 @@
             '<div class="sai-st"><i></i> Your AI Assistant</div>' +
             '</div>' +
             '<div class="sai-cb" id="sai-cb" title="Voice call">' + ICO.phone + '</div>' +
-            '<div class="sai-ca" id="sai-ca">' +
-            '<div class="sai-ct" id="sai-ct">0:00</div>' +
-            '<div class="sai-vb" id="sai-vb"><span></span><span></span><span></span><span></span></div>' +
-            '<div class="sai-ec" id="sai-ec" title="End call">' + ICO.endcall + '</div>' +
-            '</div>' +
             '<div class="sai-xb" id="sai-xb">' + ICO.xh + '</div>' +
             '</div>' +
+            /* Voice call full-screen UI */
+            '<div class="sai-vc" id="sai-vc">' +
+            '<div class="sai-vc-rings"><span></span><span></span><span></span></div>' +
+            '<div class="sai-vc-ava" id="sai-vc-ava"><img src="' + esc(charImg()) + '" alt=""/></div>' +
+            '<div class="sai-vc-name" id="sai-vc-name">' + esc(C.name) + '</div>' +
+            '<div class="sai-vc-status" id="sai-vc-st">Connecting...</div>' +
+            '<div class="sai-vc-timer" id="sai-vc-timer" style="display:none">0:00</div>' +
+            '<div class="sai-vc-wave" id="sai-vc-wave"><span class="sai-idle"></span><span class="sai-idle"></span><span class="sai-idle"></span><span class="sai-idle"></span><span class="sai-idle"></span><span class="sai-idle"></span><span class="sai-idle"></span></div>' +
+            '<div class="sai-vc-end" id="sai-vc-end" title="End call">' + ICO.phoneDown + '</div>' +
+            '</div>' +
+            /* Chat UI */
             '<div class="sai-msgs" id="sai-msgs"></div>' +
             '<div class="sai-qp" id="sai-qp"></div>' +
-            '<div class="sai-ib">' +
+            '<div class="sai-ib" id="sai-ib">' +
             '<div class="sai-hm" id="sai-hm">' + ICO.home + '</div>' +
             '<input class="sai-in" id="sai-in" type="text" placeholder="Type your message" autocomplete="off"/>' +
             '<div class="sai-sb" id="sai-sb" data-off="1">' + ICO.send + '</div>' +
