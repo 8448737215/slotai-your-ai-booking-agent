@@ -143,29 +143,45 @@
             W + " .sai-cb.sai-ringing{color:#22c55e;animation:saiRing 1s ease-in-out infinite}",
             "@keyframes saiRing{0%,100%{transform:rotate(0)}20%{transform:rotate(-15deg)}40%{transform:rotate(15deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(10deg)}}",
 
-            /* Active call UI */
-            W + " .sai-ca{display:none;align-items:center;gap:6px}",
-            W + " .sai-ct{font-size:12px;font-weight:600;color:var(--b);font-variant-numeric:tabular-nums}",
-            W + " .sai-vb{display:flex;align-items:center;gap:2px;height:16px}",
-            W + " .sai-vb span{display:block;width:3px;background:var(--b);border-radius:2px;min-height:3px;animation:saiVIdle 1.5s ease-in-out infinite}",
-            W + " .sai-vb span:nth-child(1){animation-delay:0s}",
-            W + " .sai-vb span:nth-child(2){animation-delay:.2s}",
-            W + " .sai-vb span:nth-child(3){animation-delay:.4s}",
-            W + " .sai-vb span:nth-child(4){animation-delay:.6s}",
-            "@keyframes saiVIdle{0%,100%{height:4px}50%{height:14px}}",
-            W + " .sai-vb span.sai-spk{animation:saiVSpk .3s ease-in-out infinite alternate}",
-            "@keyframes saiVSpk{from{height:4px}to{height:14px}}",
-            W + " .sai-ec{width:28px;height:28px;border-radius:50%;background:#ef4444;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:opacity .15s}",
-            W + " .sai-ec:hover{opacity:.85}",
-            W + " .sai-ec svg{display:block;width:14px;height:14px;fill:#fff;stroke:none}",
-
-            /* Call overlay */
-            W + " .sai-co{position:absolute;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:10;backdrop-filter:blur(4px)}",
-            W + " .sai-co .sai-coa{width:72px;height:72px;border-radius:50%;background:var(--bl);border:2px solid var(--bm);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:var(--b);animation:saiPulse 2s ease-in-out infinite;overflow:hidden}",
-            W + " .sai-co .sai-coa img{width:100%;height:100%;object-fit:cover;border-radius:50%}",
-            "@keyframes saiPulse{0%,100%{box-shadow:0 0 0 0 var(--bm)}50%{box-shadow:0 0 0 12px transparent}}",
-            W + " .sai-co .sai-cos{font-size:14px;font-weight:600;color:#fff}",
-            W + " .sai-co .sai-csu{font-size:12px;color:rgba(255,255,255,.5);text-align:center;max-width:200px}",
+            /* Voice call full screen UI — replaces messages area */
+            W + " .sai-vc{display:none;flex-direction:column;align-items:center;justify-content:center;flex:1;background:linear-gradient(180deg,#0a0a1a 0%,#111128 50%,#0a0a1a 100%);position:relative;overflow:hidden;min-height:0}",
+            W + " .sai-vc.sai-vc-on{display:flex}",
+            /* Subtle animated rings behind avatar */
+            W + " .sai-vc-rings{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);width:200px;height:200px;pointer-events:none}",
+            W + " .sai-vc-rings span{position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--bm);opacity:.25;animation:saiRingPulse 3s ease-out infinite}",
+            W + " .sai-vc-rings span:nth-child(2){animation-delay:.8s;inset:-20px}",
+            W + " .sai-vc-rings span:nth-child(3){animation-delay:1.6s;inset:-40px}",
+            "@keyframes saiRingPulse{0%{transform:scale(.8);opacity:.4}100%{transform:scale(1.3);opacity:0}}",
+            /* Avatar */
+            W + " .sai-vc-ava{width:96px;height:96px;border-radius:50%;overflow:hidden;border:3px solid var(--bm);position:relative;z-index:2;box-shadow:0 0 40px var(--bm)}",
+            W + " .sai-vc-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}",
+            W + " .sai-vc-ava.sai-vc-speaking{animation:saiAvSpeak 1.5s ease-in-out infinite}",
+            "@keyframes saiAvSpeak{0%,100%{box-shadow:0 0 20px var(--bm)}50%{box-shadow:0 0 50px var(--b),0 0 80px var(--bm)}}",
+            /* Name & status */
+            W + " .sai-vc-name{font-size:18px;font-weight:700;color:#fff;margin-top:20px;position:relative;z-index:2}",
+            W + " .sai-vc-status{font-size:13px;color:rgba(255,255,255,.5);margin-top:4px;position:relative;z-index:2}",
+            /* Timer */
+            W + " .sai-vc-timer{font-size:28px;font-weight:700;color:#fff;margin-top:16px;font-variant-numeric:tabular-nums;letter-spacing:2px;position:relative;z-index:2}",
+            /* Voice wave bars */
+            W + " .sai-vc-wave{display:flex;align-items:center;gap:3px;height:32px;margin-top:20px;position:relative;z-index:2}",
+            W + " .sai-vc-wave span{display:block;width:4px;border-radius:3px;background:var(--b);min-height:4px;transition:height .1s ease}",
+            W + " .sai-vc-wave span.sai-idle{animation:saiVIdle 1.5s ease-in-out infinite}",
+            W + " .sai-vc-wave span:nth-child(1){animation-delay:0s}",
+            W + " .sai-vc-wave span:nth-child(2){animation-delay:.15s}",
+            W + " .sai-vc-wave span:nth-child(3){animation-delay:.3s}",
+            W + " .sai-vc-wave span:nth-child(4){animation-delay:.45s}",
+            W + " .sai-vc-wave span:nth-child(5){animation-delay:.6s}",
+            W + " .sai-vc-wave span:nth-child(6){animation-delay:.75s}",
+            W + " .sai-vc-wave span:nth-child(7){animation-delay:.9s}",
+            "@keyframes saiVIdle{0%,100%{height:4px;opacity:.4}50%{height:20px;opacity:1}}",
+            /* End call button */
+            W + " .sai-vc-end{margin-top:32px;width:56px;height:56px;border-radius:50%;background:#ef4444;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;z-index:2;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 20px rgba(239,68,68,.4)}",
+            W + " .sai-vc-end:hover{transform:scale(1.08);box-shadow:0 6px 30px rgba(239,68,68,.5)}",
+            W + " .sai-vc-end:active{transform:scale(.94)}",
+            W + " .sai-vc-end svg{display:block;width:24px;height:24px;fill:#fff;stroke:#fff;stroke-width:1.5;stroke-linecap:round}",
+            /* Connecting state */
+            W + " .sai-vc-connecting .sai-vc-ava{animation:saiPulseConnect 2s ease-in-out infinite}",
+            "@keyframes saiPulseConnect{0%,100%{box-shadow:0 0 20px var(--bm)}50%{box-shadow:0 0 50px var(--b)}}",
 
             "@media(max-width:520px){" + W + " .sai-win{bottom:0;right:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none}" + W + " .sai-fab{bottom:20px;right:20px;width:58px;height:58px}}"
         ].join("\n");
