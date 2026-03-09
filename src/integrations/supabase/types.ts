@@ -185,6 +185,9 @@ export type Database = {
           outbound_reminder: boolean | null
           phone: string | null
           reminder_timing: string | null
+          shopify_access_token: string | null
+          shopify_connected: boolean | null
+          shopify_store_url: string | null
           slot_duration: number | null
           timezone: string | null
           updated_at: string | null
@@ -192,6 +195,8 @@ export type Database = {
           voice_enabled: boolean | null
           voice_language: string[] | null
           website_url: string | null
+          whatsapp_connected: boolean | null
+          whatsapp_number: string | null
         }
         Insert: {
           address?: string | null
@@ -208,6 +213,9 @@ export type Database = {
           outbound_reminder?: boolean | null
           phone?: string | null
           reminder_timing?: string | null
+          shopify_access_token?: string | null
+          shopify_connected?: boolean | null
+          shopify_store_url?: string | null
           slot_duration?: number | null
           timezone?: string | null
           updated_at?: string | null
@@ -215,6 +223,8 @@ export type Database = {
           voice_enabled?: boolean | null
           voice_language?: string[] | null
           website_url?: string | null
+          whatsapp_connected?: boolean | null
+          whatsapp_number?: string | null
         }
         Update: {
           address?: string | null
@@ -231,6 +241,9 @@ export type Database = {
           outbound_reminder?: boolean | null
           phone?: string | null
           reminder_timing?: string | null
+          shopify_access_token?: string | null
+          shopify_connected?: boolean | null
+          shopify_store_url?: string | null
           slot_duration?: number | null
           timezone?: string | null
           updated_at?: string | null
@@ -238,6 +251,8 @@ export type Database = {
           voice_enabled?: boolean | null
           voice_language?: string[] | null
           website_url?: string | null
+          whatsapp_connected?: boolean | null
+          whatsapp_number?: string | null
         }
         Relationships: []
       }
