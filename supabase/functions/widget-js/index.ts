@@ -315,7 +315,8 @@ const WIDGET_JS = `(function () {
             '<div class="sai-nm" id="sai-nm">' + esc(C.name) + '</div>' +
             '<div class="sai-st"><i></i> Your AI Assistant</div>' +
             '</div>' +
-            '<div class="sai-cb" id="sai-cb" title="Voice call">' + ICO.phone + '</div>' +
+            // hidden by default; enabled only on Growth/Scale
+            '<div class="sai-cb" id="sai-cb" title="Voice call" style="display:none">' + ICO.phone + '</div>' +
             '<div class="sai-ca" id="sai-ca">' +
             '<div class="sai-ct" id="sai-ct">0:00</div>' +
             '<div class="sai-vb" id="sai-vb"><span></span><span></span><span></span><span></span></div>' +
