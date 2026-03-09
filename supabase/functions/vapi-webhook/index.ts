@@ -306,6 +306,14 @@ async function executeToolFunction(
     }
     const callId = body.message?.call?.id || body.call?.id || null;
 
+    // Normalize time format: HH:MM -> HH:MM:SS for PostgreSQL
+    let formattedTime = funcArgs.time;
+    if (formattedTime && formattedTime.length === 5 && /^\d{2}:\d{2}$/.test(formattedTime)) {
+      formattedTime = formattedTime + ":00";
+    }
+
+    console.log(`[Vapi] create_booking: time=${funcArgs.time} -> ${formattedTime}`);
+
     const { data, error } = await admin.from("appointments").insert({
       business_id: businessId,
       chatbot_id: chatbotId,
@@ -314,7 +322,7 @@ async function executeToolFunction(
       customer_phone: cleanPhone,
       service_name: funcArgs.service,
       appointment_date: funcArgs.date,
-      appointment_time: funcArgs.time,
+      appointment_time: formattedTime,
       notes: funcArgs.notes || null,
       status: "confirmed",
       source: "voice",

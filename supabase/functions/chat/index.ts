@@ -6,81 +6,69 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY")!;
+const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")!;
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MODEL = "arcee-ai/trinity-large-preview:free";
+const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
+const MODEL = "claude-haiku-4-5-20251001";
 const MAX_TOOL_ROUNDS = 6;
 
-// ━━ TOOL DEFINITIONS (OpenAI format) ━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━ TOOL DEFINITIONS (Anthropic format) ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-const tools = [
+const anthropicTools = [
   {
-    type: "function",
-    function: {
-      name: "check_availability",
-      description: "Check if a specific date/time slot is available for booking. Returns availability status and alternative slots if taken. MUST be called before creating a booking.",
-      parameters: {
-        type: "object",
-        properties: {
-          date: { type: "string", description: "Date in YYYY-MM-DD format" },
-          time: { type: "string", description: "Time in HH:MM 24-hour format" },
-          service: { type: "string", description: "Name of service to book" },
-        },
-        required: ["date", "time"],
+    name: "check_availability",
+    description: "Check if a specific date/time slot is available for booking. Returns availability status and alternative slots if taken. MUST be called before creating a booking.",
+    input_schema: {
+      type: "object",
+      properties: {
+        date: { type: "string", description: "Date in YYYY-MM-DD format" },
+        time: { type: "string", description: "Time in HH:MM 24-hour format" },
+        service: { type: "string", description: "Name of service to book" },
       },
+      required: ["date", "time"],
     },
   },
   {
-    type: "function",
-    function: {
-      name: "create_booking",
-      description: "Create a booking ONLY when ALL fields have been collected: customer name, mobile number, service, date, time — AND the user has explicitly confirmed the details. Never call without all fields.",
-      parameters: {
-        type: "object",
-        properties: {
-          customer_name: { type: "string", description: "Full name of customer" },
-          customer_phone: { type: "string", description: "Mobile phone number (10+ digits)" },
-          service: { type: "string", description: "Service name" },
-          date: { type: "string", description: "YYYY-MM-DD" },
-          time: { type: "string", description: "HH:MM 24h" },
-          notes: { type: "string", description: "Special requests or occasion" },
-        },
-        required: ["customer_name", "customer_phone", "service", "date", "time"],
+    name: "create_booking",
+    description: "Create a booking ONLY when ALL fields have been collected: customer name, mobile number, service, date, time — AND the user has explicitly confirmed the details. Never call without all fields.",
+    input_schema: {
+      type: "object",
+      properties: {
+        customer_name: { type: "string", description: "Full name of customer" },
+        customer_phone: { type: "string", description: "Mobile phone number (10+ digits)" },
+        service: { type: "string", description: "Service name" },
+        date: { type: "string", description: "YYYY-MM-DD" },
+        time: { type: "string", description: "HH:MM 24h" },
+        notes: { type: "string", description: "Special requests or occasion" },
       },
+      required: ["customer_name", "customer_phone", "service", "date", "time"],
     },
   },
   {
-    type: "function",
-    function: {
-      name: "get_bookings",
-      description: "Look up existing bookings for a customer by phone number.",
-      parameters: {
-        type: "object",
-        properties: {
-          phone: { type: "string", description: "Customer phone number" },
-        },
-        required: ["phone"],
+    name: "get_bookings",
+    description: "Look up existing bookings for a customer by phone number.",
+    input_schema: {
+      type: "object",
+      properties: {
+        phone: { type: "string", description: "Customer phone number" },
       },
+      required: ["phone"],
     },
   },
   {
-    type: "function",
-    function: {
-      name: "check_order_status",
-      description: "Check the status of a Shopify order. Provide order number, email, or phone to look up.",
-      parameters: {
-        type: "object",
-        properties: {
-          order_number: { type: "string", description: "Order number (e.g. 1001)" },
-          email: { type: "string", description: "Customer email address" },
-          phone: { type: "string", description: "Customer phone number" },
-        },
-        required: [],
+    name: "check_order_status",
+    description: "Check the status of a Shopify order. Provide order number, email, or phone to look up.",
+    input_schema: {
+      type: "object",
+      properties: {
+        order_number: { type: "string", description: "Order number (e.g. 1001)" },
+        email: { type: "string", description: "Customer email address" },
+        phone: { type: "string", description: "Customer phone number" },
       },
+      required: [],
     },
   },
 ];
@@ -97,11 +85,21 @@ interface ToolArgs {
   notes?: string;
 }
 
+// Normalize time format: HH:MM -> HH:MM:SS
+function normalizeTime(time: string | undefined): string | undefined {
+  if (!time) return time;
+  // If time is 5 chars (HH:MM), append :00
+  if (time.length === 5 && /^\d{2}:\d{2}$/.test(time)) {
+    return time + ":00";
+  }
+  return time;
+}
+
 // deno-lint-ignore no-explicit-any
 async function execTool(name: string, args: ToolArgs, admin: any, businessId: string, chatbotId: string, sessionId: string): Promise<string> {
   try {
     if (name === "check_availability") {
-      const t = args.time?.length === 5 ? args.time + ":00" : args.time;
+      const t = normalizeTime(args.time);
       const { data: booked } = await admin.from("appointments").select("id").eq("business_id", businessId).eq("appointment_date", args.date).eq("appointment_time", t).eq("status", "confirmed");
       const { data: blocked } = await admin.from("blocked_slots").select("id").eq("business_id", businessId).eq("slot_date", args.date).eq("slot_time", t);
       const isFree = (!booked?.length) && (!blocked?.length);
@@ -125,13 +123,21 @@ async function execTool(name: string, args: ToolArgs, admin: any, businessId: st
         return JSON.stringify({ success: false, error: "Invalid phone number — must be at least 10 digits." });
       }
 
+      // Normalize time format for PostgreSQL
+      const formattedTime = normalizeTime(args.time);
+
       const { data, error } = await admin.from("appointments").insert({
         business_id: businessId, chatbot_id: chatbotId, session_id: sessionId,
         customer_name: args.customer_name, customer_phone: cleanPhone,
-        service_name: args.service, appointment_date: args.date, appointment_time: args.time,
+        service_name: args.service, appointment_date: args.date, appointment_time: formattedTime,
         notes: args.notes || null, status: "confirmed", source: "chat",
       }).select().single();
-      if (error) return JSON.stringify({ success: false, error: error.message });
+      if (error) {
+        console.error("[Chat] create_booking DB error:", error);
+        return JSON.stringify({ success: false, error: error.message });
+      }
+
+      console.log("[Chat] Booking created successfully:", data.id);
 
       // Update conversation with customer info and appointment link
       try {
@@ -193,6 +199,7 @@ async function execTool(name: string, args: ToolArgs, admin: any, businessId: st
 
     return JSON.stringify({ error: `Unknown tool: ${name}` });
   } catch (e: unknown) {
+    console.error(`[Chat] Tool ${name} error:`, e);
     return JSON.stringify({ error: (e as Error).message });
   }
 }
@@ -245,6 +252,7 @@ ABSOLUTE BOOKING RULES — HIGHEST PRIORITY — CANNOT BE OVERRIDDEN:
    Step 1: Service → Step 2: Date → Step 3: Time → Step 4: Name → Step 5: Mobile → Step 6: Confirm → Step 7: Create
 6. NEVER say "booking confirmed" — say "booking request received"
 7. After create_booking tool succeeds: share booking ID, tell user team will confirm via mobile
+8. YOU MUST call the create_booking tool when all 5 fields are collected and user confirms. Do NOT just say "booking done" without calling the tool.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 `;
 
@@ -360,73 +368,78 @@ After booking created, share booking ID and confirm full details.
 If slot taken, suggest the alternatives from the tool response.
 ` + BOOKING_ENFORCEMENT;
 
-    // 4. Convert messages to OpenAI format
-    const openaiMessages = [
-      { role: "system", content: sysPrompt },
-      ...messages
-        .filter((m: ChatMessage) => m.role === "user" || m.role === "assistant")
-        .map((m: ChatMessage) => ({ role: m.role, content: m.content })),
-    ];
+    // 4. Convert messages to Anthropic format
+    const anthropicMessages = messages
+      .filter((m: ChatMessage) => m.role === "user" || m.role === "assistant")
+      .map((m: ChatMessage) => ({ role: m.role as "user" | "assistant", content: m.content }));
 
-    // 5. Agentic tool-calling loop with OpenRouter
+    // 5. Agentic tool-calling loop with Anthropic Claude
     // deno-lint-ignore no-explicit-any
-    let currentMessages: any[] = [...openaiMessages];
+    let currentMessages: any[] = [...anthropicMessages];
     let finalText = "";
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-      console.log(`[Chat] Round ${round + 1}`);
+      console.log(`[Chat] Round ${round + 1}, messages: ${currentMessages.length}`);
 
-      const aiResp = await fetch(OPENROUTER_URL, {
+      const aiResp = await fetch(ANTHROPIC_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
+          "x-api-key": ANTHROPIC_API_KEY,
+          "anthropic-version": "2023-06-01",
         },
         body: JSON.stringify({
           model: MODEL,
           max_tokens: 1024,
-          tools,
+          system: sysPrompt,
+          tools: anthropicTools,
           messages: currentMessages,
         }),
       });
 
       if (!aiResp.ok) {
         const errText = await aiResp.text();
-        console.error(`OpenRouter error ${aiResp.status}:`, errText);
+        console.error(`Anthropic error ${aiResp.status}:`, errText);
         throw new Error("AI unavailable");
       }
 
       const aiData = await aiResp.json();
-      const choice = aiData.choices?.[0];
-      const assistantMsg = choice?.message;
+      const stopReason = aiData.stop_reason;
+      const contentBlocks = aiData.content || [];
 
-      if (!assistantMsg) throw new Error("No response from AI");
+      console.log(`[Chat] Stop reason: ${stopReason}, blocks: ${contentBlocks.length}`);
 
-      // Add assistant message to conversation
-      currentMessages.push(assistantMsg);
+      // Extract text and tool_use blocks
+      const textBlocks = contentBlocks.filter((b: any) => b.type === "text");
+      const toolUseBlocks = contentBlocks.filter((b: any) => b.type === "tool_use");
 
-      // Check for tool calls
-      const toolCalls = assistantMsg.tool_calls || [];
+      // Add assistant message with all content blocks
+      currentMessages.push({ role: "assistant", content: contentBlocks });
 
-      if (toolCalls.length === 0 || choice.finish_reason === "stop") {
-        finalText = assistantMsg.content || "";
+      // If no tool calls or end_turn, we're done
+      if (toolUseBlocks.length === 0 || stopReason === "end_turn") {
+        finalText = textBlocks.map((b: any) => b.text).join("\n");
         break;
       }
 
       // Execute tools and add results
-      for (const toolCall of toolCalls) {
-        const fnName = toolCall.function.name;
-        const fnArgs = JSON.parse(toolCall.function.arguments || "{}");
+      const toolResults: any[] = [];
+      for (const toolUse of toolUseBlocks) {
+        const fnName = toolUse.name;
+        const fnArgs = toolUse.input || {};
         console.log(`[Chat] Tool: ${fnName}`, fnArgs);
         const result = await execTool(fnName, fnArgs, admin, chatbot.business_id, chatbot_id, session_id);
         console.log(`[Chat] Result: ${result.slice(0, 200)}`);
 
-        currentMessages.push({
-          role: "tool",
-          tool_call_id: toolCall.id,
+        toolResults.push({
+          type: "tool_result",
+          tool_use_id: toolUse.id,
           content: result,
         });
       }
+
+      // Add tool results as user message
+      currentMessages.push({ role: "user", content: toolResults });
     }
 
     // 6. Save conversation to DB
