@@ -773,7 +773,7 @@ const WIDGET_JS = `(function () {
                 addBot(msg + " Try again or continue in chat.");
             });
 
-            var webhookUrl = SUPABASE_URL + "/functions/v1/vapi-webhook";
+            var webhookUrl = SUPABASE_URL + "/functions/v1/vapi-webhook?chatbot_id=" + encodeURIComponent(CHATBOT_ID) + "&session_id=" + encodeURIComponent(sessionId);
             var today = new Date().toISOString().split("T")[0];
             var tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
             var bookingRules = "\\n\\n=== VOICE BOOKING RULES ===\\nTODAY: " + today + " | TOMORROW: " + tomorrow + "\\n1. Ask ONE question per response. Keep answers under 2 sentences.\\n2. Before booking: collect Service, Date, Time, Name, Mobile (10 digits)\\n3. ALWAYS call check_availability before create_booking\\n4. Never assume dates/times - always confirm explicitly\\n5. After booking: say Booking request received with ID and details\\n===";
