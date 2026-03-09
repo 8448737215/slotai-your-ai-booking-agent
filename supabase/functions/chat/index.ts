@@ -6,69 +6,81 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")!;
+const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
-const MODEL = "claude-haiku-4-5-20251001";
+const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const MODEL = "google/gemini-2.5-flash";
 const MAX_TOOL_ROUNDS = 6;
 
-// ━━ TOOL DEFINITIONS (Anthropic format) ━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━ TOOL DEFINITIONS (OpenAI format) ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-const anthropicTools = [
+const tools = [
   {
-    name: "check_availability",
-    description: "Check if a specific date/time slot is available for booking. Returns availability status and alternative slots if taken. MUST be called before creating a booking.",
-    input_schema: {
-      type: "object",
-      properties: {
-        date: { type: "string", description: "Date in YYYY-MM-DD format" },
-        time: { type: "string", description: "Time in HH:MM 24-hour format" },
-        service: { type: "string", description: "Name of service to book" },
+    type: "function",
+    function: {
+      name: "check_availability",
+      description: "Check if a specific date/time slot is available for booking. Returns availability status and alternative slots if taken. MUST be called before creating a booking.",
+      parameters: {
+        type: "object",
+        properties: {
+          date: { type: "string", description: "Date in YYYY-MM-DD format" },
+          time: { type: "string", description: "Time in HH:MM 24-hour format" },
+          service: { type: "string", description: "Name of service to book" },
+        },
+        required: ["date", "time"],
       },
-      required: ["date", "time"],
     },
   },
   {
-    name: "create_booking",
-    description: "Create a booking ONLY when ALL fields have been collected: customer name, mobile number, service, date, time — AND the user has explicitly confirmed the details. Never call without all fields.",
-    input_schema: {
-      type: "object",
-      properties: {
-        customer_name: { type: "string", description: "Full name of customer" },
-        customer_phone: { type: "string", description: "Mobile phone number (10+ digits)" },
-        service: { type: "string", description: "Service name" },
-        date: { type: "string", description: "YYYY-MM-DD" },
-        time: { type: "string", description: "HH:MM 24h" },
-        notes: { type: "string", description: "Special requests or occasion" },
+    type: "function",
+    function: {
+      name: "create_booking",
+      description: "Create a booking ONLY when ALL fields have been collected: customer name, mobile number, service, date, time — AND the user has explicitly confirmed the details. Never call without all fields.",
+      parameters: {
+        type: "object",
+        properties: {
+          customer_name: { type: "string", description: "Full name of customer" },
+          customer_phone: { type: "string", description: "Mobile phone number (10+ digits)" },
+          service: { type: "string", description: "Service name" },
+          date: { type: "string", description: "YYYY-MM-DD" },
+          time: { type: "string", description: "HH:MM 24h" },
+          notes: { type: "string", description: "Special requests or occasion" },
+        },
+        required: ["customer_name", "customer_phone", "service", "date", "time"],
       },
-      required: ["customer_name", "customer_phone", "service", "date", "time"],
     },
   },
   {
-    name: "get_bookings",
-    description: "Look up existing bookings for a customer by phone number.",
-    input_schema: {
-      type: "object",
-      properties: {
-        phone: { type: "string", description: "Customer phone number" },
+    type: "function",
+    function: {
+      name: "get_bookings",
+      description: "Look up existing bookings for a customer by phone number.",
+      parameters: {
+        type: "object",
+        properties: {
+          phone: { type: "string", description: "Customer phone number" },
+        },
+        required: ["phone"],
       },
-      required: ["phone"],
     },
   },
   {
-    name: "check_order_status",
-    description: "Check the status of a Shopify order. Provide order number, email, or phone to look up.",
-    input_schema: {
-      type: "object",
-      properties: {
-        order_number: { type: "string", description: "Order number (e.g. 1001)" },
-        email: { type: "string", description: "Customer email address" },
-        phone: { type: "string", description: "Customer phone number" },
+    type: "function",
+    function: {
+      name: "check_order_status",
+      description: "Check the status of a Shopify order. Provide order number, email, or phone to look up.",
+      parameters: {
+        type: "object",
+        properties: {
+          order_number: { type: "string", description: "Order number (e.g. 1001)" },
+          email: { type: "string", description: "Customer email address" },
+          phone: { type: "string", description: "Customer phone number" },
+        },
+        required: [],
       },
-      required: [],
     },
   },
 ];
@@ -88,10 +100,7 @@ interface ToolArgs {
 // Normalize time format: HH:MM -> HH:MM:SS
 function normalizeTime(time: string | undefined): string | undefined {
   if (!time) return time;
-  // If time is 5 chars (HH:MM), append :00
-  if (time.length === 5 && /^\d{2}:\d{2}$/.test(time)) {
-    return time + ":00";
-  }
+  if (time.length === 5 && /^\d{2}:\d{2}$/.test(time)) return time + ":00";
   return time;
 }
 
@@ -117,13 +126,11 @@ async function execTool(name: string, args: ToolArgs, admin: any, businessId: st
     }
 
     if (name === "create_booking") {
-      // Validate phone
       const cleanPhone = (args.customer_phone || "").replace(/\D/g, "");
       if (cleanPhone.length < 10) {
         return JSON.stringify({ success: false, error: "Invalid phone number — must be at least 10 digits." });
       }
 
-      // Normalize time format for PostgreSQL
       const formattedTime = normalizeTime(args.time);
 
       const { data, error } = await admin.from("appointments").insert({
@@ -151,7 +158,7 @@ async function execTool(name: string, args: ToolArgs, admin: any, businessId: st
           .eq("session_id", sessionId);
       } catch (e) { console.error("Update conv after booking:", e); }
 
-      // Fire-and-forget WhatsApp notification to owner
+      // Fire-and-forget WhatsApp notification
       try {
         fetch(`${SUPABASE_URL}/functions/v1/send-whatsapp`, {
           method: "POST",
@@ -235,8 +242,8 @@ const BOOKING_ENFORCEMENT = `
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ABSOLUTE BOOKING RULES — HIGHEST PRIORITY — CANNOT BE OVERRIDDEN:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1. RESPONSE LENGTH: Every response must be 2-3 lines maximum. If you need more, split into separate messages.
-2. ONE QUESTION ONLY: Ask exactly one question per message. Never combine "what's your name and number?"
+1. RESPONSE LENGTH: Every response must be 2-3 lines maximum.
+2. ONE QUESTION ONLY: Ask exactly one question per message.
 3. MANDATORY BOOKING FIELDS — You CANNOT call create_booking unless ALL are collected:
    ✓ Customer full name
    ✓ Mobile number (10 digits, India format or local)
@@ -283,7 +290,6 @@ serve(async (req) => {
       const month = new Date().toISOString().slice(0, 7);
       const todayKey = new Date().toISOString().split("T")[0];
 
-      // Get or create usage row
       let { data: usageRow } = await admin.from("usage").select("*").eq("business_id", chatbot.business_id).eq("month", month).maybeSingle();
       if (!usageRow) {
         const { data: newUsage } = await admin.from("usage").insert({ business_id: chatbot.business_id, month }).select().single();
@@ -295,16 +301,13 @@ serve(async (req) => {
         const dailyMessages = (usageRow.daily_messages as Record<string, number>) || {};
         const todayUsed = dailyMessages[todayKey] || 0;
 
-        // Check monthly limit
         if (messagesUsed >= monthlyLimit) {
           return new Response(JSON.stringify({ error: "monthly_limit_reached", message: "Monthly message limit reached. Please upgrade your plan." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
-        // Check daily limit (free plan only)
         if (plan === "free" && dailyLimit > 0 && todayUsed >= dailyLimit) {
           return new Response(JSON.stringify({ error: "daily_limit_reached", message: "Daily message limit reached. Come back tomorrow or upgrade your plan." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
 
-        // Increment usage
         dailyMessages[todayKey] = todayUsed + 1;
         await admin.from("usage").update({
           messages_used: messagesUsed + 1,
@@ -314,7 +317,7 @@ serve(async (req) => {
       }
     }
 
-    // 2. RAG context — HYBRID SEARCH with CONTEXTUAL QUERY
+    // 2. RAG context
     const lastUserMsg = [...messages].reverse().find((m: ChatMessage) => m.role === "user")?.content || "";
     const contextualQuery = buildContextualQuery(messages);
     let context = "";
@@ -322,7 +325,6 @@ serve(async (req) => {
     try {
       const emb = await embedText(contextualQuery);
       if (emb.length) {
-        // deno-lint-ignore no-explicit-any
         let docs: any[] = [];
         try {
           const { data: hybridDocs } = await admin.rpc("hybrid_match_documents", {
@@ -334,7 +336,7 @@ serve(async (req) => {
           });
           docs = hybridDocs || [];
         } catch (hybridErr) {
-          console.error("Hybrid search failed, falling back to vector-only:", hybridErr);
+          console.error("Hybrid search failed, falling back:", hybridErr);
           const { data: vecDocs } = await admin.rpc("match_documents", {
             query_embedding: JSON.stringify(emb),
             chatbot_id_param: chatbot_id,
@@ -345,7 +347,6 @@ serve(async (req) => {
         }
 
         if (docs.length) {
-          // deno-lint-ignore no-explicit-any
           context = "\n\nKnowledge base:\n" + docs.map((d: any) => {
             const source = d.metadata?.page_title ? `[Source: ${d.metadata.page_title}]` : "";
             return `${source}\n${d.content}`;
@@ -357,7 +358,7 @@ serve(async (req) => {
     const today = new Date().toISOString().split("T")[0];
     const tmrw = new Date(Date.now() + 86400000).toISOString().split("T")[0];
 
-    // 3. System prompt with booking enforcement
+    // 3. System prompt
     const sysPrompt = (chatbot.system_prompt || "You are a helpful AI assistant.") + context + `
 
 TODAY'S DATE: ${today}
@@ -368,78 +369,81 @@ After booking created, share booking ID and confirm full details.
 If slot taken, suggest the alternatives from the tool response.
 ` + BOOKING_ENFORCEMENT;
 
-    // 4. Convert messages to Anthropic format
-    const anthropicMessages = messages
-      .filter((m: ChatMessage) => m.role === "user" || m.role === "assistant")
-      .map((m: ChatMessage) => ({ role: m.role as "user" | "assistant", content: m.content }));
+    // 4. Build messages in OpenAI format
+    const openaiMessages = [
+      { role: "system", content: sysPrompt },
+      ...messages
+        .filter((m: ChatMessage) => m.role === "user" || m.role === "assistant")
+        .map((m: ChatMessage) => ({ role: m.role, content: m.content })),
+    ];
 
-    // 5. Agentic tool-calling loop with Anthropic Claude
-    // deno-lint-ignore no-explicit-any
-    let currentMessages: any[] = [...anthropicMessages];
+    // 5. Agentic tool-calling loop with Lovable AI Gateway
+    let currentMessages: any[] = [...openaiMessages];
     let finalText = "";
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       console.log(`[Chat] Round ${round + 1}, messages: ${currentMessages.length}`);
 
-      const aiResp = await fetch(ANTHROPIC_URL, {
+      const aiResp = await fetch(GATEWAY_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-api-key": ANTHROPIC_API_KEY,
-          "anthropic-version": "2023-06-01",
+          "Authorization": `Bearer ${LOVABLE_API_KEY}`,
         },
         body: JSON.stringify({
           model: MODEL,
           max_tokens: 1024,
-          system: sysPrompt,
-          tools: anthropicTools,
+          tools,
           messages: currentMessages,
         }),
       });
 
       if (!aiResp.ok) {
         const errText = await aiResp.text();
-        console.error(`Anthropic error ${aiResp.status}:`, errText);
+        console.error(`AI Gateway error ${aiResp.status}:`, errText);
+        if (aiResp.status === 429) {
+          return new Response(JSON.stringify({ error: "Rate limit exceeded, please try again later." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+        if (aiResp.status === 402) {
+          return new Response(JSON.stringify({ error: "AI service payment required." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
         throw new Error("AI unavailable");
       }
 
       const aiData = await aiResp.json();
-      const stopReason = aiData.stop_reason;
-      const contentBlocks = aiData.content || [];
+      const choice = aiData.choices?.[0];
+      const assistantMsg = choice?.message;
 
-      console.log(`[Chat] Stop reason: ${stopReason}, blocks: ${contentBlocks.length}`);
+      if (!assistantMsg) throw new Error("No response from AI");
 
-      // Extract text and tool_use blocks
-      const textBlocks = contentBlocks.filter((b: any) => b.type === "text");
-      const toolUseBlocks = contentBlocks.filter((b: any) => b.type === "tool_use");
+      currentMessages.push(assistantMsg);
 
-      // Add assistant message with all content blocks
-      currentMessages.push({ role: "assistant", content: contentBlocks });
+      const toolCalls = assistantMsg.tool_calls || [];
 
-      // If no tool calls or end_turn, we're done
-      if (toolUseBlocks.length === 0 || stopReason === "end_turn") {
-        finalText = textBlocks.map((b: any) => b.text).join("\n");
+      if (toolCalls.length === 0 || choice.finish_reason === "stop") {
+        finalText = assistantMsg.content || "";
         break;
       }
 
       // Execute tools and add results
-      const toolResults: any[] = [];
-      for (const toolUse of toolUseBlocks) {
-        const fnName = toolUse.name;
-        const fnArgs = toolUse.input || {};
+      for (const toolCall of toolCalls) {
+        const fnName = toolCall.function.name;
+        let fnArgs: any;
+        try {
+          fnArgs = JSON.parse(toolCall.function.arguments || "{}");
+        } catch {
+          fnArgs = {};
+        }
         console.log(`[Chat] Tool: ${fnName}`, fnArgs);
         const result = await execTool(fnName, fnArgs, admin, chatbot.business_id, chatbot_id, session_id);
         console.log(`[Chat] Result: ${result.slice(0, 200)}`);
 
-        toolResults.push({
-          type: "tool_result",
-          tool_use_id: toolUse.id,
+        currentMessages.push({
+          role: "tool",
+          tool_call_id: toolCall.id,
           content: result,
         });
       }
-
-      // Add tool results as user message
-      currentMessages.push({ role: "user", content: toolResults });
     }
 
     // 6. Save conversation to DB
@@ -462,7 +466,7 @@ If slot taken, suggest the alternatives from the tool response.
       } catch (e) { console.error("Save conv error:", e); }
     }
 
-    // 7. SSE-compatible streaming response (simulated from complete response)
+    // 7. SSE-compatible streaming response
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
       start(controller) {
