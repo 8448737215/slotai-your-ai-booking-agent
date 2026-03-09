@@ -91,10 +91,14 @@ const WIDGET_JS = `(function () {
         if (!raw) return "salon";
         var v = String(raw).toLowerCase().trim();
         v = v.replace(/\.png$/i, "").replace(/[_\s-]/g, "");
-        if (v === "realestate" || v === "realestateagent") return "realestate";
+        // Keep compatibility with older stored values
+        if (v === "default" || v === "stylist") return "salon";
+        if (v === "realestate" || v === "realestateagent" || v === "realestate" || v === "real_estate") return "realestate";
         if (v === "restaurant" || v === "cafe") return "chef";
         if (v === "beauty") return "salon";
         if (v === "medical" || v === "healthcare") return "doctor";
+        if (v === "autoshop") return "auto";
+        if (v === "wellness") return "spa";
         return CHAR_IDS.indexOf(v) !== -1 ? v : "salon";
     }
 
