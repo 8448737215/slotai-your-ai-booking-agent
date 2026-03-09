@@ -3,10 +3,10 @@ import { Link } from "react-router-dom";
 import { Check, ArrowRight, MessageSquare, CalendarCheck, Phone } from "lucide-react";
 
 export default function HeroSection() {
-  // Inject the real SlotAI widget on mount, auto-open
+  // Inject the real SlotAI widget on mount (do not auto-open)
   useEffect(() => {
-    // Set config with autoOpen
-    (window as any).SlotAI = { chatbotId: "05de1909-220b-444d-8e75-eb4b294dae7c", autoOpen: true };
+    // Set config (opens only on user click)
+    (window as any).SlotAI = { chatbotId: "05de1909-220b-444d-8e75-eb4b294dae7c", autoOpen: false };
     (window as any).__slotai_loaded = false;
 
     const s = document.createElement("script");
