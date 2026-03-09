@@ -129,16 +129,8 @@ export default function Embed() {
     toast.success(notificationEmail.trim() ? "Email notifications enabled!" : "Email notifications disabled");
   };
 
-  const handleShopifyAuthorize = () => {
-    if (!shopifyUrl.trim()) {
-      toast.error("Please enter your Shopify store URL first");
-      return;
-    }
-    // Open Shopify admin custom apps page
-    const storeUrl = shopifyUrl.trim().replace(/\/+$/, "");
-    const adminUrl = `${storeUrl}/admin/settings/apps/development`;
-    window.open(adminUrl, "_blank");
-    setShopifyStep("token");
+  const openShopifyAdmin = () => {
+    window.open("https://admin.shopify.com", "_blank");
   };
 
   const saveShopify = async () => {
@@ -147,16 +139,30 @@ export default function Embed() {
       toast.error("Please paste the Admin API access token");
       return;
     }
+
+    const url = shopifyUrl.trim();
+    const token = shopifyToken.trim();
+    const connected = !!(url && token);
+
     setShopifySaving(true);
     const { error } = await supabase.from("businesses").update({
-      shopify_store_url: shopifyUrl.trim(),
-      shopify_access_token: shopifyToken.trim(),
-      shopify_connected: !!(shopifyUrl.trim() && shopifyToken.trim()),
+      shopify_store_url: url || null,
+      shopify_access_token: token,
+      shopify_connected: connected,
     } as any).eq("id", business.id);
     setShopifySaving(false);
-    if (error) { toast.error("Failed to save"); return; }
-    setShopifyConnected(!!(shopifyUrl.trim() && shopifyToken.trim()));
-    toast.success("Shopify connected! Your AI agent can now check order status.");
+
+    if (error) {
+      toast.error("Failed to save");
+      return;
+    }
+
+    setShopifyConnected(connected);
+    toast.success(
+      connected
+        ? "Shopify connected! Your AI agent can now check order status."
+        : "Token saved. Add Store URL to complete connection."
+    );
   };
 
   const disconnectShopify = async () => {
@@ -171,7 +177,6 @@ export default function Embed() {
     setShopifyConnected(false);
     setShopifyUrl("");
     setShopifyToken("");
-    setShopifyStep("info");
     toast.success("Shopify disconnected");
   };
 
