@@ -172,6 +172,25 @@ async function execTool(name: string, args: ToolArgs, admin: any, businessId: st
       return JSON.stringify({ found: true, bookings: data.map((b: { service_name?: string; appointment_date?: string; appointment_time?: string; status?: string }) => ({ service: b.service_name, date: b.appointment_date, time: b.appointment_time, status: b.status })) });
     }
 
+    if (name === "check_order_status") {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/shopify-orders`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+          body: JSON.stringify({
+            business_id: businessId,
+            order_number: (args as any).order_number || null,
+            email: (args as any).email || null,
+            phone: (args as any).phone || null,
+          }),
+        });
+        const result = await res.json();
+        return JSON.stringify(result);
+      } catch (e: unknown) {
+        return JSON.stringify({ error: "Could not check order: " + (e as Error).message });
+      }
+    }
+
     return JSON.stringify({ error: `Unknown tool: ${name}` });
   } catch (e: unknown) {
     return JSON.stringify({ error: (e as Error).message });
