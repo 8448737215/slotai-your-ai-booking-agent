@@ -76,10 +76,24 @@ export function useSubscription() {
   const isTrialActive = sub.trialEnd ? new Date(sub.trialEnd) > new Date() : false;
 
   const createCheckout = async (plan: string) => {
-    const { data, error } = await supabase.functions.invoke("create-checkout", { body: { plan } });
-    if (error) throw error;
-    if (data?.url) window.open(data.url, "_blank");
-    return data;
+    // Open blank window BEFORE async call to prevent popup blocker
+    const win = window.open("", "_blank");
+    try {
+      const { data, error } = await supabase.functions.invoke("create-checkout", { body: { plan } });
+      if (error) {
+        win?.close();
+        throw error;
+      }
+      if (data?.url && win) {
+        win.location.href = data.url;
+      } else {
+        win?.close();
+      }
+      return data;
+    } catch (e) {
+      win?.close();
+      throw e;
+    }
   };
 
   const openPortal = async () => {

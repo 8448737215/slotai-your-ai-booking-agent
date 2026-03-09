@@ -7,6 +7,11 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+// Special accounts with full access (bypass Stripe)
+const SPECIAL_ACCOUNTS: Record<string, string> = {
+  "pramod707015@gmail.com": "scale",
+};
+
 const PRODUCT_TO_PLAN: Record<string, string> = {
   prod_U6zcdxDxu3ySWU: "starter",
   prod_U6zdN104jNDm8r: "growth",
@@ -40,6 +45,22 @@ serve(async (req) => {
     if (userError) throw new Error(`Auth error: ${userError.message}`);
     const user = userData.user;
     if (!user?.email) throw new Error("User not authenticated");
+
+    // Check special accounts first (bypass Stripe)
+    if (SPECIAL_ACCOUNTS[user.email]) {
+      const plan = SPECIAL_ACCOUNTS[user.email];
+      const limits = PLAN_LIMITS[plan] || PLAN_LIMITS.free;
+      await syncSubscription(supabaseAdmin, user.id, plan, null, null);
+      console.log(`[check-subscription] Special account ${user.email} → ${plan}`);
+      return new Response(JSON.stringify({
+        subscribed: true,
+        plan,
+        status: "active",
+        special_account: true,
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
       apiVersion: "2025-08-27.basil",

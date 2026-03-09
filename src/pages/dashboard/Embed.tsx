@@ -23,10 +23,10 @@ export default function Embed() {
   const [previewActive, setPreviewActive] = useState(false);
   const [vibeCopied, setVibeCopied] = useState(false);
 
-  // WhatsApp state
-  const [waNumber, setWaNumber] = useState("");
-  const [waConnected, setWaConnected] = useState(false);
-  const [waSaving, setWaSaving] = useState(false);
+  // Email Notifications state
+  const [notificationEmail, setNotificationEmail] = useState("");
+  const [emailConnected, setEmailConnected] = useState(false);
+  const [emailSaving, setEmailSaving] = useState(false);
 
   // Shopify state
   const [shopifyUrl, setShopifyUrl] = useState("");
@@ -40,8 +40,8 @@ export default function Embed() {
 
   useEffect(() => {
     if (business) {
-      setWaNumber((business as any).whatsapp_number || "");
-      setWaConnected((business as any).whatsapp_connected || false);
+      setNotificationEmail((business as any).notification_email || "");
+      setEmailConnected(!!(business as any).notification_email);
       setShopifyUrl((business as any).shopify_store_url || "");
       setShopifyToken((business as any).shopify_access_token || "");
       setShopifyConnected((business as any).shopify_connected || false);
@@ -118,17 +118,16 @@ export default function Embed() {
     setPreviewActive(true);
   };
 
-  const saveWhatsApp = async () => {
+  const saveEmailNotification = async () => {
     if (!business) return;
-    setWaSaving(true);
+    setEmailSaving(true);
     const { error } = await supabase.from("businesses").update({
-      whatsapp_number: waNumber.trim(),
-      whatsapp_connected: !!waNumber.trim(),
+      notification_email: notificationEmail.trim() || null,
     } as any).eq("id", business.id);
-    setWaSaving(false);
+    setEmailSaving(false);
     if (error) { toast.error("Failed to save"); return; }
-    setWaConnected(!!waNumber.trim());
-    toast.success(waNumber.trim() ? "WhatsApp connected! You'll receive email notifications for bookings." : "WhatsApp disconnected");
+    setEmailConnected(!!notificationEmail.trim());
+    toast.success(notificationEmail.trim() ? "Email notifications enabled!" : "Email notifications disabled");
   };
 
   const handleShopifyAuthorize = () => {
@@ -318,37 +317,37 @@ export default function Embed() {
         </CardHeader>
         <CardContent className="px-3 sm:px-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* WhatsApp Card */}
+            {/* Email Notifications Card */}
             <div className={`rounded-xl border p-4 space-y-3 ${!canIntegrate ? "opacity-60" : ""}`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-green-500/10">
                     <MessageSquare className="h-4 w-4 text-green-600" />
                   </div>
-                  <span className="text-sm font-medium">Booking Notifications</span>
+                  <span className="text-sm font-medium">Email Notifications</span>
                 </div>
-                {waConnected && <Badge className="bg-green-500/10 text-green-600 text-[10px]">Connected</Badge>}
+                {emailConnected && <Badge className="bg-green-500/10 text-green-600 text-[10px]">Connected</Badge>}
               </div>
               <p className="text-xs text-muted-foreground">
-                Get email notifications instantly when appointments are booked via chat or voice.
+                Get instant email alerts when appointments are booked via chat or voice.
               </p>
               {canIntegrate ? (
                 <>
                   <div className="space-y-2">
-                    <Label className="text-xs">WhatsApp Number (for reference)</Label>
+                    <Label className="text-xs">Notification Email</Label>
                     <Input
-                      placeholder="+91 98765 43210"
-                      value={waNumber}
-                      onChange={(e) => setWaNumber(e.target.value)}
+                      type="email"
+                      placeholder="you@example.com"
+                      value={notificationEmail}
+                      onChange={(e) => setNotificationEmail(e.target.value)}
                       className="text-sm h-9"
                     />
-                    <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                      <AlertCircle className="h-3 w-3" />
-                      Notifications sent via email to your registered email address.
+                    <p className="text-[10px] text-muted-foreground">
+                      Receive instant booking alerts at this email address.
                     </p>
                   </div>
-                  <Button size="sm" onClick={saveWhatsApp} disabled={waSaving} className="w-full">
-                    {waSaving ? "Saving..." : waConnected ? "Update" : "Enable Notifications"}
+                  <Button size="sm" onClick={saveEmailNotification} disabled={emailSaving} className="w-full">
+                    {emailSaving ? "Saving..." : emailConnected ? "Update Email" : "Enable Notifications"}
                   </Button>
                 </>
               ) : (
