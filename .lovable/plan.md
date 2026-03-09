@@ -1,107 +1,97 @@
-## Plan: Fix Build Error + Enhance Scrape-Train Pipeline
 
-### Part 1: Fix Build Error (LiveDemo.tsx)
 
-**Problem**: Line 174 references `typing` which is not a declared variable. The component uses `streaming` as the state variable instead.
+## Plan: WhatsApp Notifications, Shopify Integration, and Plan-Gated Features
 
-**Fix**: Replace `typing` with `streaming` on line 174 of `src/components/landing/LiveDemo.tsx`.
+### Overview
+
+This plan covers 4 features:
+1. **WhatsApp appointment notifications** to business owner after booking
+2. **Shopify order tracking** integration for AI agent
+3. **Embed & Setup UI** with WhatsApp/Shopify integration cards (growth/scale only)
+4. **Voice call icon gating** — only show in widget for growth/scale subscribers
 
 ---
 
-### Part 2: Enhanced Scrape-Train Pipeline
+### 1. WhatsApp Appointment Notifications
 
-The current `scrape-train` edge function already crawls the website, extracts text, generates embeddings, and creates a system prompt + quick prompts. The user wants it to extract richer details like:
+**Approach**: Use the WhatsApp Business API via a simple webhook (Twilio or direct Meta API). For MVP, we'll use a new edge function `send-whatsapp` that sends a templated message when a booking is created.
 
-- Keywords and suggested keywords
-- Features/services mentioned on the site
-- Business metadata (social links, email, phone from website)
-- FAQs found on the site
-- Testimonials/reviews
-- Pricing info
+**Changes**:
+- **New edge function: `supabase/functions/send-whatsapp/index.ts`**
+  - Accepts `appointment_id` + `business_id`
+  - Fetches business owner's WhatsApp number from `businesses` table (new column `whatsapp_number`)
+  - Sends appointment details via WhatsApp Business API (Twilio)
+  - Requires `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` secrets
 
-**Approach**: Add a new `analyzeWebsiteContent()` function in the `scrape-train` edge function that uses OpenRouter (Trinity Large) to extract structured business intelligence from the scraped content. This extracted data will:
+- **DB migration**: Add `whatsapp_number text` and `whatsapp_connected boolean default false` to `businesses` table
 
-1. Be stored as a JSON column on the `chatbots` table (`website_analysis JSONB`)
-2. Be fed into the system prompt generator for a much richer, more accurate prompt
-3. Be displayed on the AI Agent dashboard page so the owner can see what was extracted
+- **Update `vapi-webhook/index.ts`** and **`chat/index.ts`**: After successful `create_booking`, call `send-whatsapp` function to notify the owner
 
-#### Database Change
+- **Dashboard Settings**: Add WhatsApp number input field in business settings
 
-Add a new column to `chatbots`:
+### 2. Shopify Order Tracking Integration
 
-```sql
-ALTER TABLE chatbots ADD COLUMN website_analysis JSONB DEFAULT '{}';
-```
+**Approach**: Store the Shopify store URL and access token. Create a new edge function that queries Shopify's Admin API for order status. Add a new tool `check_order_status` to both chat and voice agents.
 
-#### Edge Function Changes (`scrape-train/index.ts`)
+**Changes**:
+- **DB migration**: Add `shopify_store_url text`, `shopify_access_token text`, `shopify_connected boolean default false` to `businesses` table
 
-Add a new function `analyzeWebsiteContent()` that calls OpenRouter to extract structured data:
+- **New edge function: `supabase/functions/shopify-orders/index.ts`**
+  - Accepts order number/email + business_id
+  - Queries Shopify Admin API `/admin/api/2024-01/orders.json`
+  - Returns order status, tracking info, fulfillment details
 
-```
-Input: all scraped page content
-Output JSON: {
-  business_name, tagline, description,
-  keywords: [...],
-  features: [...],
-  services_detected: [{name, price?, duration?}],
-  faqs: [{question, answer}],
-  contact: {phone, email, address, social_links},
-  testimonials: [{quote, author}],
-  pricing_info: string,
-  tone: string,
-  target_audience: string,
-  unique_selling_points: [...]
-}
-```
+- **Update `chat/index.ts`**: Add `check_order_status` tool definition and implementation
+- **Update `widget-js/index.ts`**: Add `check_order_status` tool to voice agent config
+- **Update `vapi-webhook/index.ts`**: Add `check_order_status` handler
 
-The analysis result feeds into `generateSystemPrompt()` so the prompt includes:
+### 3. Embed & Setup — Integration Cards
 
-- Detected FAQs as inline knowledge
-- Exact pricing and service details
-- Business tone/voice matching
-- USPs and features for the AI to highlight
+**Changes to `src/pages/dashboard/Embed.tsx`**:
+- Add new "Integrations" section below embed code
+- **WhatsApp card**: Input for WhatsApp number, connect/disconnect button, status badge
+- **Shopify card**: Input for store URL + access token, connect/disconnect button, status badge
+- Both cards show a **lock icon + "Growth/Scale plan required"** badge for free/starter users
+- Use `useSubscription()` hook to check plan and disable/lock accordingly
 
-#### Enhanced System Prompt Generation
+### 4. Voice Call Icon — Plan Gating
 
-Update `generateSystemPrompt()` to accept the analysis JSON and produce a much richer prompt that includes:
+**Approach**: The widget fetches chatbot config on init. We need to pass subscription plan info to the widget so it can hide/show the voice call button.
 
-- All detected FAQs with answers
-- Exact service names, prices, durations
-- Contact details found on website
-- Business personality/tone guidance
-- Keywords the AI should naturally use
+**Changes**:
+- **Update widget init fetch** in `widget-js/index.ts`: Also fetch the business's subscription plan by joining `businesses → subscriptions` (via `user_id`). Add `voice_enabled_by_plan` boolean to the config response.
+- **Alternative (simpler)**: Add a `voice_plan_enabled` column to `chatbots` table that gets synced when subscription changes. Widget reads this during init and hides `sai-cb` (call button) if false.
+- **Chosen approach**: In the widget's `init()` function, after fetching chatbot config, also fetch subscription status via a lightweight endpoint. If plan is not growth/scale, hide the call button with `$("sai-cb").style.display = "none"`.
+- **New edge function or modify voice-token**: Return `{ allowed: false }` for free/starter plans so the widget can gate accordingly. This is the most secure approach since it prevents voice calls server-side too.
 
-#### AI Agent Dashboard Enhancement
+**Specific implementation**:
+- In `voice-token/index.ts`: Check business owner's subscription plan. If free/starter, return `{ error: "Voice calls require Growth or Scale plan", plan_required: true }`.
+- In `widget-js/index.ts` init: Fetch plan info and conditionally hide `#sai-cb`. On `startVoiceCall()`, if voice-token returns plan_required, show upgrade message instead of starting call.
 
-Update `AIAgent.tsx` to display the extracted website analysis:
+---
 
-- Show detected keywords as tags
-- Show extracted FAQs in a list
-- Show detected services vs. manually entered services
-- Show suggested improvements ("We found these FAQs on your site - verify they're correct")
+### Files to Create/Edit
 
-#### Retrain Flow
+| File | Action |
+|------|--------|
+| `supabase/functions/send-whatsapp/index.ts` | Create |
+| `supabase/functions/shopify-orders/index.ts` | Create |
+| `supabase/functions/voice-token/index.ts` | Edit — add plan check |
+| `supabase/functions/vapi-webhook/index.ts` | Edit — call send-whatsapp after booking |
+| `supabase/functions/chat/index.ts` | Edit — add check_order_status tool, call send-whatsapp |
+| `supabase/functions/widget-js/index.ts` | Edit — add check_order_status voice tool, gate voice button |
+| `src/pages/dashboard/Embed.tsx` | Edit — add integration cards |
+| `src/hooks/use-business.ts` | Edit — expose new fields |
+| DB migration | Add whatsapp/shopify columns to businesses |
+| `supabase/config.toml` | Add new function configs |
 
-When "Retrain" is clicked from the AI Agent page, the same enhanced pipeline runs again, re-extracting all structured data and regenerating the system prompt with the latest content.
+### Secrets Needed
+- `TWILIO_ACCOUNT_SID` — for WhatsApp via Twilio
+- `TWILIO_AUTH_TOKEN` — for WhatsApp via Twilio  
+- `TWILIO_WHATSAPP_FROM` — Twilio WhatsApp sender number
 
-### Files to Change
+### Important Notes
+- Shopify access token stored per-business in DB (encrypted at rest by Supabase)
+- WhatsApp notifications are fire-and-forget (non-blocking)
+- Plan gating is enforced both client-side (UI) and server-side (voice-token)
 
-
-| File                                       | Change                                                                                   |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `src/components/landing/LiveDemo.tsx`      | Fix `typing` → `streaming` (line 174)                                                    |
-| `supabase/functions/scrape-train/index.ts` | Add `analyzeWebsiteContent()`, enhance `generateSystemPrompt()`, save `website_analysis` |
-| `src/pages/dashboard/AIAgent.tsx`          | Display extracted website analysis (keywords, FAQs, detected services)                   |
-| Database migration                         | Add `website_analysis JSONB` column to `chatbots`                                        |
-
-
-### Technical Details
-
-- The analysis call uses OpenRouter Trinity Large (free tier) with a structured JSON extraction prompt
-- JSON parsing is wrapped in try/catch with an empty `{}` fallback
-- The analysis runs after scraping but before system prompt generation, so the prompt can use the structured data
-- Max content sent to analysis: 10,000 chars (prioritizing service/pricing pages)
-- The `website_analysis` column stores the raw JSON for display in the dashboard  
-  
-make dashbord with real data and and create user profile and make sure i can text my agent on dashborad agent demo section and there i should able to see my sytemt prompt and there i can add more context or edit system prompt and all required things like phone voice call configaration and all of things 
-- &nbsp;
