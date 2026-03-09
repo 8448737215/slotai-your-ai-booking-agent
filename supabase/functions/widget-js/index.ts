@@ -917,7 +917,7 @@ const WIDGET_JS = `(function () {
         build();
         bind();
 
-        fetch(SUPABASE_URL + "/rest/v1/chatbots?id=eq." + CHATBOT_ID + "&select=name,primary_color,welcome_message,generated_quick_prompts,bot_avatar_url,bot_character,status", {
+        fetch(SUPABASE_URL + "/rest/v1/chatbots?id=eq." + CHATBOT_ID + "&select=name,primary_color,welcome_message,generated_quick_prompts,bot_avatar_url,bot_character,status,businesses(user_id)", {
             headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
         })
             .then(function (r) { return r.json(); })
@@ -931,6 +931,23 @@ const WIDGET_JS = `(function () {
                     C.character = characterKey(d.bot_character || C.character);
                     C.logo = isCustomLogo(d.bot_avatar_url) ? d.bot_avatar_url : null;
                     apply();
+
+                    // Check subscription plan to gate voice button
+                    var uid = d.businesses && d.businesses.user_id;
+                    if (uid) {
+                        fetch(SUPABASE_URL + "/rest/v1/subscriptions?user_id=eq." + uid + "&select=plan", {
+                            headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
+                        }).then(function(r2){return r2.json();}).then(function(subs){
+                            var plan = (subs && subs[0] && subs[0].plan) || "free";
+                            if (plan !== "growth" && plan !== "scale") {
+                                var cb = $("sai-cb");
+                                if (cb) cb.style.display = "none";
+                            }
+                        }).catch(function(){});
+                    } else {
+                        var cb = $("sai-cb");
+                        if (cb) cb.style.display = "none";
+                    }
                 }
                 var saved = loadHist();
                 if (saved.length > 0) { restoreHist(); } else { welcome(); showQP(C.prompts); }
