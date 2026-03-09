@@ -721,6 +721,17 @@ const WIDGET_JS = `(function () {
                 headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
             });
             var vc = await res.json();
+
+            // Plan gating: if voice not allowed, show upgrade message
+            if (vc.plan_required || res.status === 403) {
+                releaseMic(micWarmupStream);
+                micWarmupStream = null;
+                hideCallOverlay();
+                if (cb) cb.classList.remove("sai-ringing");
+                addBot("\\ud83d\\udd12 Voice calls are available on Growth and Scale plans. Please upgrade to use this feature.");
+                return;
+            }
+
             if (!vc.vapiPublicKey && !vc.vapi_public_key) throw new Error("Voice not configured");
             var vapiKey = vc.vapiPublicKey || vc.vapi_public_key;
             var vSysPrompt = vc.systemPrompt || vc.system_prompt || "";
