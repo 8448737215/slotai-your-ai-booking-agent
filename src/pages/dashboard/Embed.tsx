@@ -389,57 +389,51 @@ export default function Embed() {
                   </>
                 ) : (
                   <>
+                    <div className="rounded-lg bg-muted p-3 text-xs space-y-1.5">
+                      <p className="font-medium">How to connect:</p>
+                      <ol className="list-decimal ml-4 space-y-1 text-muted-foreground">
+                        <li>Open Shopify Admin (button below)</li>
+                        <li>Go to Settings → Apps and sales channels → Develop apps</li>
+                        <li>Create a new app, enable <span className="font-medium text-foreground">read_orders</span> scope</li>
+                        <li>Install the app and copy the Admin API access token</li>
+                        <li>Paste the token here (and add Store URL if you have it)</li>
+                      </ol>
+                    </div>
+
+                    <Button size="sm" variant="outline" onClick={openShopifyAdmin} className="w-full gap-2">
+                      <ExternalLink className="h-3.5 w-3.5" /> Open Shopify Admin
+                    </Button>
+
                     <div className="space-y-2">
-                      <Label className="text-xs">Your Shopify Store URL</Label>
+                      <Label className="text-xs">Admin API Access Token</Label>
+                      <Input
+                        type="password"
+                        placeholder="shpat_..."
+                        value={shopifyToken}
+                        onChange={(e) => setShopifyToken(e.target.value)}
+                        className="text-sm h-9"
+                      />
+                      <p className="text-[10px] text-muted-foreground">
+                        Paste the token from Shopify → Your App → API credentials
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-xs">Store URL (optional)</Label>
                       <Input
                         placeholder="https://your-store.myshopify.com"
                         value={shopifyUrl}
                         onChange={(e) => setShopifyUrl(e.target.value)}
                         className="text-sm h-9"
                       />
+                      <p className="text-[10px] text-muted-foreground">
+                        Store URL is required to enable order lookup; you can add it later.
+                      </p>
                     </div>
 
-                    {shopifyStep === "info" ? (
-                      <>
-                        <div className="rounded-lg bg-muted p-3 text-xs space-y-1.5">
-                          <p className="font-medium">How to connect:</p>
-                          <ol className="list-decimal ml-4 space-y-1 text-muted-foreground">
-                            <li>Click "Authorize" below to open Shopify Admin</li>
-                            <li>Go to Settings → Apps → Develop apps</li>
-                            <li>Create a new app, enable "read_orders" scope</li>
-                            <li>Install and copy the Admin API access token</li>
-                            <li>Paste it back here</li>
-                          </ol>
-                        </div>
-                        <Button size="sm" onClick={handleShopifyAuthorize} className="w-full gap-2">
-                          <ExternalLink className="h-3.5 w-3.5" /> Authorize on Shopify
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <div className="space-y-2">
-                          <Label className="text-xs">Admin API Access Token</Label>
-                          <Input
-                            type="password"
-                            placeholder="shpat_..."
-                            value={shopifyToken}
-                            onChange={(e) => setShopifyToken(e.target.value)}
-                            className="text-sm h-9"
-                          />
-                          <p className="text-[10px] text-muted-foreground">
-                            Paste the token from Shopify → Your App → API credentials
-                          </p>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline" onClick={() => setShopifyStep("info")} className="flex-1">
-                            Back
-                          </Button>
-                          <Button size="sm" onClick={saveShopify} disabled={shopifySaving} className="flex-1 gap-1">
-                            {shopifySaving ? "Connecting..." : "Connect"} <ArrowRight className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </>
-                    )}
+                    <Button size="sm" onClick={saveShopify} disabled={shopifySaving} className="w-full gap-1">
+                      {shopifySaving ? "Saving..." : "Save"} <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
                   </>
                 )
               ) : (
