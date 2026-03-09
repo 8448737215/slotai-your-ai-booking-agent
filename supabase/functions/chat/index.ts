@@ -67,6 +67,22 @@ const tools = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "check_order_status",
+      description: "Check the status of a Shopify order. Provide order number, email, or phone to look up.",
+      parameters: {
+        type: "object",
+        properties: {
+          order_number: { type: "string", description: "Order number (e.g. 1001)" },
+          email: { type: "string", description: "Customer email address" },
+          phone: { type: "string", description: "Customer phone number" },
+        },
+        required: [],
+      },
+    },
+  },
 ];
 
 // ━━ TOOL IMPLEMENTATIONS ━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -128,6 +144,15 @@ async function execTool(name: string, args: ToolArgs, admin: any, businessId: st
           })
           .eq("session_id", sessionId);
       } catch (e) { console.error("Update conv after booking:", e); }
+
+      // Fire-and-forget WhatsApp notification to owner
+      try {
+        fetch(`${SUPABASE_URL}/functions/v1/send-whatsapp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+          body: JSON.stringify({ appointment_id: data.id, business_id: businessId }),
+        }).catch(e => console.error("WhatsApp notification error:", e));
+      } catch (e) { console.error("WhatsApp trigger error:", e); }
 
       return JSON.stringify({
         success: true,
