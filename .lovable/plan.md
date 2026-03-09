@@ -1,107 +1,74 @@
-## Plan: Fix Build Error + Enhance Scrape-Train Pipeline
 
-### Part 1: Fix Build Error (LiveDemo.tsx)
+## Analysis
 
-**Problem**: Line 174 references `typing` which is not a declared variable. The component uses `streaming` as the state variable instead.
-
-**Fix**: Replace `typing` with `streaming` on line 174 of `src/components/landing/LiveDemo.tsx`.
+**Issues found:**
+1. **Special account**: `pramod707015@gmail.com` has `plan: free`. Need to override it to `scale` both in DB and in `check-subscription` so Stripe never overwrites it.
+2. **Checkout not opening**: Root cause — `window.open(data.url, "_blank")` is called after `await`, so browsers block it as a popup. Fix: open a blank window *before* the async call, then redirect it.
+3. **Current plan display**: Already works (shows from `useSubscription` hook), but the hook reads from `check-subscription` which syncs from Stripe. For the special account it reads "free" from Stripe → overrides the DB, so it never shows "scale".
+4. **WhatsApp free**: Meta WhatsApp Cloud API is technically free for first 1000 conversations/month but requires Facebook Business verification + meta app approval (weeks long). No instant free option exists. **Decision**: Keep email via Resend (already implemented) as the notification method and relabel it clearly. Remove misleading "WhatsApp number" field — just show email notifications.
+5. **Shopify integration**: Current manual token approach is correct for Shopify Custom Apps. OAuth flow requires a Shopify Partner account + published app. The current UX is the best non-OAuth approach.
 
 ---
 
-### Part 2: Enhanced Scrape-Train Pipeline
+## Changes
 
-The current `scrape-train` edge function already crawls the website, extracts text, generates embeddings, and creates a system prompt + quick prompts. The user wants it to extract richer details like:
+### 1. Special account — DB + edge function override
 
-- Keywords and suggested keywords
-- Features/services mentioned on the site
-- Business metadata (social links, email, phone from website)
-- FAQs found on the site
-- Testimonials/reviews
-- Pricing info
+**DB update** (migration): Set `pramod707015@gmail.com`'s subscription to `scale` with full limits.
 
-**Approach**: Add a new `analyzeWebsiteContent()` function in the `scrape-train` edge function that uses OpenRouter (Trinity Large) to extract structured business intelligence from the scraped content. This extracted data will:
+**`check-subscription/index.ts`**: Add a `SPECIAL_ACCOUNTS` constant at the top. If the user's email matches, skip Stripe and return `scale` plan directly — bypassing any Stripe sync that would downgrade them.
 
-1. Be stored as a JSON column on the `chatbots` table (`website_analysis JSONB`)
-2. Be fed into the system prompt generator for a much richer, more accurate prompt
-3. Be displayed on the AI Agent dashboard page so the owner can see what was extracted
-
-#### Database Change
-
-Add a new column to `chatbots`:
-
-```sql
-ALTER TABLE chatbots ADD COLUMN website_analysis JSONB DEFAULT '{}';
-```
-
-#### Edge Function Changes (`scrape-train/index.ts`)
-
-Add a new function `analyzeWebsiteContent()` that calls OpenRouter to extract structured data:
-
-```
-Input: all scraped page content
-Output JSON: {
-  business_name, tagline, description,
-  keywords: [...],
-  features: [...],
-  services_detected: [{name, price?, duration?}],
-  faqs: [{question, answer}],
-  contact: {phone, email, address, social_links},
-  testimonials: [{quote, author}],
-  pricing_info: string,
-  tone: string,
-  target_audience: string,
-  unique_selling_points: [...]
+```typescript
+const SPECIAL_ACCOUNTS: Record<string, string> = {
+  "pramod707015@gmail.com": "scale",
+};
+// After getting user email, check this first:
+if (SPECIAL_ACCOUNTS[user.email]) {
+  const plan = SPECIAL_ACCOUNTS[user.email];
+  await syncSubscription(supabaseAdmin, user.id, plan, ...);
+  return Response({ subscribed: true, plan, ... });
 }
 ```
 
-The analysis result feeds into `generateSystemPrompt()` so the prompt includes:
+### 2. Fix checkout popup
 
-- Detected FAQs as inline knowledge
-- Exact pricing and service details
-- Business tone/voice matching
-- USPs and features for the AI to highlight
+**`src/hooks/use-subscription.ts`** — `createCheckout` function:
 
-#### Enhanced System Prompt Generation
+```typescript
+const createCheckout = async (plan: string) => {
+  // Open blank window BEFORE the async call — prevents popup blocker
+  const win = window.open("", "_blank");
+  try {
+    const { data, error } = await supabase.functions.invoke("create-checkout", { body: { plan } });
+    if (error) { win?.close(); throw error; }
+    if (data?.url && win) win.location.href = data.url;
+    return data;
+  } catch (e) {
+    win?.close();
+    throw e;
+  }
+};
+```
 
-Update `generateSystemPrompt()` to accept the analysis JSON and produce a much richer prompt that includes:
+### 3. Relabel WhatsApp section → "Email Notifications"
 
-- All detected FAQs with answers
-- Exact service names, prices, durations
-- Contact details found on website
-- Business personality/tone guidance
-- Keywords the AI should naturally use
+In `src/pages/dashboard/Embed.tsx`:
+- Remove the "WhatsApp number for reference" input (misleading — we send email not WhatsApp)
+- Replace with a simple "Notification Email" input (pre-filled from business notification_email)
+- Label clearly: "Get instant email alerts when appointments are booked"
+- Keep the Connected badge when email is configured
 
-#### AI Agent Dashboard Enhancement
+### 4. Subscription page — show current plan clearly
 
-Update `AIAgent.tsx` to display the extracted website analysis:
+The page already shows the plan correctly. But for the special account, after the fix, `check-subscription` will return `scale`, so the UI will auto-update correctly.
 
-- Show detected keywords as tags
-- Show extracted FAQs in a list
-- Show detected services vs. manually entered services
-- Show suggested improvements ("We found these FAQs on your site - verify they're correct")
+---
 
-#### Retrain Flow
+## Files to Edit
 
-When "Retrain" is clicked from the AI Agent page, the same enhanced pipeline runs again, re-extracting all structured data and regenerating the system prompt with the latest content.
-
-### Files to Change
-
-
-| File                                       | Change                                                                                   |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `src/components/landing/LiveDemo.tsx`      | Fix `typing` → `streaming` (line 174)                                                    |
-| `supabase/functions/scrape-train/index.ts` | Add `analyzeWebsiteContent()`, enhance `generateSystemPrompt()`, save `website_analysis` |
-| `src/pages/dashboard/AIAgent.tsx`          | Display extracted website analysis (keywords, FAQs, detected services)                   |
-| Database migration                         | Add `website_analysis JSONB` column to `chatbots`                                        |
-
-
-### Technical Details
-
-- The analysis call uses OpenRouter Trinity Large (free tier) with a structured JSON extraction prompt
-- JSON parsing is wrapped in try/catch with an empty `{}` fallback
-- The analysis runs after scraping but before system prompt generation, so the prompt can use the structured data
-- Max content sent to analysis: 10,000 chars (prioritizing service/pricing pages)
-- The `website_analysis` column stores the raw JSON for display in the dashboard  
-  
-make dashbord with real data and and create user profile and make sure i can text my agent on dashborad agent demo section and there i should able to see my sytemt prompt and there i can add more context or edit system prompt and all required things like phone voice call configaration and all of things 
-- &nbsp;
+| File | Change |
+|------|--------|
+| `supabase/functions/check-subscription/index.ts` | Add special account bypass before Stripe lookup |
+| `src/hooks/use-subscription.ts` | Fix popup blocker by opening window before async |
+| `src/pages/dashboard/Embed.tsx` | Relabel WhatsApp → Email notifications, remove phone input |
+| DB migration | Update pramod707015@gmail.com subscription to scale plan |
