@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Bot, CalendarDays, MessageSquare, Phone, Clock,
   Palette, Code2, Menu, Search, Bell,
-  HelpCircle, Zap, X, LogOut, MessageCircleHeart
+  HelpCircle, Zap, X, LogOut, MessageCircleHeart, CreditCard
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useBusiness } from "@/hooks/use-business";
@@ -21,6 +21,7 @@ const mainNav = [
 const customizeNav = [
   { label: "Widget", icon: Palette, path: "/dashboard/customize" },
   { label: "Embed & Setup", icon: Code2, path: "/dashboard/embed" },
+  { label: "Subscription", icon: CreditCard, path: "/dashboard/subscription" },
   { label: "Talk to Founder", icon: MessageCircleHeart, path: "/dashboard/founder" },
 ];
 
@@ -32,6 +33,7 @@ const pageTitles: Record<string, string> = {
   "/dashboard/calls": "Call Logs",
   "/dashboard/customize": "Customize Widget",
   "/dashboard/embed": "Embed & Setup",
+  "/dashboard/subscription": "Subscription",
   "/dashboard/founder": "Talk to Founder",
   "/dashboard/availability": "Availability",
   "/dashboard/profile": "Profile",

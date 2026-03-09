@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Copy, Check, Code, Globe, Zap, Eye, ExternalLink, Sparkles, Lock, MessageSquare, ShoppingBag, Phone } from "lucide-react";
+import { Copy, Check, Code, Globe, Zap, Eye, ExternalLink, Sparkles, Lock, MessageSquare, ShoppingBag, Phone, ArrowRight, AlertCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,21 +7,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { useBusiness } from "@/hooks/use-business";
 import { useSubscription } from "@/hooks/use-subscription";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
 
 export default function Embed() {
   const { chatbot, business, loading } = useBusiness();
   const { plan } = useSubscription();
+  const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [previewActive, setPreviewActive] = useState(false);
   const [vibeCopied, setVibeCopied] = useState(false);
@@ -36,11 +33,11 @@ export default function Embed() {
   const [shopifyToken, setShopifyToken] = useState("");
   const [shopifyConnected, setShopifyConnected] = useState(false);
   const [shopifySaving, setShopifySaving] = useState(false);
+  const [shopifyStep, setShopifyStep] = useState<"info" | "token">("info");
 
   const chatbotId = chatbot?.id ?? null;
   const canIntegrate = plan === "growth" || plan === "scale";
 
-  // Load existing integration data
   useEffect(() => {
     if (business) {
       setWaNumber((business as any).whatsapp_number || "");
@@ -51,7 +48,6 @@ export default function Embed() {
     }
   }, [business]);
 
-  // Clean up widget when navigating away
   useEffect(() => {
     return () => {
       ["sai-widget", "sai-css", "sai-vars", "sai-font", "sai-preview-script"].forEach((id) => {
@@ -74,14 +70,11 @@ export default function Embed() {
     if (!chatbotId) return "";
     return [
       "Goal: Add the SlotAI widget to my website.",
-      "",
-      "Instructions:",
+      "", "Instructions:",
       "- Insert the snippet below before the closing </body> tag on every page.",
       "- Keep it exactly as-is.",
       "- After deploying, confirm the chat bubble appears bottom-right and opens on click.",
-      "",
-      "Embed snippet:",
-      embedCode,
+      "", "Embed snippet:", embedCode,
     ].join("\n");
   }, [chatbotId, embedCode]);
 
@@ -135,11 +128,27 @@ export default function Embed() {
     setWaSaving(false);
     if (error) { toast.error("Failed to save"); return; }
     setWaConnected(!!waNumber.trim());
-    toast.success(waNumber.trim() ? "WhatsApp connected!" : "WhatsApp disconnected");
+    toast.success(waNumber.trim() ? "WhatsApp connected! You'll receive email notifications for bookings." : "WhatsApp disconnected");
+  };
+
+  const handleShopifyAuthorize = () => {
+    if (!shopifyUrl.trim()) {
+      toast.error("Please enter your Shopify store URL first");
+      return;
+    }
+    // Open Shopify admin custom apps page
+    const storeUrl = shopifyUrl.trim().replace(/\/+$/, "");
+    const adminUrl = `${storeUrl}/admin/settings/apps/development`;
+    window.open(adminUrl, "_blank");
+    setShopifyStep("token");
   };
 
   const saveShopify = async () => {
     if (!business) return;
+    if (!shopifyToken.trim()) {
+      toast.error("Please paste the Admin API access token");
+      return;
+    }
     setShopifySaving(true);
     const { error } = await supabase.from("businesses").update({
       shopify_store_url: shopifyUrl.trim(),
@@ -149,7 +158,23 @@ export default function Embed() {
     setShopifySaving(false);
     if (error) { toast.error("Failed to save"); return; }
     setShopifyConnected(!!(shopifyUrl.trim() && shopifyToken.trim()));
-    toast.success(shopifyUrl.trim() ? "Shopify connected!" : "Shopify disconnected");
+    toast.success("Shopify connected! Your AI agent can now check order status.");
+  };
+
+  const disconnectShopify = async () => {
+    if (!business) return;
+    setShopifySaving(true);
+    await supabase.from("businesses").update({
+      shopify_store_url: null,
+      shopify_access_token: null,
+      shopify_connected: false,
+    } as any).eq("id", business.id);
+    setShopifySaving(false);
+    setShopifyConnected(false);
+    setShopifyUrl("");
+    setShopifyToken("");
+    setShopifyStep("info");
+    toast.success("Shopify disconnected");
   };
 
   const platformLinks = [
@@ -223,7 +248,6 @@ export default function Embed() {
                 </Button>
               </div>
 
-              {/* Step-by-step */}
               <div className="mt-4 rounded-xl border bg-card p-3 sm:p-4">
                 <p className="text-xs sm:text-sm font-medium mb-2">Step-by-step</p>
                 <ol className="grid gap-1.5 text-xs sm:text-sm text-muted-foreground">
@@ -233,7 +257,6 @@ export default function Embed() {
                 </ol>
               </div>
 
-              {/* Quick links + Vibe coding */}
               <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="rounded-xl border bg-card p-3 sm:p-4">
                   <p className="text-xs sm:text-sm font-medium flex items-center gap-2 mb-2">
@@ -263,9 +286,7 @@ export default function Embed() {
                     <DialogContent className="sm:max-w-2xl">
                       <DialogHeader>
                         <DialogTitle>Vibe coding prompt</DialogTitle>
-                        <DialogDescription>
-                          Copy and paste into any AI coding tool to embed the widget.
-                        </DialogDescription>
+                        <DialogDescription>Copy and paste into any AI coding tool to embed the widget.</DialogDescription>
                       </DialogHeader>
                       <Textarea value={vibePrompt} readOnly className="min-h-[220px] font-mono text-xs" />
                       <div className="flex justify-end">
@@ -298,35 +319,47 @@ export default function Embed() {
         <CardContent className="px-3 sm:px-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* WhatsApp Card */}
-            <div className={`rounded-xl border p-4 space-y-3 ${!canIntegrate ? "opacity-60 pointer-events-none" : ""}`}>
+            <div className={`rounded-xl border p-4 space-y-3 ${!canIntegrate ? "opacity-60" : ""}`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-green-500/10">
                     <MessageSquare className="h-4 w-4 text-green-600" />
                   </div>
-                  <span className="text-sm font-medium">WhatsApp Notifications</span>
+                  <span className="text-sm font-medium">Booking Notifications</span>
                 </div>
                 {waConnected && <Badge className="bg-green-500/10 text-green-600 text-[10px]">Connected</Badge>}
               </div>
               <p className="text-xs text-muted-foreground">
-                Get booking details on your WhatsApp when appointments are booked.
+                Get email notifications instantly when appointments are booked via chat or voice.
               </p>
-              <div className="space-y-2">
-                <Label className="text-xs">WhatsApp Number (with country code)</Label>
-                <Input
-                  placeholder="+91 98765 43210"
-                  value={waNumber}
-                  onChange={(e) => setWaNumber(e.target.value)}
-                  className="text-sm h-9"
-                />
-              </div>
-              <Button size="sm" onClick={saveWhatsApp} disabled={waSaving} className="w-full">
-                {waSaving ? "Saving..." : waConnected ? "Update" : "Connect"}
-              </Button>
+              {canIntegrate ? (
+                <>
+                  <div className="space-y-2">
+                    <Label className="text-xs">WhatsApp Number (for reference)</Label>
+                    <Input
+                      placeholder="+91 98765 43210"
+                      value={waNumber}
+                      onChange={(e) => setWaNumber(e.target.value)}
+                      className="text-sm h-9"
+                    />
+                    <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                      <AlertCircle className="h-3 w-3" />
+                      Notifications sent via email to your registered email address.
+                    </p>
+                  </div>
+                  <Button size="sm" onClick={saveWhatsApp} disabled={waSaving} className="w-full">
+                    {waSaving ? "Saving..." : waConnected ? "Update" : "Enable Notifications"}
+                  </Button>
+                </>
+              ) : (
+                <Button size="sm" variant="outline" className="w-full gap-2" onClick={() => navigate("/dashboard/subscription")}>
+                  <Lock className="h-3.5 w-3.5" /> Upgrade to Enable
+                </Button>
+              )}
             </div>
 
             {/* Shopify Card */}
-            <div className={`rounded-xl border p-4 space-y-3 ${!canIntegrate ? "opacity-60 pointer-events-none" : ""}`}>
+            <div className={`rounded-xl border p-4 space-y-3 ${!canIntegrate ? "opacity-60" : ""}`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-purple-500/10">
@@ -337,37 +370,92 @@ export default function Embed() {
                 {shopifyConnected && <Badge className="bg-purple-500/10 text-purple-600 text-[10px]">Connected</Badge>}
               </div>
               <p className="text-xs text-muted-foreground">
-                Let the AI agent check order status for your customers.
+                Let the AI agent check order status for your customers automatically.
               </p>
-              <div className="space-y-2">
-                <Label className="text-xs">Store URL</Label>
-                <Input
-                  placeholder="https://your-store.myshopify.com"
-                  value={shopifyUrl}
-                  onChange={(e) => setShopifyUrl(e.target.value)}
-                  className="text-sm h-9"
-                />
-                <Label className="text-xs">Admin API Access Token</Label>
-                <Input
-                  type="password"
-                  placeholder="shpat_..."
-                  value={shopifyToken}
-                  onChange={(e) => setShopifyToken(e.target.value)}
-                  className="text-sm h-9"
-                />
-              </div>
-              <Button size="sm" onClick={saveShopify} disabled={shopifySaving} className="w-full">
-                {shopifySaving ? "Saving..." : shopifyConnected ? "Update" : "Connect"}
-              </Button>
+              {canIntegrate ? (
+                shopifyConnected ? (
+                  <>
+                    <div className="rounded-lg bg-purple-500/5 p-3 text-xs">
+                      <p className="font-medium text-purple-600">✓ Shopify connected</p>
+                      <p className="text-muted-foreground mt-1">Store: {shopifyUrl}</p>
+                      <p className="text-muted-foreground">Your AI agent can now answer order queries.</p>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={disconnectShopify} disabled={shopifySaving} className="w-full text-destructive hover:text-destructive">
+                      Disconnect Shopify
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <div className="space-y-2">
+                      <Label className="text-xs">Your Shopify Store URL</Label>
+                      <Input
+                        placeholder="https://your-store.myshopify.com"
+                        value={shopifyUrl}
+                        onChange={(e) => setShopifyUrl(e.target.value)}
+                        className="text-sm h-9"
+                      />
+                    </div>
+
+                    {shopifyStep === "info" ? (
+                      <>
+                        <div className="rounded-lg bg-muted p-3 text-xs space-y-1.5">
+                          <p className="font-medium">How to connect:</p>
+                          <ol className="list-decimal ml-4 space-y-1 text-muted-foreground">
+                            <li>Click "Authorize" below to open Shopify Admin</li>
+                            <li>Go to Settings → Apps → Develop apps</li>
+                            <li>Create a new app, enable "read_orders" scope</li>
+                            <li>Install and copy the Admin API access token</li>
+                            <li>Paste it back here</li>
+                          </ol>
+                        </div>
+                        <Button size="sm" onClick={handleShopifyAuthorize} className="w-full gap-2">
+                          <ExternalLink className="h-3.5 w-3.5" /> Authorize on Shopify
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <div className="space-y-2">
+                          <Label className="text-xs">Admin API Access Token</Label>
+                          <Input
+                            type="password"
+                            placeholder="shpat_..."
+                            value={shopifyToken}
+                            onChange={(e) => setShopifyToken(e.target.value)}
+                            className="text-sm h-9"
+                          />
+                          <p className="text-[10px] text-muted-foreground">
+                            Paste the token from Shopify → Your App → API credentials
+                          </p>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline" onClick={() => setShopifyStep("info")} className="flex-1">
+                            Back
+                          </Button>
+                          <Button size="sm" onClick={saveShopify} disabled={shopifySaving} className="flex-1 gap-1">
+                            {shopifySaving ? "Connecting..." : "Connect"} <ArrowRight className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                  </>
+                )
+              ) : (
+                <Button size="sm" variant="outline" className="w-full gap-2" onClick={() => navigate("/dashboard/subscription")}>
+                  <Lock className="h-3.5 w-3.5" /> Upgrade to Enable
+                </Button>
+              )}
             </div>
           </div>
 
           {!canIntegrate && (
             <div className="mt-3 p-3 rounded-xl border border-dashed bg-muted/30 flex items-center gap-3">
               <Lock className="h-4 w-4 text-muted-foreground shrink-0" />
-              <p className="text-xs text-muted-foreground">
-                Integrations are available on <strong>Growth</strong> and <strong>Scale</strong> plans. Upgrade to connect WhatsApp and Shopify.
+              <p className="text-xs text-muted-foreground flex-1">
+                Integrations are available on <strong>Growth</strong> and <strong>Scale</strong> plans.
               </p>
+              <Button size="sm" variant="outline" className="shrink-0 text-xs" onClick={() => navigate("/dashboard/subscription")}>
+                Upgrade
+              </Button>
             </div>
           )}
 
@@ -387,8 +475,13 @@ export default function Embed() {
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              The voice call button in the chat widget is only visible to customers when your plan is Growth or Scale. Free and Starter plans show chat only.
+              The voice call button in the chat widget is only visible when your plan is Growth or Scale.
             </p>
+            {!(plan === "growth" || plan === "scale") && (
+              <Button size="sm" variant="link" className="text-xs p-0 h-auto mt-2" onClick={() => navigate("/dashboard/subscription")}>
+                Upgrade to enable voice calls →
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
