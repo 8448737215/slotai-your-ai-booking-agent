@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Copy, Check, Code, Globe, Zap, Eye, ExternalLink, Sparkles } from "lucide-react";
+import { Copy, Check, Code, Globe, Zap, Eye, ExternalLink, Sparkles, Lock, MessageSquare, ShoppingBag, Phone } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -13,14 +15,41 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useBusiness } from "@/hooks/use-business";
+import { useSubscription } from "@/hooks/use-subscription";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export default function Embed() {
-  const { chatbot, loading } = useBusiness();
+  const { chatbot, business, loading } = useBusiness();
+  const { plan } = useSubscription();
   const [copied, setCopied] = useState(false);
   const [previewActive, setPreviewActive] = useState(false);
   const [vibeCopied, setVibeCopied] = useState(false);
 
+  // WhatsApp state
+  const [waNumber, setWaNumber] = useState("");
+  const [waConnected, setWaConnected] = useState(false);
+  const [waSaving, setWaSaving] = useState(false);
+
+  // Shopify state
+  const [shopifyUrl, setShopifyUrl] = useState("");
+  const [shopifyToken, setShopifyToken] = useState("");
+  const [shopifyConnected, setShopifyConnected] = useState(false);
+  const [shopifySaving, setShopifySaving] = useState(false);
+
   const chatbotId = chatbot?.id ?? null;
+  const canIntegrate = plan === "growth" || plan === "scale";
+
+  // Load existing integration data
+  useEffect(() => {
+    if (business) {
+      setWaNumber((business as any).whatsapp_number || "");
+      setWaConnected((business as any).whatsapp_connected || false);
+      setShopifyUrl((business as any).shopify_store_url || "");
+      setShopifyToken((business as any).shopify_access_token || "");
+      setShopifyConnected((business as any).shopify_connected || false);
+    }
+  }, [business]);
 
   // Clean up widget when navigating away
   useEffect(() => {
@@ -35,7 +64,7 @@ export default function Embed() {
   }, []);
 
   const publishedUrl = "https://cldgzafouuhrwvodumkx.supabase.co/functions/v1";
-  const widgetVersion = "5.3";
+  const widgetVersion = "5.4";
 
   const embedCode = chatbotId
     ? `<script>\n  window.SlotAI = { chatbotId: "${chatbotId}" }\n</script>\n<script src="${publishedUrl}/widget-js?v=${widgetVersion}" async></script>`
@@ -81,48 +110,53 @@ export default function Embed() {
       setPreviewActive(false);
       return;
     }
-
     if (!chatbotId) return;
-
-    // Clean any stale state first
     ["sai-widget", "sai-css", "sai-vars", "sai-font", "sai-preview-script"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.remove();
     });
-
     (window as any).__slotai_loaded = false;
     (window as any).SlotAI = { chatbotId };
-
     const s = document.createElement("script");
     s.id = "sai-preview-script";
     s.src = "/widget.js?t=" + Date.now();
     s.async = true;
     document.body.appendChild(s);
-
     setPreviewActive(true);
   };
 
+  const saveWhatsApp = async () => {
+    if (!business) return;
+    setWaSaving(true);
+    const { error } = await supabase.from("businesses").update({
+      whatsapp_number: waNumber.trim(),
+      whatsapp_connected: !!waNumber.trim(),
+    } as any).eq("id", business.id);
+    setWaSaving(false);
+    if (error) { toast.error("Failed to save"); return; }
+    setWaConnected(!!waNumber.trim());
+    toast.success(waNumber.trim() ? "WhatsApp connected!" : "WhatsApp disconnected");
+  };
+
+  const saveShopify = async () => {
+    if (!business) return;
+    setShopifySaving(true);
+    const { error } = await supabase.from("businesses").update({
+      shopify_store_url: shopifyUrl.trim(),
+      shopify_access_token: shopifyToken.trim(),
+      shopify_connected: !!(shopifyUrl.trim() && shopifyToken.trim()),
+    } as any).eq("id", business.id);
+    setShopifySaving(false);
+    if (error) { toast.error("Failed to save"); return; }
+    setShopifyConnected(!!(shopifyUrl.trim() && shopifyToken.trim()));
+    toast.success(shopifyUrl.trim() ? "Shopify connected!" : "Shopify disconnected");
+  };
+
   const platformLinks = [
-    {
-      name: "WordPress",
-      href: "https://wordpress.com/log-in",
-      desc: "Login (wordpress.com)",
-    },
-    {
-      name: "Shopify",
-      href: "https://accounts.shopify.com/store-login",
-      desc: "Store login",
-    },
-    {
-      name: "Wix",
-      href: "https://users.wix.com/signin",
-      desc: "Login",
-    },
-    {
-      name: "Webflow",
-      href: "https://webflow.com/login",
-      desc: "Login",
-    },
+    { name: "WordPress", href: "https://wordpress.com/log-in", desc: "Login (wordpress.com)" },
+    { name: "Shopify", href: "https://accounts.shopify.com/store-login", desc: "Store login" },
+    { name: "Wix", href: "https://users.wix.com/signin", desc: "Login" },
+    { name: "Webflow", href: "https://webflow.com/login", desc: "Login" },
   ] as const;
 
   return (
@@ -138,7 +172,7 @@ export default function Embed() {
               <h2 className="text-base sm:text-xl font-semibold">Embed & Setup</h2>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
-              Two scripts, one paste. Widget opens only when users click the bubble.
+              Add the widget to your site and connect integrations.
             </p>
           </div>
           {chatbotId && (
@@ -173,12 +207,7 @@ export default function Embed() {
                 <pre className="text-[11px] sm:text-sm text-foreground font-mono whitespace-pre-wrap leading-relaxed overflow-x-auto">
                   {embedCode}
                 </pre>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="absolute top-2 right-2 text-xs"
-                  onClick={copyCode}
-                >
+                <Button variant="secondary" size="sm" className="absolute top-2 right-2 text-xs" onClick={copyCode}>
                   {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   <span className="ml-1 hidden sm:inline">{copied ? "Copied" : "Copy"}</span>
                 </Button>
@@ -186,86 +215,181 @@ export default function Embed() {
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mt-3">
                 <p className="text-xs sm:text-sm text-muted-foreground flex-1">
-                  Paste this snippet before the <code className="bg-muted px-1 py-0.5 rounded text-[10px] sm:text-xs">&lt;/body&gt;</code> tag.
+                  Paste before <code className="bg-muted px-1 py-0.5 rounded text-[10px] sm:text-xs">&lt;/body&gt;</code> tag.
                 </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={togglePreview}
-                  className="gap-1.5 shrink-0 w-full sm:w-auto text-xs sm:text-sm"
-                >
+                <Button variant="outline" size="sm" onClick={togglePreview} className="gap-1.5 shrink-0 w-full sm:w-auto text-xs sm:text-sm">
                   <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   {previewActive ? "Hide Preview" : "Preview Widget"}
                 </Button>
               </div>
 
-              <div className="mt-4 grid gap-3">
-                <div className="rounded-xl border bg-card p-3 sm:p-4">
-                  <p className="text-xs sm:text-sm font-medium mb-2">Step-by-step (manual)</p>
-                  <ol className="grid gap-2 text-xs sm:text-sm text-muted-foreground">
-                    <li><span className="text-foreground font-medium">1.</span> Open your website theme / footer settings.</li>
-                    <li><span className="text-foreground font-medium">2.</span> Paste the snippet before <code className="bg-muted px-1 py-0.5 rounded">&lt;/body&gt;</code>.</li>
-                    <li><span className="text-foreground font-medium">3.</span> Publish and refresh your site.</li>
-                    <li><span className="text-foreground font-medium">4.</span> Click the chat bubble (bottom-right) to open.</li>
-                  </ol>
-                </div>
+              {/* Step-by-step */}
+              <div className="mt-4 rounded-xl border bg-card p-3 sm:p-4">
+                <p className="text-xs sm:text-sm font-medium mb-2">Step-by-step</p>
+                <ol className="grid gap-1.5 text-xs sm:text-sm text-muted-foreground">
+                  <li><span className="text-foreground font-medium">1.</span> Open your website footer/theme settings.</li>
+                  <li><span className="text-foreground font-medium">2.</span> Paste the snippet before &lt;/body&gt;.</li>
+                  <li><span className="text-foreground font-medium">3.</span> Publish and refresh your site.</li>
+                </ol>
+              </div>
 
+              {/* Quick links + Vibe coding */}
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="rounded-xl border bg-card p-3 sm:p-4">
-                  <div className="flex items-center justify-between gap-3 mb-3">
-                    <p className="text-xs sm:text-sm font-medium flex items-center gap-2">
-                      <Globe className="h-4 w-4" /> Quick links
-                    </p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground">Opens in new tab</p>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <p className="text-xs sm:text-sm font-medium flex items-center gap-2 mb-2">
+                    <Globe className="h-4 w-4" /> Quick links
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
                     {platformLinks.map((p) => (
-                      <Button key={p.name} variant="outline" size="sm" className="justify-between" asChild>
+                      <Button key={p.name} variant="outline" size="sm" className="justify-between text-xs" asChild>
                         <a href={p.href} target="_blank" rel="noreferrer">
-                          <span className="text-xs">{p.name}</span>
-                          <ExternalLink className="h-3.5 w-3.5" />
+                          {p.name} <ExternalLink className="h-3 w-3" />
                         </a>
                       </Button>
                     ))}
                   </div>
-                  <p className="text-[10px] sm:text-xs text-muted-foreground mt-2">
-                    Tip: In each platform, look for “Custom Code”, “Footer code”, or “Theme / Layout”.
-                  </p>
                 </div>
-
-                {/* Vibe coding */}
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button variant="secondary" className="w-full sm:w-auto gap-2" disabled={!chatbotId}>
-                      <Sparkles className="h-4 w-4" /> Vibe coding prompt
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="sm:max-w-2xl">
-                    <DialogHeader>
-                      <DialogTitle>Vibe coding prompt</DialogTitle>
-                      <DialogDescription>
-                        Copy this and paste into any vibe-coding tool; it includes your embed snippet.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-3">
+                <div className="rounded-xl border bg-card p-3 sm:p-4 flex flex-col justify-between">
+                  <p className="text-xs sm:text-sm font-medium flex items-center gap-2 mb-2">
+                    <Sparkles className="h-4 w-4" /> Vibe coding
+                  </p>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground mb-2">Copy a ready-made prompt for any AI coding tool.</p>
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button variant="secondary" size="sm" className="w-full gap-2" disabled={!chatbotId}>
+                        <Sparkles className="h-3.5 w-3.5" /> Get prompt
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-2xl">
+                      <DialogHeader>
+                        <DialogTitle>Vibe coding prompt</DialogTitle>
+                        <DialogDescription>
+                          Copy and paste into any AI coding tool to embed the widget.
+                        </DialogDescription>
+                      </DialogHeader>
                       <Textarea value={vibePrompt} readOnly className="min-h-[220px] font-mono text-xs" />
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex justify-end">
                         <Button variant="outline" onClick={copyVibePrompt} className="gap-2">
                           {vibeCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                           {vibeCopied ? "Copied" : "Copy prompt"}
                         </Button>
                       </div>
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              </div>
-
-              <div className="mt-4 p-3 rounded-xl border bg-muted/30">
-                <p className="text-[10px] sm:text-xs text-muted-foreground">
-                  If you embedded the widget before March 6, 2026, please re-copy and re-paste to get the latest widget build.
-                </p>
+                    </DialogContent>
+                  </Dialog>
+                </div>
               </div>
             </>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Step 2: Integrations */}
+      <Card className="rounded-xl sm:rounded-2xl">
+        <CardHeader className="pb-2 px-3 sm:px-6">
+          <CardTitle className="text-sm sm:text-base font-body flex items-center gap-2">
+            <Zap className="h-4 w-4 text-primary" /> Step 2 — Integrations
+            {!canIntegrate && (
+              <Badge variant="outline" className="text-[10px] gap-1 ml-2">
+                <Lock className="h-3 w-3" /> Growth / Scale
+              </Badge>
+            )}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-3 sm:px-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* WhatsApp Card */}
+            <div className={`rounded-xl border p-4 space-y-3 ${!canIntegrate ? "opacity-60 pointer-events-none" : ""}`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-green-500/10">
+                    <MessageSquare className="h-4 w-4 text-green-600" />
+                  </div>
+                  <span className="text-sm font-medium">WhatsApp Notifications</span>
+                </div>
+                {waConnected && <Badge className="bg-green-500/10 text-green-600 text-[10px]">Connected</Badge>}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Get booking details on your WhatsApp when appointments are booked.
+              </p>
+              <div className="space-y-2">
+                <Label className="text-xs">WhatsApp Number (with country code)</Label>
+                <Input
+                  placeholder="+91 98765 43210"
+                  value={waNumber}
+                  onChange={(e) => setWaNumber(e.target.value)}
+                  className="text-sm h-9"
+                />
+              </div>
+              <Button size="sm" onClick={saveWhatsApp} disabled={waSaving} className="w-full">
+                {waSaving ? "Saving..." : waConnected ? "Update" : "Connect"}
+              </Button>
+            </div>
+
+            {/* Shopify Card */}
+            <div className={`rounded-xl border p-4 space-y-3 ${!canIntegrate ? "opacity-60 pointer-events-none" : ""}`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-purple-500/10">
+                    <ShoppingBag className="h-4 w-4 text-purple-600" />
+                  </div>
+                  <span className="text-sm font-medium">Shopify Orders</span>
+                </div>
+                {shopifyConnected && <Badge className="bg-purple-500/10 text-purple-600 text-[10px]">Connected</Badge>}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Let the AI agent check order status for your customers.
+              </p>
+              <div className="space-y-2">
+                <Label className="text-xs">Store URL</Label>
+                <Input
+                  placeholder="https://your-store.myshopify.com"
+                  value={shopifyUrl}
+                  onChange={(e) => setShopifyUrl(e.target.value)}
+                  className="text-sm h-9"
+                />
+                <Label className="text-xs">Admin API Access Token</Label>
+                <Input
+                  type="password"
+                  placeholder="shpat_..."
+                  value={shopifyToken}
+                  onChange={(e) => setShopifyToken(e.target.value)}
+                  className="text-sm h-9"
+                />
+              </div>
+              <Button size="sm" onClick={saveShopify} disabled={shopifySaving} className="w-full">
+                {shopifySaving ? "Saving..." : shopifyConnected ? "Update" : "Connect"}
+              </Button>
+            </div>
+          </div>
+
+          {!canIntegrate && (
+            <div className="mt-3 p-3 rounded-xl border border-dashed bg-muted/30 flex items-center gap-3">
+              <Lock className="h-4 w-4 text-muted-foreground shrink-0" />
+              <p className="text-xs text-muted-foreground">
+                Integrations are available on <strong>Growth</strong> and <strong>Scale</strong> plans. Upgrade to connect WhatsApp and Shopify.
+              </p>
+            </div>
+          )}
+
+          {/* Voice gating info */}
+          <div className="mt-4 rounded-xl border p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="p-1.5 rounded-lg bg-blue-500/10">
+                <Phone className="h-4 w-4 text-blue-600" />
+              </div>
+              <span className="text-sm font-medium">Voice Calls</span>
+              {(plan === "growth" || plan === "scale") ? (
+                <Badge className="bg-blue-500/10 text-blue-600 text-[10px]">Enabled</Badge>
+              ) : (
+                <Badge variant="outline" className="text-[10px] gap-1">
+                  <Lock className="h-3 w-3" /> Growth / Scale
+                </Badge>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              The voice call button in the chat widget is only visible to customers when your plan is Growth or Scale. Free and Starter plans show chat only.
+            </p>
+          </div>
         </CardContent>
       </Card>
     </div>

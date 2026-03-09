@@ -322,6 +322,17 @@ async function executeToolFunction(
 
     if (error) return { success: false, message: error.message };
 
+    // Fire-and-forget WhatsApp notification to owner
+    try {
+      const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+      const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      fetch(`${SUPABASE_URL}/functions/v1/send-whatsapp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+        body: JSON.stringify({ appointment_id: data.id, business_id: businessId }),
+      }).catch(e => console.error("[Vapi] WhatsApp notification error:", e));
+    } catch (e) { console.error("[Vapi] WhatsApp trigger error:", e); }
+
     return {
       success: true,
       booking_id: data.id.slice(0, 8).toUpperCase(),
@@ -348,6 +359,28 @@ async function executeToolFunction(
         service: b.service_name, date: b.appointment_date, time: b.appointment_time, status: b.status,
       })),
     };
+  }
+
+  // check_order_status (Shopify)
+  if (funcName === "check_order_status") {
+    try {
+      const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+      const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/shopify-orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+        body: JSON.stringify({
+          business_id: businessId,
+          order_number: funcArgs.order_number || null,
+          email: funcArgs.email || null,
+          phone: funcArgs.phone || null,
+        }),
+      });
+      const result = await res.json();
+      return result;
+    } catch (e: any) {
+      return { success: false, message: "Could not check order status: " + e.message };
+    }
   }
 
   return { success: false, message: "Unknown function: " + funcName };

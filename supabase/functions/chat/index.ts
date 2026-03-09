@@ -67,6 +67,22 @@ const tools = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "check_order_status",
+      description: "Check the status of a Shopify order. Provide order number, email, or phone to look up.",
+      parameters: {
+        type: "object",
+        properties: {
+          order_number: { type: "string", description: "Order number (e.g. 1001)" },
+          email: { type: "string", description: "Customer email address" },
+          phone: { type: "string", description: "Customer phone number" },
+        },
+        required: [],
+      },
+    },
+  },
 ];
 
 // ━━ TOOL IMPLEMENTATIONS ━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -129,6 +145,15 @@ async function execTool(name: string, args: ToolArgs, admin: any, businessId: st
           .eq("session_id", sessionId);
       } catch (e) { console.error("Update conv after booking:", e); }
 
+      // Fire-and-forget WhatsApp notification to owner
+      try {
+        fetch(`${SUPABASE_URL}/functions/v1/send-whatsapp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+          body: JSON.stringify({ appointment_id: data.id, business_id: businessId }),
+        }).catch(e => console.error("WhatsApp notification error:", e));
+      } catch (e) { console.error("WhatsApp trigger error:", e); }
+
       return JSON.stringify({
         success: true,
         booking_id: data.id.slice(0, 8).toUpperCase(),
@@ -145,6 +170,25 @@ async function execTool(name: string, args: ToolArgs, admin: any, businessId: st
       const { data } = await admin.from("appointments").select("*").eq("business_id", businessId).eq("customer_phone", cleanPhone).in("status", ["confirmed", "pending"]).order("appointment_date").limit(5);
       if (!data?.length) return JSON.stringify({ found: false, message: `No bookings found for ${args.phone}` });
       return JSON.stringify({ found: true, bookings: data.map((b: { service_name?: string; appointment_date?: string; appointment_time?: string; status?: string }) => ({ service: b.service_name, date: b.appointment_date, time: b.appointment_time, status: b.status })) });
+    }
+
+    if (name === "check_order_status") {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/shopify-orders`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+          body: JSON.stringify({
+            business_id: businessId,
+            order_number: (args as any).order_number || null,
+            email: (args as any).email || null,
+            phone: (args as any).phone || null,
+          }),
+        });
+        const result = await res.json();
+        return JSON.stringify(result);
+      } catch (e: unknown) {
+        return JSON.stringify({ error: "Could not check order: " + (e as Error).message });
+      }
     }
 
     return JSON.stringify({ error: `Unknown tool: ${name}` });
