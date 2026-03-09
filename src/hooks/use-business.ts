@@ -12,6 +12,11 @@ interface Business {
   timezone: string | null;
   slot_duration: number | null;
   buffer_time: number | null;
+  whatsapp_number: string | null;
+  whatsapp_connected: boolean | null;
+  shopify_store_url: string | null;
+  shopify_access_token: string | null;
+  shopify_connected: boolean | null;
 }
 
 interface Chatbot {
