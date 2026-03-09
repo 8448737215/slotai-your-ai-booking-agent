@@ -830,6 +830,16 @@ const WIDGET_JS = `(function () {
                         },
                         async: false,
                         server: { url: webhookUrl }
+                    },
+                    {
+                        type: "function",
+                        function: {
+                            name: "check_order_status",
+                            description: "Check Shopify order status by order number, email, or phone.",
+                            parameters: { type: "object", properties: { order_number: { type: "string", description: "Order number" }, email: { type: "string", description: "Customer email" }, phone: { type: "string", description: "Customer phone" } }, required: [] }
+                        },
+                        async: false,
+                        server: { url: webhookUrl }
                     }
                 ],
                 voice: { provider: "vapi", voiceId: "Naina" },
