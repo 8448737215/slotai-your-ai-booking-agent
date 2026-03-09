@@ -1,54 +1,107 @@
+## Plan: Fix Build Error + Enhance Scrape-Train Pipeline
 
+### Part 1: Fix Build Error (LiveDemo.tsx)
 
-## Problem Analysis
+**Problem**: Line 174 references `typing` which is not a declared variable. The component uses `streaming` as the state variable instead.
 
-From the webhook logs, the critical issue is: **`[Vapi] End of call report for chatbot: undefined`**
+**Fix**: Replace `typing` with `streaming` on line 174 of `src/components/landing/LiveDemo.tsx`.
 
-The `metadata.chatbot_id` is not reaching the vapi-webhook. Vapi transient assistants don't reliably forward the `metadata` object to server-side webhook payloads. This means:
-- Call logs never save (chatbot_id is undefined → early return)
-- Appointments from voice never save (same reason)
-- Conversations never created for voice calls
-- Transcripts never stored
+---
 
-The text chat agent works because the `chat` edge function receives `chatbot_id` directly from the widget's HTTP request body. Voice calls go through Vapi's servers, which strips/loses the metadata.
+### Part 2: Enhanced Scrape-Train Pipeline
 
-## Fix Plan
+The current `scrape-train` edge function already crawls the website, extracts text, generates embeddings, and creates a system prompt + quick prompts. The user wants it to extract richer details like:
 
-### 1. Widget-js: Pass chatbot_id via webhook URL query param (fallback)
+- Keywords and suggested keywords
+- Features/services mentioned on the site
+- Business metadata (social links, email, phone from website)
+- FAQs found on the site
+- Testimonials/reviews
+- Pricing info
 
-In `supabase/functions/widget-js/index.ts`, change:
+**Approach**: Add a new `analyzeWebsiteContent()` function in the `scrape-train` edge function that uses OpenRouter (Trinity Large) to extract structured business intelligence from the scraped content. This extracted data will:
+
+1. Be stored as a JSON column on the `chatbots` table (`website_analysis JSONB`)
+2. Be fed into the system prompt generator for a much richer, more accurate prompt
+3. Be displayed on the AI Agent dashboard page so the owner can see what was extracted
+
+#### Database Change
+
+Add a new column to `chatbots`:
+
+```sql
+ALTER TABLE chatbots ADD COLUMN website_analysis JSONB DEFAULT '{}';
 ```
-var webhookUrl = SUPABASE_URL + "/functions/v1/vapi-webhook";
+
+#### Edge Function Changes (`scrape-train/index.ts`)
+
+Add a new function `analyzeWebsiteContent()` that calls OpenRouter to extract structured data:
+
 ```
-to:
+Input: all scraped page content
+Output JSON: {
+  business_name, tagline, description,
+  keywords: [...],
+  features: [...],
+  services_detected: [{name, price?, duration?}],
+  faqs: [{question, answer}],
+  contact: {phone, email, address, social_links},
+  testimonials: [{quote, author}],
+  pricing_info: string,
+  tone: string,
+  target_audience: string,
+  unique_selling_points: [...]
+}
 ```
-var webhookUrl = SUPABASE_URL + "/functions/v1/vapi-webhook?chatbot_id=" + CHATBOT_ID + "&session_id=" + sessionId;
-```
 
-This ensures the chatbot_id reaches the webhook regardless of Vapi's metadata handling.
+The analysis result feeds into `generateSystemPrompt()` so the prompt includes:
 
-### 2. Vapi-webhook: Extract chatbot_id from URL params as fallback
+- Detected FAQs as inline knowledge
+- Exact pricing and service details
+- Business tone/voice matching
+- USPs and features for the AI to highlight
 
-Update the webhook to read `chatbot_id` from query params when `metadata.chatbot_id` is missing. Apply this to all three handlers (tool-calls, function-call, end-of-call-report).
+#### Enhanced System Prompt Generation
 
-### 3. Vapi-webhook: Always create conversation for voice calls
+Update `generateSystemPrompt()` to accept the analysis JSON and produce a much richer prompt that includes:
 
-Currently, a conversation is only created during `create_booking`. Update the `end-of-call-report` handler to:
-- Create a conversation record for every voice call (not just bookings)
-- Save full transcript as messages (user + assistant) in the messages table
-- Link appointment_id if a booking was made during the call
+- All detected FAQs with answers
+- Exact service names, prices, durations
+- Contact details found on website
+- Business personality/tone guidance
+- Keywords the AI should naturally use
 
-### 4. Vapi-webhook: Save voice messages to messages table
+#### AI Agent Dashboard Enhancement
 
-After creating/finding the conversation, loop through the transcript messages and insert them into the `messages` table — exactly like the chat function does.
+Update `AIAgent.tsx` to display the extracted website analysis:
+
+- Show detected keywords as tags
+- Show extracted FAQs in a list
+- Show detected services vs. manually entered services
+- Show suggested improvements ("We found these FAQs on your site - verify they're correct")
+
+#### Retrain Flow
+
+When "Retrain" is clicked from the AI Agent page, the same enhanced pipeline runs again, re-extracting all structured data and regenerating the system prompt with the latest content.
+
+### Files to Change
+
+
+| File                                       | Change                                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `src/components/landing/LiveDemo.tsx`      | Fix `typing` → `streaming` (line 174)                                                    |
+| `supabase/functions/scrape-train/index.ts` | Add `analyzeWebsiteContent()`, enhance `generateSystemPrompt()`, save `website_analysis` |
+| `src/pages/dashboard/AIAgent.tsx`          | Display extracted website analysis (keywords, FAQs, detected services)                   |
+| Database migration                         | Add `website_analysis JSONB` column to `chatbots`                                        |
+
 
 ### Technical Details
 
-**Files to edit:**
-- `supabase/functions/widget-js/index.ts` — lines ~776 (webhookUrl), ~844 (minCfg serverUrl)
-- `supabase/functions/vapi-webhook/index.ts` — lines ~21-30 (extract chatbot_id from URL), ~96-174 (end-of-call-report: create conversation + save messages)
-
-**Edge functions to redeploy:** `widget-js`, `vapi-webhook`
-
-No database changes needed — all tables (conversations, messages, call_logs, appointments) already have the right schema.
-
+- The analysis call uses OpenRouter Trinity Large (free tier) with a structured JSON extraction prompt
+- JSON parsing is wrapped in try/catch with an empty `{}` fallback
+- The analysis runs after scraping but before system prompt generation, so the prompt can use the structured data
+- Max content sent to analysis: 10,000 chars (prioritizing service/pricing pages)
+- The `website_analysis` column stores the raw JSON for display in the dashboard  
+  
+make dashbord with real data and and create user profile and make sure i can text my agent on dashborad agent demo section and there i should able to see my sytemt prompt and there i can add more context or edit system prompt and all required things like phone voice call configaration and all of things 
+- &nbsp;

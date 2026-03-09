@@ -17,18 +17,28 @@ serve(async (req) => {
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
   try {
+    // Extract chatbot_id from URL query params as fallback
+    const url = new URL(req.url);
+    const urlChatbotId = url.searchParams.get("chatbot_id") || undefined;
+    const urlSessionId = url.searchParams.get("session_id") || undefined;
+
     const body = await req.json();
     const messageType = body.message?.type || body.type;
 
     console.log("[Vapi Webhook] Received type:", messageType);
-    console.log("[Vapi Webhook] Body keys:", Object.keys(body));
+    console.log("[Vapi Webhook] URL chatbot_id:", urlChatbotId);
     console.log("[Vapi Webhook] Payload preview:", JSON.stringify(body).slice(0, 800));
 
-    // ──────────── Handle tool-calls (Vapi's server-side tool format) ────────────
+    // Helper: resolve chatbot_id from metadata OR URL params
+    function resolveChatbotId(bodyObj: any): string | undefined {
+      const metadata = bodyObj.message?.call?.metadata || bodyObj.call?.metadata || {};
+      return metadata.chatbot_id || urlChatbotId;
+    }
+
+    // ──────────── Handle tool-calls ────────────
     if (messageType === "tool-calls") {
       const toolCallList = body.message?.toolCallList || body.toolCallList || [];
-      const metadata = body.message?.call?.metadata || body.call?.metadata || {};
-      const chatbotId = metadata.chatbot_id;
+      const chatbotId = resolveChatbotId(body);
 
       console.log(`[Vapi] tool-calls received: ${toolCallList.length} tools, chatbot: ${chatbotId}`);
 
@@ -63,12 +73,11 @@ serve(async (req) => {
       });
     }
 
-    // ──────────── Handle function-call (legacy format) ────────────
+    // ──────────── Handle function-call (legacy) ────────────
     if (messageType === "function-call") {
       const funcName = body.message?.functionCall?.name || body.functionCall?.name;
       const funcArgs = body.message?.functionCall?.parameters || body.functionCall?.parameters || {};
-      const metadata = body.message?.call?.metadata || body.call?.metadata || {};
-      const chatbotId = metadata.chatbot_id;
+      const chatbotId = resolveChatbotId(body);
 
       console.log(`[Vapi] function-call: ${funcName}, chatbot: ${chatbotId}`);
 
@@ -96,12 +105,12 @@ serve(async (req) => {
     if (messageType === "end-of-call-report") {
       const report = body.message || body;
       const call = report.call || {};
-      const metadata = call.metadata || {};
-      const chatbotId = metadata.chatbot_id;
+      const chatbotId = resolveChatbotId(body);
 
       console.log("[Vapi] End of call report for chatbot:", chatbotId);
 
       if (!chatbotId) {
+        console.warn("[Vapi] No chatbot_id found in metadata or URL params, skipping");
         return new Response(JSON.stringify({ success: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -109,19 +118,28 @@ serve(async (req) => {
 
       const { data: chatbot } = await admin.from("chatbots").select("business_id").eq("id", chatbotId).single();
       if (!chatbot) {
+        console.warn("[Vapi] Chatbot not found:", chatbotId);
         return new Response(JSON.stringify({ success: true, message: "Chatbot not found" }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
-      // Build transcript
-      const messages = report.messages || report.transcript || [];
+      const businessId = chatbot.business_id;
+
+      // Build transcript from messages
+      const messages = report.messages || report.transcript || report.artifact?.messages || [];
       let transcriptText = "";
+      const transcriptMessages: { role: string; content: string }[] = [];
+
       if (Array.isArray(messages)) {
-        transcriptText = messages
-          .filter((m: any) => m.role && m.message)
-          .map((m: any) => `${m.role === "assistant" ? "AI" : "Customer"}: ${m.message}`)
-          .join("\n");
+        for (const m of messages) {
+          if (m.role === "system") continue; // skip system messages
+          const content = m.message || m.content || "";
+          if (!content) continue;
+          const displayRole = m.role === "assistant" ? "AI" : "Customer";
+          transcriptText += `${displayRole}: ${content}\n`;
+          transcriptMessages.push({ role: m.role === "assistant" ? "assistant" : "user", content });
+        }
       }
 
       // Determine outcome
@@ -137,36 +155,90 @@ serve(async (req) => {
 
       const durationSeconds = Math.round(report.durationSeconds || report.duration || 0);
       const callerNumber = call.customer?.number || report.phoneNumber || "Widget Call";
+      const callId = call.id || urlSessionId || `voice-${Date.now()}`;
 
+      // 1. Create conversation for this voice call
+      let conversationId: string | null = null;
+      try {
+        const { data: conv, error: convErr } = await admin.from("conversations").insert({
+          chatbot_id: chatbotId,
+          session_id: callId,
+          conversation_type: "voice",
+          status: "ended",
+          duration_seconds: durationSeconds,
+          customer_phone: callerNumber !== "Widget Call" ? callerNumber : null,
+        }).select("id").single();
+
+        if (convErr) {
+          console.error("[Vapi] Error creating conversation:", convErr);
+          // Try to find existing conversation by session_id
+          const { data: existing } = await admin.from("conversations")
+            .select("id").eq("session_id", callId).single();
+          if (existing) {
+            conversationId = existing.id;
+            await admin.from("conversations").update({
+              conversation_type: "voice",
+              duration_seconds: durationSeconds,
+              status: "ended",
+              updated_at: new Date().toISOString(),
+            }).eq("id", conversationId);
+          }
+        } else {
+          conversationId = conv?.id || null;
+        }
+      } catch (e) { console.error("[Vapi] Conv create error:", e); }
+
+      // 2. Save transcript messages to messages table
+      if (conversationId && transcriptMessages.length > 0) {
+        try {
+          const msgInserts = transcriptMessages.map((m) => ({
+            conversation_id: conversationId!,
+            role: m.role,
+            content: m.content,
+            message_type: "voice",
+          }));
+          const { error: msgErr } = await admin.from("messages").insert(msgInserts);
+          if (msgErr) console.error("[Vapi] Error saving messages:", msgErr);
+          else console.log(`[Vapi] Saved ${msgInserts.length} voice messages`);
+        } catch (e) { console.error("[Vapi] Messages insert error:", e); }
+      }
+
+      // 3. Save call log
       const { error: logError } = await admin.from("call_logs").insert({
-        business_id: chatbot.business_id,
+        business_id: businessId,
         direction: call.type === "outboundPhoneCall" ? "outbound" : "inbound",
         caller_number: callerNumber,
         duration_seconds: durationSeconds,
         outcome,
         status: "completed",
-        transcript: transcriptText,
+        transcript: transcriptText || null,
         summary: report.summary || report.analysis?.summary || null,
         recording_url: report.recordingUrl || null,
         omnidim_call_id: call.id || null,
         extracted_data: {
-          messages: messages.slice(0, 20),
+          messages: (messages || []).slice(0, 20),
           endedReason: report.endedReason,
           analysis: report.analysis,
+          conversation_id: conversationId,
         },
       });
 
       if (logError) console.error("[Vapi] Error saving call log:", logError);
       else console.log("[Vapi] Call log saved successfully");
 
-      // Update conversation if exists
-      try {
-        if (call.id) {
-          await admin.from("conversations")
-            .update({ conversation_type: "voice", duration_seconds: durationSeconds, status: "ended", updated_at: new Date().toISOString() })
-            .eq("session_id", call.id);
-        }
-      } catch (e) { console.error("Update conv:", e); }
+      // 4. Link appointment if booking was made during this call
+      if (conversationId) {
+        try {
+          const { data: appts } = await admin.from("appointments")
+            .select("id").eq("session_id", callId).limit(1);
+          if (appts?.length) {
+            await admin.from("conversations")
+              .update({ appointment_id: appts[0].id })
+              .eq("id", conversationId);
+            console.log("[Vapi] Linked appointment to conversation");
+          }
+        } catch (e) { console.error("[Vapi] Appointment link error:", e); }
+      }
 
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -212,7 +284,6 @@ async function executeToolFunction(
     if (isFree) {
       return { success: true, available: true, date: funcArgs.date, time: funcArgs.time, message: `${funcArgs.time} on ${funcArgs.date} is available!` };
     }
-    // Get alternatives
     const { data: db } = await admin.from("appointments")
       .select("appointment_time").eq("business_id", businessId)
       .eq("appointment_date", funcArgs.date).eq("status", "confirmed");
@@ -235,19 +306,6 @@ async function executeToolFunction(
     }
     const callId = body.message?.call?.id || body.call?.id || null;
 
-    // Create conversation for voice
-    let conversationId: string | null = null;
-    try {
-      const { data: conv } = await admin.from("conversations").insert({
-        chatbot_id: chatbotId,
-        session_id: callId || `voice-${Date.now()}`,
-        conversation_type: "voice",
-        customer_name: funcArgs.customer_name,
-        customer_phone: cleanPhone,
-      }).select("id").single();
-      conversationId = conv?.id || null;
-    } catch (e) { console.error("Conv create:", e); }
-
     const { data, error } = await admin.from("appointments").insert({
       business_id: businessId,
       chatbot_id: chatbotId,
@@ -264,9 +322,6 @@ async function executeToolFunction(
 
     if (error) return { success: false, message: error.message };
 
-    if (conversationId) {
-      await admin.from("conversations").update({ appointment_id: data.id }).eq("id", conversationId);
-    }
     return {
       success: true,
       booking_id: data.id.slice(0, 8).toUpperCase(),
