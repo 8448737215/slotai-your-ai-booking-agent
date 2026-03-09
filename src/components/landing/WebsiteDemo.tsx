@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
-import { MessageSquare, Send, CalendarCheck, Check, Globe, Menu, Phone, Mail, MapPin } from "lucide-react";
+import { MessageSquare, Send, CalendarCheck, Check, Globe, Phone, Mail, MapPin, X } from "lucide-react";
 
 const CHAT_FLOW = [
   { role: "assistant", text: "Hi! 👋 Welcome to Glamour Salon. How can I help you today?", delay: 800 },
@@ -26,155 +26,142 @@ export default function WebsiteDemo() {
   const ref = useScrollFadeIn();
   const [visibleMessages, setVisibleMessages] = useState<number>(0);
   const [chatOpen, setChatOpen] = useState(false);
-  const [hasAnimated, setHasAnimated] = useState(false);
+  const [chatStarted, setChatStarted] = useState(false);
 
+  // Start chat flow only when chat is opened
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !hasAnimated) {
-          setHasAnimated(true);
-          // Open chat after a brief delay
-          setTimeout(() => setChatOpen(true), 1200);
-        }
-      },
-      { threshold: 0.3 }
-    );
-
-    const el = document.getElementById("website-demo-section");
-    if (el) observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasAnimated]);
-
-  useEffect(() => {
-    if (!chatOpen) return;
+    if (!chatOpen || chatStarted) return;
+    setChatStarted(true);
     const timers: NodeJS.Timeout[] = [];
     CHAT_FLOW.forEach((msg, i) => {
       timers.push(setTimeout(() => setVisibleMessages(i + 1), msg.delay));
     });
     return () => timers.forEach(clearTimeout);
-  }, [chatOpen]);
+  }, [chatOpen, chatStarted]);
 
   return (
     <section ref={ref} id="website-demo-section" className="fade-in-section py-20 md:py-28">
       <div className="max-w-6xl mx-auto px-6">
-        <div className="text-center mb-14">
+        <div className="text-center mb-10 md:mb-14">
           <p className="text-sm uppercase tracking-widest text-muted-foreground mb-3 font-medium">How It Looks</p>
           <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl mb-4">
             Your website. <span className="italic">Our AI agent.</span>
           </h2>
-          <p className="text-muted-foreground text-lg max-w-xl mx-auto">
+          <p className="text-muted-foreground text-base md:text-lg max-w-xl mx-auto">
             See how SlotAI integrates seamlessly on any website and handles bookings automatically.
           </p>
         </div>
 
         {/* Browser Mockup */}
-        <div className="rounded-2xl border border-border shadow-2xl overflow-hidden bg-card max-w-5xl mx-auto">
+        <div className="rounded-xl md:rounded-2xl border border-border shadow-2xl overflow-hidden bg-card max-w-5xl mx-auto">
           {/* Chrome Bar */}
-          <div className="flex items-center gap-2 px-4 py-3 bg-muted/60 border-b border-border">
+          <div className="flex items-center gap-2 px-3 md:px-4 py-2 md:py-3 bg-muted/60 border-b border-border">
             <div className="flex gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-red-400/50" />
-              <span className="w-3 h-3 rounded-full bg-amber-400/50" />
-              <span className="w-3 h-3 rounded-full bg-emerald-400/50" />
+              <span className="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full bg-red-400/50" />
+              <span className="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full bg-amber-400/50" />
+              <span className="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full bg-emerald-400/50" />
             </div>
             <div className="flex-1 flex justify-center">
-              <div className="flex items-center gap-2 bg-background rounded-lg px-4 py-1.5 text-xs text-muted-foreground border border-border font-mono">
-                <Globe className="h-3 w-3" />
+              <div className="flex items-center gap-1.5 bg-background rounded-lg px-3 py-1 text-[10px] md:text-xs text-muted-foreground border border-border font-mono">
+                <Globe className="h-2.5 w-2.5 md:h-3 md:w-3" />
                 glamoursalon.com
               </div>
             </div>
           </div>
 
-          {/* Fake Website Content */}
-          <div className="relative min-h-[520px] bg-background overflow-hidden">
+          {/* Website Content */}
+          <div className="relative bg-background overflow-hidden">
             {/* Navbar */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border/40">
+            <div className="flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-border/40">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <span className="text-primary font-bold text-sm">G</span>
+                <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <span className="text-primary font-bold text-xs md:text-sm">G</span>
                 </div>
-                <span className="font-semibold text-sm">Glamour Salon</span>
+                <span className="font-semibold text-xs md:text-sm">Glamour Salon</span>
               </div>
               <div className="hidden md:flex items-center gap-6 text-xs text-muted-foreground">
-                <span className="hover:text-foreground cursor-default">Services</span>
-                <span className="hover:text-foreground cursor-default">Gallery</span>
-                <span className="hover:text-foreground cursor-default">Pricing</span>
-                <span className="hover:text-foreground cursor-default">Contact</span>
-                <span className="bg-primary text-primary-foreground px-3 py-1.5 rounded-full font-medium cursor-default">Book Now</span>
+                <span>Services</span>
+                <span>Gallery</span>
+                <span>Pricing</span>
+                <span>Contact</span>
+                <span className="bg-primary text-primary-foreground px-3 py-1.5 rounded-full font-medium">Book Now</span>
               </div>
-              <Menu className="h-4 w-4 md:hidden text-muted-foreground" />
             </div>
 
-            {/* Hero */}
-            <div className="px-6 py-10 md:py-14 max-w-xl">
-              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3">Premium Hair & Beauty</p>
-              <h2 className="font-heading text-2xl md:text-4xl mb-3 leading-tight">
+            {/* Hero Area */}
+            <div className="px-4 md:px-6 py-8 md:py-14">
+              <p className="text-[10px] md:text-xs uppercase tracking-widest text-muted-foreground mb-2 md:mb-3">Premium Hair & Beauty</p>
+              <h2 className="font-heading text-xl md:text-4xl mb-2 md:mb-3 leading-tight">
                 Look Your Best,<br />
                 <span className="italic text-primary">Feel Amazing.</span>
               </h2>
-              <p className="text-sm text-muted-foreground mb-6 max-w-md">
-                Expert stylists, premium products, and a relaxing experience. Book your appointment today.
+              <p className="text-xs md:text-sm text-muted-foreground mb-4 md:mb-6 max-w-md">
+                Expert stylists, premium products, and a relaxing experience.
               </p>
-              <div className="flex flex-wrap gap-3">
-                <span className="bg-primary text-primary-foreground px-5 py-2 rounded-full text-sm font-medium cursor-default">Book Appointment</span>
-                <span className="border border-border px-5 py-2 rounded-full text-sm cursor-default">View Services</span>
+              <div className="flex flex-wrap gap-2 md:gap-3">
+                <span className="bg-primary text-primary-foreground px-4 py-1.5 md:px-5 md:py-2 rounded-full text-xs md:text-sm font-medium">Book Appointment</span>
+                <span className="border border-border px-4 py-1.5 md:px-5 md:py-2 rounded-full text-xs md:text-sm">View Services</span>
               </div>
 
               {/* Service pills */}
-              <div className="flex flex-wrap gap-2 mt-8">
-                {["Haircut ₹500", "Hair Color ₹1,200", "Facial ₹800", "Manicure ₹400"].map((s) => (
-                  <span key={s} className="text-xs px-3 py-1.5 rounded-full bg-muted text-muted-foreground">{s}</span>
+              <div className="flex flex-wrap gap-1.5 md:gap-2 mt-6 md:mt-8">
+                {["Haircut ₹500", "Hair Color ₹1,200", "Facial ₹800"].map((s) => (
+                  <span key={s} className="text-[10px] md:text-xs px-2.5 py-1 md:px-3 md:py-1.5 rounded-full bg-muted text-muted-foreground">{s}</span>
                 ))}
               </div>
             </div>
 
             {/* Contact bar */}
-            <div className="absolute bottom-0 left-0 right-0 px-6 py-3 bg-muted/40 border-t border-border/40 flex items-center gap-6 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5"><Phone className="h-3 w-3" /> +91 98765 43210</span>
-              <span className="flex items-center gap-1.5"><Mail className="h-3 w-3" /> hello@glamoursalon.com</span>
-              <span className="flex items-center gap-1.5"><MapPin className="h-3 w-3" /> Connaught Place, Delhi</span>
+            <div className="px-4 md:px-6 py-2 md:py-3 bg-muted/40 border-t border-border/40 flex flex-wrap items-center gap-3 md:gap-6 text-[10px] md:text-xs text-muted-foreground">
+              <span className="flex items-center gap-1"><Phone className="h-2.5 w-2.5 md:h-3 md:w-3" /> +91 98765 43210</span>
+              <span className="flex items-center gap-1 hidden sm:flex"><Mail className="h-2.5 w-2.5 md:h-3 md:w-3" /> hello@glamoursalon.com</span>
+              <span className="flex items-center gap-1"><MapPin className="h-2.5 w-2.5 md:h-3 md:w-3" /> Delhi</span>
             </div>
 
-            {/* Chat Widget */}
+            {/* Chat FAB Button */}
             {!chatOpen && (
               <button
                 onClick={() => setChatOpen(true)}
-                className="absolute bottom-16 right-6 w-14 h-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg animate-bounce cursor-pointer z-10"
+                className="absolute bottom-14 md:bottom-16 right-3 md:right-6 w-12 h-12 md:w-14 md:h-14 rounded-full bg-foreground text-background flex items-center justify-center shadow-lg hover:scale-105 transition-transform cursor-pointer z-10"
               >
-                <MessageSquare className="h-6 w-6" />
+                <MessageSquare className="h-5 w-5 md:h-6 md:w-6" />
               </button>
             )}
 
+            {/* Chat Widget */}
             {chatOpen && (
-              <div
-                className="absolute bottom-14 right-4 w-[320px] rounded-2xl overflow-hidden shadow-2xl z-10 border border-border"
-                style={{ background: "hsl(var(--card))" }}
-              >
-                {/* Widget Header */}
-                <div className="bg-primary px-4 py-3 flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary-foreground/20 flex items-center justify-center">
-                    <MessageSquare className="h-4 w-4 text-primary-foreground" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-primary-foreground">Glamour AI</p>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                      <span className="text-[10px] text-primary-foreground/70">Online</span>
+              <div className="absolute bottom-2 right-2 md:bottom-14 md:right-4 w-[calc(100%-16px)] sm:w-[320px] rounded-2xl overflow-hidden shadow-2xl z-10 border border-border bg-card">
+                {/* Header */}
+                <div className="bg-foreground px-4 py-3 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-background/20 flex items-center justify-center">
+                      <MessageSquare className="h-4 w-4 text-background" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-background">Glamour AI</p>
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        <span className="text-[10px] text-background/60">Online</span>
+                      </div>
                     </div>
                   </div>
+                  <button onClick={() => setChatOpen(false)} className="text-background/60 hover:text-background transition-colors">
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
 
                 {/* Messages */}
-                <div className="h-[320px] overflow-y-auto p-3 space-y-2" style={{ scrollbarWidth: "thin" }}>
+                <div className="h-[260px] md:h-[300px] overflow-y-auto p-3 space-y-2" style={{ scrollbarWidth: "thin" }}>
                   {CHAT_FLOW.slice(0, visibleMessages).map((msg, i) => {
                     if (msg.role === "booking") {
                       return (
-                        <div key={i} className="my-3 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                        <div key={i} className="my-2 animate-in fade-in slide-in-from-bottom-2 duration-500">
                           <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3">
                             <div className="flex items-center gap-2 mb-2">
                               <CalendarCheck className="h-4 w-4 text-emerald-500" />
                               <span className="text-xs font-semibold text-emerald-600">Booking Confirmed!</span>
                             </div>
-                            <div className="space-y-1.5 text-xs">
+                            <div className="space-y-1 text-xs">
                               {Object.entries(BOOKING_CARD).map(([k, v]) => (
                                 <div key={k} className="flex justify-between">
                                   <span className="text-muted-foreground capitalize">{k}</span>
@@ -189,7 +176,6 @@ export default function WebsiteDemo() {
                         </div>
                       );
                     }
-
                     return (
                       <div
                         key={i}
@@ -198,7 +184,7 @@ export default function WebsiteDemo() {
                         <div
                           className={`max-w-[80%] px-3 py-2 text-xs leading-relaxed ${
                             msg.role === "user"
-                              ? "bg-primary text-primary-foreground rounded-2xl rounded-br-sm"
+                              ? "bg-foreground text-background rounded-2xl rounded-br-sm"
                               : "bg-muted text-foreground rounded-2xl rounded-bl-sm"
                           }`}
                         >
@@ -243,8 +229,8 @@ export default function WebsiteDemo() {
         </div>
 
         {/* Caption */}
-        <p className="text-center text-sm text-muted-foreground mt-6">
-          ↑ This is how your AI agent looks on your website — fully automated, 24/7 booking.
+        <p className="text-center text-xs md:text-sm text-muted-foreground mt-5 md:mt-6">
+          ↑ Click the chat icon to see how your AI agent books appointments automatically.
         </p>
       </div>
     </section>
