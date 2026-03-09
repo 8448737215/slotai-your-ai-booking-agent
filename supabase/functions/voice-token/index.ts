@@ -30,7 +30,7 @@ serve(async (req) => {
 
     const { data: chatbot, error } = await supabase
       .from("chatbots")
-      .select("name, system_prompt, primary_color, welcome_message, businesses(name)")
+      .select("name, system_prompt, primary_color, welcome_message, businesses(name, user_id)")
       .eq("id", chatbotId)
       .single();
 
@@ -38,6 +38,30 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({ error: "Chatbot not found" }),
         { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ── Plan gating: check subscription ──
+    const userId = (chatbot as any).businesses?.user_id;
+    let plan = "free";
+    if (userId) {
+      const { data: sub } = await supabase
+        .from("subscriptions")
+        .select("plan")
+        .eq("user_id", userId)
+        .maybeSingle();
+      plan = sub?.plan || "free";
+    }
+
+    // Only growth and scale plans can use voice
+    if (plan !== "growth" && plan !== "scale") {
+      return new Response(
+        JSON.stringify({ 
+          error: "Voice calls require Growth or Scale plan", 
+          plan_required: true,
+          current_plan: plan
+        }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -75,6 +99,7 @@ serve(async (req) => {
         chatbotName: chatbot.name,
         businessName: bizName,
         primaryColor: chatbot.primary_color || "#f97316",
+        plan,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
