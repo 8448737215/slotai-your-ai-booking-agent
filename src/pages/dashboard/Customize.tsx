@@ -44,6 +44,8 @@ const normalizeCharacter = (raw?: string | null) => {
     .replace(/[_\s-]/g, "");
 
   const aliasMap: Record<string, string> = {
+    default: "salon",
+    stylist: "salon",
     realestateagent: "realestate",
     real_estate: "realestate",
     restaurant: "chef",
