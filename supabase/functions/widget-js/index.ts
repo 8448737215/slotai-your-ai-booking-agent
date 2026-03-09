@@ -799,50 +799,50 @@ const WIDGET_JS = `(function () {
                     model: "claude-haiku-4-5-20251001",
                     messages: [{ role: "system", content: vSysPrompt + bookingRules }],
                     temperature: 0.7,
-                    maxTokens: 200
+                    maxTokens: 200,
+                    tools: [
+                        {
+                            type: "function",
+                            function: {
+                                name: "check_availability",
+                                description: "Check if a date/time slot is available for booking. MUST call this before create_booking.",
+                                parameters: { type: "object", properties: { date: { type: "string", description: "Date in YYYY-MM-DD format" }, time: { type: "string", description: "Time in HH:MM 24-hour format" }, service: { type: "string", description: "Service name" } }, required: ["date", "time"] }
+                            },
+                            async: false,
+                            server: { url: webhookUrl }
+                        },
+                        {
+                            type: "function",
+                            function: {
+                                name: "create_booking",
+                                description: "Create a confirmed booking after collecting ALL required fields and user confirmation. Required: customer_name, customer_phone, service, date, time.",
+                                parameters: { type: "object", properties: { customer_name: { type: "string", description: "Customer full name" }, customer_phone: { type: "string", description: "10+ digit mobile number" }, service: { type: "string", description: "Service name" }, date: { type: "string", description: "Date in YYYY-MM-DD format" }, time: { type: "string", description: "Time in HH:MM 24-hour format" }, notes: { type: "string", description: "Special requests or notes" } }, required: ["customer_name", "customer_phone", "service", "date", "time"] }
+                            },
+                            async: false,
+                            server: { url: webhookUrl }
+                        },
+                        {
+                            type: "function",
+                            function: {
+                                name: "get_bookings",
+                                description: "Look up existing bookings by customer phone number.",
+                                parameters: { type: "object", properties: { phone: { type: "string", description: "Customer phone number" } }, required: ["phone"] }
+                            },
+                            async: false,
+                            server: { url: webhookUrl }
+                        },
+                        {
+                            type: "function",
+                            function: {
+                                name: "check_order_status",
+                                description: "Check Shopify order status by order number, email, or phone.",
+                                parameters: { type: "object", properties: { order_number: { type: "string", description: "Order number" }, email: { type: "string", description: "Customer email" }, phone: { type: "string", description: "Customer phone" } }, required: [] }
+                            },
+                            async: false,
+                            server: { url: webhookUrl }
+                        }
+                    ]
                 },
-                tools: [
-                    {
-                        type: "function",
-                        function: {
-                            name: "check_availability",
-                            description: "Check if a date/time slot is available for booking. MUST call this before create_booking.",
-                            parameters: { type: "object", properties: { date: { type: "string", description: "Date in YYYY-MM-DD format" }, time: { type: "string", description: "Time in HH:MM 24-hour format" }, service: { type: "string", description: "Service name" } }, required: ["date", "time"] }
-                        },
-                        async: false,
-                        server: { url: webhookUrl }
-                    },
-                    {
-                        type: "function",
-                        function: {
-                            name: "create_booking",
-                            description: "Create a confirmed booking after collecting ALL required fields and user confirmation. Required: customer_name, customer_phone, service, date, time.",
-                            parameters: { type: "object", properties: { customer_name: { type: "string", description: "Customer full name" }, customer_phone: { type: "string", description: "10+ digit mobile number" }, service: { type: "string", description: "Service name" }, date: { type: "string", description: "Date in YYYY-MM-DD format" }, time: { type: "string", description: "Time in HH:MM 24-hour format" }, notes: { type: "string", description: "Special requests or notes" } }, required: ["customer_name", "customer_phone", "service", "date", "time"] }
-                        },
-                        async: false,
-                        server: { url: webhookUrl }
-                    },
-                    {
-                        type: "function",
-                        function: {
-                            name: "get_bookings",
-                            description: "Look up existing bookings by customer phone number.",
-                            parameters: { type: "object", properties: { phone: { type: "string", description: "Customer phone number" } }, required: ["phone"] }
-                        },
-                        async: false,
-                        server: { url: webhookUrl }
-                    },
-                    {
-                        type: "function",
-                        function: {
-                            name: "check_order_status",
-                            description: "Check Shopify order status by order number, email, or phone.",
-                            parameters: { type: "object", properties: { order_number: { type: "string", description: "Order number" }, email: { type: "string", description: "Customer email" }, phone: { type: "string", description: "Customer phone" } }, required: [] }
-                        },
-                        async: false,
-                        server: { url: webhookUrl }
-                    }
-                ],
                 voice: { provider: "vapi", voiceId: "Naina" },
                 transcriber: { provider: "deepgram", model: "nova-2", language: "en" },
                 serverUrl: webhookUrl,
