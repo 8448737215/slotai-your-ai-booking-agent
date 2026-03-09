@@ -361,5 +361,27 @@ async function executeToolFunction(
     };
   }
 
+  // check_order_status (Shopify)
+  if (funcName === "check_order_status") {
+    try {
+      const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+      const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/shopify-orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+        body: JSON.stringify({
+          business_id: businessId,
+          order_number: funcArgs.order_number || null,
+          email: funcArgs.email || null,
+          phone: funcArgs.phone || null,
+        }),
+      });
+      const result = await res.json();
+      return result;
+    } catch (e: any) {
+      return { success: false, message: "Could not check order status: " + e.message };
+    }
+  }
+
   return { success: false, message: "Unknown function: " + funcName };
 }
