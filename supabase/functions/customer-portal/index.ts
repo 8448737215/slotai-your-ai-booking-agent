@@ -28,6 +28,16 @@ serve(async (req) => {
     const user = userData.user;
     if (!user?.email) throw new Error("User not authenticated");
 
+    // Special accounts have no Stripe customer — redirect to subscription page
+    const SPECIAL_ACCOUNTS = ["pramod707015@gmail.com"];
+    if (SPECIAL_ACCOUNTS.includes(user.email)) {
+      const origin = req.headers.get("origin") || "http://localhost:3000";
+      return new Response(JSON.stringify({ url: `${origin}/dashboard/subscription`, special_account: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
+
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
       apiVersion: "2025-08-27.basil",
     });
