@@ -315,7 +315,8 @@ const WIDGET_JS = `(function () {
             '<div class="sai-nm" id="sai-nm">' + esc(C.name) + '</div>' +
             '<div class="sai-st"><i></i> Your AI Assistant</div>' +
             '</div>' +
-            '<div class="sai-cb" id="sai-cb" title="Voice call">' + ICO.phone + '</div>' +
+            // hidden by default; enabled only on Growth/Scale
+            '<div class="sai-cb" id="sai-cb" title="Voice call" style="display:none">' + ICO.phone + '</div>' +
             '<div class="sai-ca" id="sai-ca">' +
             '<div class="sai-ct" id="sai-ct">0:00</div>' +
             '<div class="sai-vb" id="sai-vb"><span></span><span></span><span></span><span></span></div>' +
@@ -932,22 +933,24 @@ const WIDGET_JS = `(function () {
                     C.logo = isCustomLogo(d.bot_avatar_url) ? d.bot_avatar_url : null;
                     apply();
 
-                    // Check subscription plan to gate voice button
-                    var uid = d.businesses && d.businesses.user_id;
-                    if (uid) {
-                        fetch(SUPABASE_URL + "/rest/v1/subscriptions?user_id=eq." + uid + "&select=plan", {
-                            headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
-                        }).then(function(r2){return r2.json();}).then(function(subs){
-                            var plan = (subs && subs[0] && subs[0].plan) || "free";
-                            if (plan !== "growth" && plan !== "scale") {
-                                var cb = $("sai-cb");
-                                if (cb) cb.style.display = "none";
-                            }
-                        }).catch(function(){});
-                    } else {
-                        var cb = $("sai-cb");
-                        if (cb) cb.style.display = "none";
-                    }
+                    // Plan gating (public): use voice-token because subscriptions table is protected by RLS
+                    fetch(SUPABASE_URL + "/functions/v1/voice-token?chatbot_id=" + CHATBOT_ID, {
+                        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
+                    })
+                        .then(function (r2) {
+                            return r2.json().then(function (body) { return { status: r2.status, body: body || {} }; });
+                        })
+                        .then(function (res2) {
+                            var body = res2.body || {};
+                            var plan = String(body.plan || body.current_plan || "free").toLowerCase();
+                            var allowed = (plan === "growth" || plan === "scale") && res2.status !== 403 && !body.plan_required;
+                            var cb = $("sai-cb");
+                            if (cb) cb.style.display = allowed ? "flex" : "none";
+                        })
+                        .catch(function () {
+                            var cb = $("sai-cb");
+                            if (cb) cb.style.display = "none";
+                        });
                 }
                 var saved = loadHist();
                 if (saved.length > 0) { restoreHist(); } else { welcome(); showQP(C.prompts); }

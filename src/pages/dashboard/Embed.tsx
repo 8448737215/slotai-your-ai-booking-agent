@@ -33,7 +33,6 @@ export default function Embed() {
   const [shopifyToken, setShopifyToken] = useState("");
   const [shopifyConnected, setShopifyConnected] = useState(false);
   const [shopifySaving, setShopifySaving] = useState(false);
-  const [shopifyStep, setShopifyStep] = useState<"info" | "token">("info");
 
   const chatbotId = chatbot?.id ?? null;
   const canIntegrate = plan === "growth" || plan === "scale";
@@ -60,7 +59,7 @@ export default function Embed() {
   }, []);
 
   const publishedUrl = "https://cldgzafouuhrwvodumkx.supabase.co/functions/v1";
-  const widgetVersion = "5.4";
+  const widgetVersion = "5.5";
 
   const embedCode = chatbotId
     ? `<script>\n  window.SlotAI = { chatbotId: "${chatbotId}" }\n</script>\n<script src="${publishedUrl}/widget-js?v=${widgetVersion}" async></script>`
@@ -130,16 +129,8 @@ export default function Embed() {
     toast.success(notificationEmail.trim() ? "Email notifications enabled!" : "Email notifications disabled");
   };
 
-  const handleShopifyAuthorize = () => {
-    if (!shopifyUrl.trim()) {
-      toast.error("Please enter your Shopify store URL first");
-      return;
-    }
-    // Open Shopify admin custom apps page
-    const storeUrl = shopifyUrl.trim().replace(/\/+$/, "");
-    const adminUrl = `${storeUrl}/admin/settings/apps/development`;
-    window.open(adminUrl, "_blank");
-    setShopifyStep("token");
+  const openShopifyAdmin = () => {
+    window.open("https://admin.shopify.com", "_blank");
   };
 
   const saveShopify = async () => {
@@ -148,16 +139,30 @@ export default function Embed() {
       toast.error("Please paste the Admin API access token");
       return;
     }
+
+    const url = shopifyUrl.trim();
+    const token = shopifyToken.trim();
+    const connected = !!(url && token);
+
     setShopifySaving(true);
     const { error } = await supabase.from("businesses").update({
-      shopify_store_url: shopifyUrl.trim(),
-      shopify_access_token: shopifyToken.trim(),
-      shopify_connected: !!(shopifyUrl.trim() && shopifyToken.trim()),
+      shopify_store_url: url || null,
+      shopify_access_token: token,
+      shopify_connected: connected,
     } as any).eq("id", business.id);
     setShopifySaving(false);
-    if (error) { toast.error("Failed to save"); return; }
-    setShopifyConnected(!!(shopifyUrl.trim() && shopifyToken.trim()));
-    toast.success("Shopify connected! Your AI agent can now check order status.");
+
+    if (error) {
+      toast.error("Failed to save");
+      return;
+    }
+
+    setShopifyConnected(connected);
+    toast.success(
+      connected
+        ? "Shopify connected! Your AI agent can now check order status."
+        : "Token saved. Add Store URL to complete connection."
+    );
   };
 
   const disconnectShopify = async () => {
@@ -172,7 +177,6 @@ export default function Embed() {
     setShopifyConnected(false);
     setShopifyUrl("");
     setShopifyToken("");
-    setShopifyStep("info");
     toast.success("Shopify disconnected");
   };
 
@@ -385,57 +389,51 @@ export default function Embed() {
                   </>
                 ) : (
                   <>
+                    <div className="rounded-lg bg-muted p-3 text-xs space-y-1.5">
+                      <p className="font-medium">How to connect:</p>
+                      <ol className="list-decimal ml-4 space-y-1 text-muted-foreground">
+                        <li>Open Shopify Admin (button below)</li>
+                        <li>Go to Settings → Apps and sales channels → Develop apps</li>
+                        <li>Create a new app, enable <span className="font-medium text-foreground">read_orders</span> scope</li>
+                        <li>Install the app and copy the Admin API access token</li>
+                        <li>Paste the token here (and add Store URL if you have it)</li>
+                      </ol>
+                    </div>
+
+                    <Button size="sm" variant="outline" onClick={openShopifyAdmin} className="w-full gap-2">
+                      <ExternalLink className="h-3.5 w-3.5" /> Open Shopify Admin
+                    </Button>
+
                     <div className="space-y-2">
-                      <Label className="text-xs">Your Shopify Store URL</Label>
+                      <Label className="text-xs">Admin API Access Token</Label>
+                      <Input
+                        type="password"
+                        placeholder="shpat_..."
+                        value={shopifyToken}
+                        onChange={(e) => setShopifyToken(e.target.value)}
+                        className="text-sm h-9"
+                      />
+                      <p className="text-[10px] text-muted-foreground">
+                        Paste the token from Shopify → Your App → API credentials
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-xs">Store URL (optional)</Label>
                       <Input
                         placeholder="https://your-store.myshopify.com"
                         value={shopifyUrl}
                         onChange={(e) => setShopifyUrl(e.target.value)}
                         className="text-sm h-9"
                       />
+                      <p className="text-[10px] text-muted-foreground">
+                        Store URL is required to enable order lookup; you can add it later.
+                      </p>
                     </div>
 
-                    {shopifyStep === "info" ? (
-                      <>
-                        <div className="rounded-lg bg-muted p-3 text-xs space-y-1.5">
-                          <p className="font-medium">How to connect:</p>
-                          <ol className="list-decimal ml-4 space-y-1 text-muted-foreground">
-                            <li>Click "Authorize" below to open Shopify Admin</li>
-                            <li>Go to Settings → Apps → Develop apps</li>
-                            <li>Create a new app, enable "read_orders" scope</li>
-                            <li>Install and copy the Admin API access token</li>
-                            <li>Paste it back here</li>
-                          </ol>
-                        </div>
-                        <Button size="sm" onClick={handleShopifyAuthorize} className="w-full gap-2">
-                          <ExternalLink className="h-3.5 w-3.5" /> Authorize on Shopify
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <div className="space-y-2">
-                          <Label className="text-xs">Admin API Access Token</Label>
-                          <Input
-                            type="password"
-                            placeholder="shpat_..."
-                            value={shopifyToken}
-                            onChange={(e) => setShopifyToken(e.target.value)}
-                            className="text-sm h-9"
-                          />
-                          <p className="text-[10px] text-muted-foreground">
-                            Paste the token from Shopify → Your App → API credentials
-                          </p>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline" onClick={() => setShopifyStep("info")} className="flex-1">
-                            Back
-                          </Button>
-                          <Button size="sm" onClick={saveShopify} disabled={shopifySaving} className="flex-1 gap-1">
-                            {shopifySaving ? "Connecting..." : "Connect"} <ArrowRight className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </>
-                    )}
+                    <Button size="sm" onClick={saveShopify} disabled={shopifySaving} className="w-full gap-1">
+                      {shopifySaving ? "Saving..." : "Save"} <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
                   </>
                 )
               ) : (
