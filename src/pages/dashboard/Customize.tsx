@@ -47,7 +47,6 @@ const normalizeCharacter = (raw?: string | null) => {
     default: "salon",
     stylist: "salon",
     realestateagent: "realestate",
-    real_estate: "realestate",
     restaurant: "chef",
     cafe: "chef",
     beauty: "salon",
