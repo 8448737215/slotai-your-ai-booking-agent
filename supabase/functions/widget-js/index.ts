@@ -93,7 +93,7 @@ const WIDGET_JS = `(function () {
         v = v.replace(/\.png$/i, "").replace(/[_\s-]/g, "");
         // Keep compatibility with older stored values
         if (v === "default" || v === "stylist") return "salon";
-        if (v === "realestate" || v === "realestateagent" || v === "realestate" || v === "real_estate") return "realestate";
+        if (v === "realestate" || v === "realestateagent" || v === "real_estate") return "realestate";
         if (v === "restaurant" || v === "cafe") return "chef";
         if (v === "beauty") return "salon";
         if (v === "medical" || v === "healthcare") return "doctor";
