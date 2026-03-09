@@ -33,7 +33,6 @@ export default function Embed() {
   const [shopifyToken, setShopifyToken] = useState("");
   const [shopifyConnected, setShopifyConnected] = useState(false);
   const [shopifySaving, setShopifySaving] = useState(false);
-  const [shopifyStep, setShopifyStep] = useState<"info" | "token">("info");
 
   const chatbotId = chatbot?.id ?? null;
   const canIntegrate = plan === "growth" || plan === "scale";
