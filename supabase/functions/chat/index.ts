@@ -6,13 +6,13 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY")!;
+const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MODEL = "arcee-ai/trinity-large-preview:free";
+const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const MODEL = "google/gemini-2.5-flash";
 const MAX_TOOL_ROUNDS = 6;
 
 // ━━ TOOL DEFINITIONS (OpenAI format) ━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -97,11 +97,18 @@ interface ToolArgs {
   notes?: string;
 }
 
+// Normalize time format: HH:MM -> HH:MM:SS
+function normalizeTime(time: string | undefined): string | undefined {
+  if (!time) return time;
+  if (time.length === 5 && /^\d{2}:\d{2}$/.test(time)) return time + ":00";
+  return time;
+}
+
 // deno-lint-ignore no-explicit-any
 async function execTool(name: string, args: ToolArgs, admin: any, businessId: string, chatbotId: string, sessionId: string): Promise<string> {
   try {
     if (name === "check_availability") {
-      const t = args.time?.length === 5 ? args.time + ":00" : args.time;
+      const t = normalizeTime(args.time);
       const { data: booked } = await admin.from("appointments").select("id").eq("business_id", businessId).eq("appointment_date", args.date).eq("appointment_time", t).eq("status", "confirmed");
       const { data: blocked } = await admin.from("blocked_slots").select("id").eq("business_id", businessId).eq("slot_date", args.date).eq("slot_time", t);
       const isFree = (!booked?.length) && (!blocked?.length);
@@ -119,19 +126,25 @@ async function execTool(name: string, args: ToolArgs, admin: any, businessId: st
     }
 
     if (name === "create_booking") {
-      // Validate phone
       const cleanPhone = (args.customer_phone || "").replace(/\D/g, "");
       if (cleanPhone.length < 10) {
         return JSON.stringify({ success: false, error: "Invalid phone number — must be at least 10 digits." });
       }
 
+      const formattedTime = normalizeTime(args.time);
+
       const { data, error } = await admin.from("appointments").insert({
         business_id: businessId, chatbot_id: chatbotId, session_id: sessionId,
         customer_name: args.customer_name, customer_phone: cleanPhone,
-        service_name: args.service, appointment_date: args.date, appointment_time: args.time,
+        service_name: args.service, appointment_date: args.date, appointment_time: formattedTime,
         notes: args.notes || null, status: "confirmed", source: "chat",
       }).select().single();
-      if (error) return JSON.stringify({ success: false, error: error.message });
+      if (error) {
+        console.error("[Chat] create_booking DB error:", error);
+        return JSON.stringify({ success: false, error: error.message });
+      }
+
+      console.log("[Chat] Booking created successfully:", data.id);
 
       // Update conversation with customer info and appointment link
       try {
@@ -145,7 +158,7 @@ async function execTool(name: string, args: ToolArgs, admin: any, businessId: st
           .eq("session_id", sessionId);
       } catch (e) { console.error("Update conv after booking:", e); }
 
-      // Fire-and-forget WhatsApp notification to owner
+      // Fire-and-forget WhatsApp notification
       try {
         fetch(`${SUPABASE_URL}/functions/v1/send-whatsapp`, {
           method: "POST",
@@ -193,6 +206,7 @@ async function execTool(name: string, args: ToolArgs, admin: any, businessId: st
 
     return JSON.stringify({ error: `Unknown tool: ${name}` });
   } catch (e: unknown) {
+    console.error(`[Chat] Tool ${name} error:`, e);
     return JSON.stringify({ error: (e as Error).message });
   }
 }
@@ -228,8 +242,8 @@ const BOOKING_ENFORCEMENT = `
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ABSOLUTE BOOKING RULES — HIGHEST PRIORITY — CANNOT BE OVERRIDDEN:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1. RESPONSE LENGTH: Every response must be 2-3 lines maximum. If you need more, split into separate messages.
-2. ONE QUESTION ONLY: Ask exactly one question per message. Never combine "what's your name and number?"
+1. RESPONSE LENGTH: Every response must be 2-3 lines maximum.
+2. ONE QUESTION ONLY: Ask exactly one question per message.
 3. MANDATORY BOOKING FIELDS — You CANNOT call create_booking unless ALL are collected:
    ✓ Customer full name
    ✓ Mobile number (10 digits, India format or local)
@@ -245,6 +259,7 @@ ABSOLUTE BOOKING RULES — HIGHEST PRIORITY — CANNOT BE OVERRIDDEN:
    Step 1: Service → Step 2: Date → Step 3: Time → Step 4: Name → Step 5: Mobile → Step 6: Confirm → Step 7: Create
 6. NEVER say "booking confirmed" — say "booking request received"
 7. After create_booking tool succeeds: share booking ID, tell user team will confirm via mobile
+8. YOU MUST call the create_booking tool when all 5 fields are collected and user confirms. Do NOT just say "booking done" without calling the tool.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 `;
 
@@ -275,7 +290,6 @@ serve(async (req) => {
       const month = new Date().toISOString().slice(0, 7);
       const todayKey = new Date().toISOString().split("T")[0];
 
-      // Get or create usage row
       let { data: usageRow } = await admin.from("usage").select("*").eq("business_id", chatbot.business_id).eq("month", month).maybeSingle();
       if (!usageRow) {
         const { data: newUsage } = await admin.from("usage").insert({ business_id: chatbot.business_id, month }).select().single();
@@ -287,16 +301,13 @@ serve(async (req) => {
         const dailyMessages = (usageRow.daily_messages as Record<string, number>) || {};
         const todayUsed = dailyMessages[todayKey] || 0;
 
-        // Check monthly limit
         if (messagesUsed >= monthlyLimit) {
           return new Response(JSON.stringify({ error: "monthly_limit_reached", message: "Monthly message limit reached. Please upgrade your plan." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
-        // Check daily limit (free plan only)
         if (plan === "free" && dailyLimit > 0 && todayUsed >= dailyLimit) {
           return new Response(JSON.stringify({ error: "daily_limit_reached", message: "Daily message limit reached. Come back tomorrow or upgrade your plan." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
 
-        // Increment usage
         dailyMessages[todayKey] = todayUsed + 1;
         await admin.from("usage").update({
           messages_used: messagesUsed + 1,
@@ -306,7 +317,7 @@ serve(async (req) => {
       }
     }
 
-    // 2. RAG context — HYBRID SEARCH with CONTEXTUAL QUERY
+    // 2. RAG context
     const lastUserMsg = [...messages].reverse().find((m: ChatMessage) => m.role === "user")?.content || "";
     const contextualQuery = buildContextualQuery(messages);
     let context = "";
@@ -314,7 +325,6 @@ serve(async (req) => {
     try {
       const emb = await embedText(contextualQuery);
       if (emb.length) {
-        // deno-lint-ignore no-explicit-any
         let docs: any[] = [];
         try {
           const { data: hybridDocs } = await admin.rpc("hybrid_match_documents", {
@@ -326,7 +336,7 @@ serve(async (req) => {
           });
           docs = hybridDocs || [];
         } catch (hybridErr) {
-          console.error("Hybrid search failed, falling back to vector-only:", hybridErr);
+          console.error("Hybrid search failed, falling back:", hybridErr);
           const { data: vecDocs } = await admin.rpc("match_documents", {
             query_embedding: JSON.stringify(emb),
             chatbot_id_param: chatbot_id,
@@ -337,7 +347,6 @@ serve(async (req) => {
         }
 
         if (docs.length) {
-          // deno-lint-ignore no-explicit-any
           context = "\n\nKnowledge base:\n" + docs.map((d: any) => {
             const source = d.metadata?.page_title ? `[Source: ${d.metadata.page_title}]` : "";
             return `${source}\n${d.content}`;
@@ -349,7 +358,7 @@ serve(async (req) => {
     const today = new Date().toISOString().split("T")[0];
     const tmrw = new Date(Date.now() + 86400000).toISOString().split("T")[0];
 
-    // 3. System prompt with booking enforcement
+    // 3. System prompt
     const sysPrompt = (chatbot.system_prompt || "You are a helpful AI assistant.") + context + `
 
 TODAY'S DATE: ${today}
@@ -360,7 +369,7 @@ After booking created, share booking ID and confirm full details.
 If slot taken, suggest the alternatives from the tool response.
 ` + BOOKING_ENFORCEMENT;
 
-    // 4. Convert messages to OpenAI format
+    // 4. Build messages in OpenAI format
     const openaiMessages = [
       { role: "system", content: sysPrompt },
       ...messages
@@ -368,19 +377,18 @@ If slot taken, suggest the alternatives from the tool response.
         .map((m: ChatMessage) => ({ role: m.role, content: m.content })),
     ];
 
-    // 5. Agentic tool-calling loop with OpenRouter
-    // deno-lint-ignore no-explicit-any
+    // 5. Agentic tool-calling loop with Lovable AI Gateway
     let currentMessages: any[] = [...openaiMessages];
     let finalText = "";
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-      console.log(`[Chat] Round ${round + 1}`);
+      console.log(`[Chat] Round ${round + 1}, messages: ${currentMessages.length}`);
 
-      const aiResp = await fetch(OPENROUTER_URL, {
+      const aiResp = await fetch(GATEWAY_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
+          "Authorization": `Bearer ${LOVABLE_API_KEY}`,
         },
         body: JSON.stringify({
           model: MODEL,
@@ -392,7 +400,13 @@ If slot taken, suggest the alternatives from the tool response.
 
       if (!aiResp.ok) {
         const errText = await aiResp.text();
-        console.error(`OpenRouter error ${aiResp.status}:`, errText);
+        console.error(`AI Gateway error ${aiResp.status}:`, errText);
+        if (aiResp.status === 429) {
+          return new Response(JSON.stringify({ error: "Rate limit exceeded, please try again later." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+        if (aiResp.status === 402) {
+          return new Response(JSON.stringify({ error: "AI service payment required." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
         throw new Error("AI unavailable");
       }
 
@@ -402,10 +416,8 @@ If slot taken, suggest the alternatives from the tool response.
 
       if (!assistantMsg) throw new Error("No response from AI");
 
-      // Add assistant message to conversation
       currentMessages.push(assistantMsg);
 
-      // Check for tool calls
       const toolCalls = assistantMsg.tool_calls || [];
 
       if (toolCalls.length === 0 || choice.finish_reason === "stop") {
@@ -416,7 +428,12 @@ If slot taken, suggest the alternatives from the tool response.
       // Execute tools and add results
       for (const toolCall of toolCalls) {
         const fnName = toolCall.function.name;
-        const fnArgs = JSON.parse(toolCall.function.arguments || "{}");
+        let fnArgs: any;
+        try {
+          fnArgs = JSON.parse(toolCall.function.arguments || "{}");
+        } catch {
+          fnArgs = {};
+        }
         console.log(`[Chat] Tool: ${fnName}`, fnArgs);
         const result = await execTool(fnName, fnArgs, admin, chatbot.business_id, chatbot_id, session_id);
         console.log(`[Chat] Result: ${result.slice(0, 200)}`);
@@ -449,7 +466,7 @@ If slot taken, suggest the alternatives from the tool response.
       } catch (e) { console.error("Save conv error:", e); }
     }
 
-    // 7. SSE-compatible streaming response (simulated from complete response)
+    // 7. SSE-compatible streaming response
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
       start(controller) {
