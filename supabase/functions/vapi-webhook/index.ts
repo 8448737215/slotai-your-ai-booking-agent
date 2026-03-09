@@ -322,6 +322,17 @@ async function executeToolFunction(
 
     if (error) return { success: false, message: error.message };
 
+    // Fire-and-forget WhatsApp notification to owner
+    try {
+      const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+      const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      fetch(`${SUPABASE_URL}/functions/v1/send-whatsapp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+        body: JSON.stringify({ appointment_id: data.id, business_id: businessId }),
+      }).catch(e => console.error("[Vapi] WhatsApp notification error:", e));
+    } catch (e) { console.error("[Vapi] WhatsApp trigger error:", e); }
+
     return {
       success: true,
       booking_id: data.id.slice(0, 8).toUpperCase(),
