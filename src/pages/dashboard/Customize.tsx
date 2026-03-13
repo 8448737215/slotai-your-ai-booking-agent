@@ -56,7 +56,9 @@ export default function Customize() {
     setColor(chatbot.primary_color || "#6ee7b7");
     setLogoUrl(chatbot.bot_avatar_url || "");
     setShowBooking(chatbot.show_booking ?? true);
-    setCharacter((chatbot as any).bot_character || "default");
+    const rawChar = (chatbot as any).bot_character || "default";
+    const validIds = CHARACTERS.map(c => c.id);
+    setCharacter(validIds.includes(rawChar) ? rawChar : "default");
 
     const qp = chatbot.generated_quick_prompts as any[];
     if (qp?.length) {
