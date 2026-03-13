@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vapi Test ESM</title>
+</head>
+<body>
+    <h1>Vapi Test ESM</h1>
+    <script type="module">
+        import VapiModule from "https://cdn.jsdelivr.net/npm/@vapi-ai/web@2.5.2/+esm";
+        console.log("direct import default:", VapiModule);
+        
+        import("https://cdn.jsdelivr.net/npm/@vapi-ai/web@2.5.2/+esm").then(mod => {
+            console.log("dynamic import mod:", mod);
+            console.log("dynamic import default:", mod.default);
+        });
+    </script>
+</body>
+</html>
