@@ -185,6 +185,9 @@ export type Database = {
           outbound_reminder: boolean | null
           phone: string | null
           reminder_timing: string | null
+          shopify_access_token: string | null
+          shopify_connected: boolean | null
+          shopify_store_url: string | null
           slot_duration: number | null
           timezone: string | null
           updated_at: string | null
@@ -192,6 +195,8 @@ export type Database = {
           voice_enabled: boolean | null
           voice_language: string[] | null
           website_url: string | null
+          whatsapp_connected: boolean | null
+          whatsapp_number: string | null
         }
         Insert: {
           address?: string | null
@@ -208,6 +213,9 @@ export type Database = {
           outbound_reminder?: boolean | null
           phone?: string | null
           reminder_timing?: string | null
+          shopify_access_token?: string | null
+          shopify_connected?: boolean | null
+          shopify_store_url?: string | null
           slot_duration?: number | null
           timezone?: string | null
           updated_at?: string | null
@@ -215,6 +223,8 @@ export type Database = {
           voice_enabled?: boolean | null
           voice_language?: string[] | null
           website_url?: string | null
+          whatsapp_connected?: boolean | null
+          whatsapp_number?: string | null
         }
         Update: {
           address?: string | null
@@ -231,6 +241,9 @@ export type Database = {
           outbound_reminder?: boolean | null
           phone?: string | null
           reminder_timing?: string | null
+          shopify_access_token?: string | null
+          shopify_connected?: boolean | null
+          shopify_store_url?: string | null
           slot_duration?: number | null
           timezone?: string | null
           updated_at?: string | null
@@ -238,6 +251,8 @@ export type Database = {
           voice_enabled?: boolean | null
           voice_language?: string[] | null
           website_url?: string | null
+          whatsapp_connected?: boolean | null
+          whatsapp_number?: string | null
         }
         Relationships: []
       }
@@ -382,10 +397,12 @@ export type Database = {
         Row: {
           appointment_id: string | null
           chatbot_id: string
+          conversation_type: string | null
           created_at: string | null
           customer_email: string | null
           customer_name: string | null
           customer_phone: string | null
+          duration_seconds: number | null
           id: string
           session_id: string
           source_url: string | null
@@ -395,10 +412,12 @@ export type Database = {
         Insert: {
           appointment_id?: string | null
           chatbot_id: string
+          conversation_type?: string | null
           created_at?: string | null
           customer_email?: string | null
           customer_name?: string | null
           customer_phone?: string | null
+          duration_seconds?: number | null
           id?: string
           session_id: string
           source_url?: string | null
@@ -408,10 +427,12 @@ export type Database = {
         Update: {
           appointment_id?: string | null
           chatbot_id?: string
+          conversation_type?: string | null
           created_at?: string | null
           customer_email?: string | null
           customer_name?: string | null
           customer_phone?: string | null
+          duration_seconds?: number | null
           id?: string
           session_id?: string
           source_url?: string | null
@@ -485,6 +506,7 @@ export type Database = {
           conversation_id: string
           created_at: string | null
           id: string
+          message_type: string | null
           role: string
         }
         Insert: {
@@ -492,6 +514,7 @@ export type Database = {
           conversation_id: string
           created_at?: string | null
           id?: string
+          message_type?: string | null
           role: string
         }
         Update: {
@@ -499,6 +522,7 @@ export type Database = {
           conversation_id?: string
           created_at?: string | null
           id?: string
+          message_type?: string | null
           role?: string
         }
         Relationships: [
@@ -697,6 +721,57 @@ export type Database = {
           },
         ]
       }
+      subscriptions: {
+        Row: {
+          created_at: string | null
+          current_period_end: string | null
+          current_period_start: string | null
+          daily_message_limit: number
+          id: string
+          max_agents: number
+          monthly_message_limit: number
+          plan: Database["public"]["Enums"]["plan_type"]
+          status: string
+          trial_ends_at: string | null
+          trial_started_at: string | null
+          updated_at: string | null
+          user_id: string
+          voice_hours_limit: number
+        }
+        Insert: {
+          created_at?: string | null
+          current_period_end?: string | null
+          current_period_start?: string | null
+          daily_message_limit?: number
+          id?: string
+          max_agents?: number
+          monthly_message_limit?: number
+          plan?: Database["public"]["Enums"]["plan_type"]
+          status?: string
+          trial_ends_at?: string | null
+          trial_started_at?: string | null
+          updated_at?: string | null
+          user_id: string
+          voice_hours_limit?: number
+        }
+        Update: {
+          created_at?: string | null
+          current_period_end?: string | null
+          current_period_start?: string | null
+          daily_message_limit?: number
+          id?: string
+          max_agents?: number
+          monthly_message_limit?: number
+          plan?: Database["public"]["Enums"]["plan_type"]
+          status?: string
+          trial_ends_at?: string | null
+          trial_started_at?: string | null
+          updated_at?: string | null
+          user_id?: string
+          voice_hours_limit?: number
+        }
+        Relationships: []
+      }
       training_sources: {
         Row: {
           chatbot_id: string
@@ -743,6 +818,44 @@ export type Database = {
             columns: ["chatbot_id"]
             isOneToOne: false
             referencedRelation: "chatbots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      usage: {
+        Row: {
+          business_id: string
+          daily_messages: Json
+          id: string
+          messages_used: number
+          month: string
+          updated_at: string | null
+          voice_minutes_used: number
+        }
+        Insert: {
+          business_id: string
+          daily_messages?: Json
+          id?: string
+          messages_used?: number
+          month?: string
+          updated_at?: string | null
+          voice_minutes_used?: number
+        }
+        Update: {
+          business_id?: string
+          daily_messages?: Json
+          id?: string
+          messages_used?: number
+          month?: string
+          updated_at?: string | null
+          voice_minutes_used?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usage_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
             referencedColumns: ["id"]
           },
         ]
@@ -803,7 +916,7 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      plan_type: "free" | "starter" | "growth" | "scale"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -930,6 +1043,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      plan_type: ["free", "starter", "growth", "scale"],
+    },
   },
 } as const

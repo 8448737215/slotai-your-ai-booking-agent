@@ -1,5 +1,5 @@
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
-import { CalendarDays, MessageSquare, Settings, BarChart3, TrendingUp, Users, Phone } from "lucide-react";
+import { CalendarDays, MessageSquare, BarChart3, TrendingUp, Users, Phone } from "lucide-react";
 
 export default function DashboardPreview() {
   const ref = useScrollFadeIn();
@@ -49,7 +49,7 @@ export default function DashboardPreview() {
                   { icon: CalendarDays, label: "Appointments" },
                   { icon: MessageSquare, label: "Chat History" },
                   { icon: Phone, label: "Call Logs" },
-                  { icon: Settings, label: "Settings" },
+                  { icon: Users, label: "Profile" },
                 ].map((item) => (
                   <div
                     key={item.label}

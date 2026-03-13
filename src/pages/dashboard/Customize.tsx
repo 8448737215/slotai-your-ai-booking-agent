@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Bot, Send, X, GripVertical, Loader2, Upload, Plus, Palette, Image as ImageIcon, Trash2, Eye, Sparkles, User, Scissors, Stethoscope, ChefHat, Briefcase, Dumbbell, GraduationCap, MessageCircle, Calendar } from "lucide-react";
+import { Send, X, Loader2, Upload, Plus, Palette, Image as ImageIcon, Trash2, Eye, Sparkles, Calendar, GripVertical } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,15 +22,49 @@ const COLOR_PRESETS = [
 ];
 
 const CHARACTERS = [
-  { id: "default", label: "Default", icon: MessageCircle },
-  { id: "concierge", label: "Concierge", icon: User },
-  { id: "stylist", label: "Stylist", icon: Scissors },
-  { id: "doctor", label: "Doctor", icon: Stethoscope },
-  { id: "chef", label: "Chef", icon: ChefHat },
-  { id: "agent", label: "Agent", icon: Briefcase },
-  { id: "trainer", label: "Trainer", icon: Dumbbell },
-  { id: "teacher", label: "Teacher", icon: GraduationCap },
+  { id: "salon", label: "Salon & Beauty", img: "/characters/salon.png", industries: "Hair salon, Beauty parlor, Nail studio" },
+  { id: "doctor", label: "Doctor", img: "/characters/doctor.png", industries: "Clinic, Hospital, Healthcare" },
+  { id: "hotel", label: "Hotel", img: "/characters/hotel.png", industries: "Hotel, Resort, Hospitality" },
+  { id: "chef", label: "Restaurant", img: "/characters/chef.png", industries: "Restaurant, Café, Bakery" },
+  { id: "fitness", label: "Fitness", img: "/characters/fitness.png", industries: "Gym, Yoga, Personal training" },
+  { id: "realestate", label: "Real Estate", img: "/characters/realestate.png", industries: "Property, Broker, Agent" },
+  { id: "spa", label: "Spa & Wellness", img: "/characters/spa.png", industries: "Spa, Massage, Wellness center" },
+  { id: "auto", label: "Auto Service", img: "/characters/auto.png", industries: "Car repair, Mechanic, Auto shop" },
+  { id: "education", label: "Education", img: "/characters/education.png", industries: "Tutoring, School, Academy" },
+  { id: "dental", label: "Dental", img: "/characters/dental.png", industries: "Dentist, Orthodontist, Oral care" },
 ] as const;
+
+const normalizeCharacter = (raw?: string | null) => {
+  if (!raw) return "salon";
+
+  const cleaned = String(raw)
+    .toLowerCase()
+    .trim()
+    .replace(/\.png$/i, "")
+    .replace(/[_\s-]/g, "");
+
+  const aliasMap: Record<string, string> = {
+    default: "salon",
+    stylist: "salon",
+    realestateagent: "realestate",
+    restaurant: "chef",
+    cafe: "chef",
+    beauty: "salon",
+    medical: "doctor",
+    healthcare: "doctor",
+    autoshop: "auto",
+    wellness: "spa",
+  };
+
+  if (aliasMap[cleaned]) return aliasMap[cleaned];
+
+  return CHARACTERS.some((c) => c.id === cleaned) ? cleaned : "salon";
+};
+
+const isCharacterAssetUrl = (url?: string | null) => {
+  if (!url) return false;
+  return /\/characters\/[a-z0-9_-]+\.png$/i.test(url);
+};
 
 export default function Customize() {
   const { chatbot, refetchChatbot } = useBusiness();
@@ -43,7 +77,7 @@ export default function Customize() {
   const [logoUrl, setLogoUrl] = useState("");
   const [prompts, setPrompts] = useState<QuickPrompt[]>([]);
   const [showBooking, setShowBooking] = useState(true);
-  const [character, setCharacter] = useState("default");
+  const [character, setCharacter] = useState("salon");
   const [newPromptLabel, setNewPromptLabel] = useState("");
   const [newPromptMsg, setNewPromptMsg] = useState("");
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -56,9 +90,7 @@ export default function Customize() {
     setColor(chatbot.primary_color || "#6ee7b7");
     setLogoUrl(chatbot.bot_avatar_url || "");
     setShowBooking(chatbot.show_booking ?? true);
-    const rawChar = (chatbot as any).bot_character || "default";
-    const validIds = CHARACTERS.map(c => c.id);
-    setCharacter(validIds.includes(rawChar) ? rawChar : "default");
+    setCharacter(normalizeCharacter(chatbot.bot_character));
 
     const qp = chatbot.generated_quick_prompts as any[];
     if (qp?.length) {
@@ -92,6 +124,11 @@ export default function Customize() {
     setPrompts(prev => prev.filter((_, j) => j !== i));
   };
 
+  const handleCharacterSelect = (id: string) => {
+    setCharacter(normalizeCharacter(id));
+    setLogoUrl("");
+  };
+
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !chatbot) return;
@@ -105,7 +142,6 @@ export default function Customize() {
       setLogoUrl(publicUrl);
       toast({ title: "Logo uploaded!" });
     } catch (err: any) {
-      // If bucket doesn't exist, just use a data URL
       const reader = new FileReader();
       reader.onload = () => setLogoUrl(reader.result as string);
       reader.readAsDataURL(file);
@@ -113,22 +149,39 @@ export default function Customize() {
     setUploadingLogo(false);
   };
 
+  const normalizedCharacter = normalizeCharacter(character);
+
   const save = async () => {
     if (!chatbot) return;
     setSaving(true);
-    await supabase.from("chatbots").update({
+
+    const customLogo = logoUrl.trim();
+    const avatarToSave = customLogo && !isCharacterAssetUrl(customLogo) ? customLogo : null;
+
+    const { error } = await supabase.from("chatbots").update({
       name: botName,
       welcome_message: welcome,
       primary_color: color,
       show_booking: showBooking,
-      bot_avatar_url: logoUrl || null,
-      bot_character: character,
+      bot_avatar_url: avatarToSave,
+      bot_character: normalizedCharacter,
       generated_quick_prompts: prompts as any,
     }).eq("id", chatbot.id);
-    await refetchChatbot();
+
     setSaving(false);
-    toast({ title: "✅ Widget settings saved!", description: "Changes will appear on your embedded widget." });
+
+    if (error) {
+      toast({ title: "Save failed", description: error.message, variant: "destructive" });
+      return;
+    }
+
+    await refetchChatbot();
+    toast({ title: "✅ Widget settings saved!", description: "Selected character and widget preview are now synced." });
   };
+
+  const selectedChar = CHARACTERS.find(c => c.id === normalizedCharacter) || CHARACTERS[0];
+  const avatarSrc = logoUrl && !isCharacterAssetUrl(logoUrl) ? logoUrl : selectedChar.img;
+  const avatarKey = `${normalizedCharacter}-${avatarSrc}`;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -144,26 +197,23 @@ export default function Customize() {
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Bot Name */}
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Agent Name</Label>
                 <Input value={botName} onChange={e => setBotName(e.target.value)} className="rounded-xl" placeholder="Your AI Agent" />
               </div>
-
-              {/* Logo */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Logo / Avatar</Label>
+                <Label className="text-sm font-medium">Custom Logo (optional)</Label>
                 <div className="flex items-center gap-2">
                   {logoUrl ? (
                     <div className="relative group">
-                      <img src={logoUrl} alt="Logo" className="h-10 w-10 rounded-xl object-cover border" />
+                      <img src={logoUrl} alt="Logo" className="h-10 w-10 rounded-full object-cover border-2 border-border" />
                       <button
                         onClick={() => setLogoUrl("")}
                         className="absolute -top-1 -right-1 bg-destructive text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] opacity-0 group-hover:opacity-100 transition-opacity"
                       >×</button>
                     </div>
                   ) : (
-                    <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center">
+                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
                       <ImageIcon className="h-4 w-4 text-muted-foreground" />
                     </div>
                   )}
@@ -176,36 +226,37 @@ export default function Customize() {
               </div>
             </div>
 
-            {/* Character Picker */}
+            {/* Character Picker — 10 real characters */}
             <div className="space-y-3">
               <Label className="text-sm font-medium">AI Character</Label>
-              <p className="text-xs text-muted-foreground">Choose an industry-specific character for your chat launcher & avatar. Custom logo overrides this.</p>
-              <div className="grid grid-cols-4 gap-2">
+              <p className="text-xs text-muted-foreground">Choose an industry-specific character avatar for your chat widget.</p>
+              <div className="grid grid-cols-5 gap-2.5">
                 {CHARACTERS.map(ch => {
-                  const Icon = ch.icon;
-                  const selected = character === ch.id;
+                  const selected = normalizedCharacter === ch.id;
                   return (
                     <button
                       key={ch.id}
-                      onClick={() => setCharacter(ch.id)}
-                      className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all hover:scale-105 ${selected
-                          ? "border-primary bg-primary/5 shadow-sm"
+                      onClick={() => handleCharacterSelect(ch.id)}
+                      className={`flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 transition-all hover:scale-105 ${selected
+                          ? "border-primary bg-primary/5 shadow-md ring-2 ring-primary/20"
                           : "border-border/50 hover:border-primary/30"
                         }`}
                     >
-                      <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${selected ? "bg-primary/15" : "bg-muted"
-                          }`}
-                      >
-                        <Icon className="h-5 w-5" style={{ color: selected ? color : undefined }} />
+                      <div className={`w-12 h-12 rounded-full overflow-hidden flex-shrink-0 ${selected ? "ring-2 ring-primary ring-offset-2" : ""}`}>
+                        <img src={ch.img} alt={ch.label} className="w-full h-full object-cover" />
                       </div>
-                      <span className={`text-[10px] font-medium ${selected ? "text-primary" : "text-muted-foreground"}`}>
+                      <span className={`text-[10px] font-medium text-center leading-tight ${selected ? "text-primary" : "text-muted-foreground"}`}>
                         {ch.label}
                       </span>
                     </button>
                   );
                 })}
               </div>
+              {selectedChar && (
+                <p className="text-[11px] text-muted-foreground bg-muted/50 rounded-lg px-3 py-1.5">
+                  Best for: {selectedChar.industries}
+                </p>
+              )}
             </div>
 
             {/* Welcome Message */}
@@ -266,7 +317,6 @@ export default function Customize() {
               </div>
             ))}
 
-            {/* Add new prompt */}
             <div className="border border-dashed border-border rounded-xl p-3 space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <Input
@@ -328,7 +378,7 @@ export default function Customize() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="bg-[#f5f5f7] rounded-2xl p-4 min-h-[480px] relative flex flex-col items-end justify-end overflow-hidden">
+            <div className="bg-[#f5f5f7] rounded-2xl p-4 min-h-[520px] relative flex flex-col items-end justify-end overflow-hidden">
               {/* Mock website bg */}
               <div className="absolute top-3 left-3 right-3 space-y-2 opacity-[0.06]">
                 <div className="h-3 bg-black rounded w-32" />
@@ -336,49 +386,49 @@ export default function Customize() {
                 <div className="h-2 bg-black rounded w-40" />
               </div>
 
-              {/* Widget preview — matches actual widget.js light theme */}
-              <div className="w-full max-w-[300px] rounded-2xl overflow-hidden bg-white"
+              {/* Widget preview */}
+              <div className="w-full max-w-[310px] rounded-[20px] overflow-hidden bg-white"
                 style={{ border: "1px solid #e5e5ea", boxShadow: "0 12px 48px rgba(0,0,0,0.08)" }}>
                 {/* Header */}
-                <div className="p-3 flex items-center gap-2.5 bg-white" style={{ borderBottom: "1px solid #ebebf0" }}>
-                  <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden"
-                    style={{ background: "#f3f3f6", border: "2px solid #e5e5ea" }}>
-                    {logoUrl ? (
-                      <img src={logoUrl} alt="" className="w-full h-full object-cover rounded-full" />
-                    ) : (
-                      <span className="text-sm font-bold" style={{ color }}>{botName?.[0]?.toUpperCase() || "A"}</span>
-                    )}
+                <div className="p-3.5 flex items-center gap-3" style={{ borderBottom: "1px solid #ebebf0" }}>
+                  <div className="relative w-11 h-11 rounded-full overflow-hidden flex-shrink-0"
+                    style={{ border: `2.5px solid ${color}20` }}>
+                    <img key={`header-${avatarKey}`} src={avatarSrc} alt="" className="w-full h-full object-cover" />
+                    <div className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-green-500" style={{ border: "2px solid white" }} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <span className="text-xs font-bold text-gray-900 block truncate">{botName}</span>
-                    <span className="text-[10px] text-gray-400 flex items-center gap-1">
+                    <span className="text-[13px] font-bold text-gray-900 block truncate">{botName}</span>
+                    <span className="text-[10.5px] text-gray-400 flex items-center gap-1">
                       <span className="w-1.5 h-1.5 rounded-full inline-block bg-green-500" />
                       Your AI Assistant
                     </span>
                   </div>
-                  <X className="h-3.5 w-3.5 text-gray-400" />
+                  <X className="h-4 w-4 text-gray-400" />
                 </div>
 
                 {/* Messages */}
-                <div className="p-3 space-y-2 min-h-[130px]">
+                <div className="p-3.5 space-y-2.5 min-h-[150px]">
                   <div className="text-center">
-                    <span className="text-[9px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">Today</span>
+                    <span className="text-[9px] text-gray-400 bg-gray-100 px-2.5 py-0.5 rounded-full font-medium">Today</span>
                   </div>
-                  <div className="flex items-end gap-1.5">
-                    <div className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-content"
-                      style={{ background: "#f3f3f6", border: "1px solid #e5e5ea" }}>
-                      <span className="text-[7px] font-bold w-full text-center" style={{ color }}>{botName?.[0]?.toUpperCase() || "A"}</span>
+                  <div className="flex items-end gap-2">
+                    <div className="w-6 h-6 rounded-full flex-shrink-0 overflow-hidden">
+                      <img key={`msg-${avatarKey}`} src={avatarSrc} alt="" className="w-full h-full object-cover" />
                     </div>
-                    <div className="text-[11px] text-gray-800 px-3 py-2 rounded-r-xl rounded-bl-xl max-w-[85%]"
-                      style={{ background: "#f0f0f4" }}>
+                    <div className="text-[11.5px] text-gray-800 px-3 py-2.5 max-w-[85%] leading-relaxed"
+                      style={{ background: "#f0f0f4", borderRadius: "2px 16px 16px 16px" }}>
                       {welcome}
                     </div>
                   </div>
-                  {/* Quick prompts */}
-                  <div className="flex flex-wrap gap-1 mt-2 justify-end">
-                    {prompts.slice(0, 3).map((p, i) => (
-                      <span key={i} className="text-[9px] px-2.5 py-1 rounded-full text-gray-600 bg-white"
-                        style={{ border: "1.5px solid #e0e0e6" }}>
+                  {/* Quick prompts preview */}
+                  <div className="flex flex-wrap gap-1.5 mt-2 justify-end">
+                    {(prompts.length ? prompts.slice(0, 3) : [{ label: "📅 Book Now" }, { label: "💬 Ask a question" }]).map((p, i) => (
+                      <span key={i} className="text-[9.5px] px-3 py-1.5 rounded-full font-medium cursor-pointer transition-all"
+                        style={{
+                          border: `1.5px solid ${color}30`,
+                          color: color,
+                          background: `${color}08`,
+                        }}>
                         {p.label}
                       </span>
                     ))}
@@ -386,32 +436,32 @@ export default function Customize() {
                 </div>
 
                 {/* Input */}
-                <div className="p-2 flex gap-1.5 items-center bg-white" style={{ borderTop: "1px solid #ebebf0" }}>
-                  <div className="h-7 w-7 rounded-full flex items-center justify-center flex-shrink-0"
+                <div className="p-2.5 flex items-center gap-2" style={{ borderTop: "1px solid #ebebf0" }}>
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
                     style={{ background: color }}>
-                    <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke={textOnColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg viewBox="0 0 24 24" width="14" height="14" stroke={textOnColor} fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
                     </svg>
                   </div>
-                  <div className="flex-1 rounded-full px-2.5 py-1.5 text-[10px] text-gray-400"
+                  <div className="flex-1 h-9 rounded-full bg-white flex items-center px-3.5 text-[11px] text-gray-400"
                     style={{ border: "1.5px solid #e0e0e6" }}>
                     Type your message
                   </div>
-                  <div className="h-7 w-7 rounded-full flex items-center justify-center flex-shrink-0">
-                    <Send className="h-3 w-3" style={{ color }} />
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 opacity-30">
+                    <Send className="h-4 w-4" style={{ color }} />
                   </div>
                 </div>
-
-                {/* Footer */}
-                <div className="text-center py-1" style={{ borderTop: "1px solid #f0f0f0" }}>
-                  <span className="text-[8px] text-gray-400">Powered by <span style={{ color }} className="font-semibold">SlotAI</span></span>
+                <div className="text-center py-1.5 text-[9px] text-gray-400">
+                  Powered by <span style={{ color }} className="font-semibold">SlotAI</span>
                 </div>
               </div>
 
               {/* FAB preview */}
-              <div className="mt-3 self-end w-12 h-12 rounded-full flex items-center justify-center"
-                style={{ background: color, boxShadow: `0 4px 20px ${color}40` }}>
-                <Bot className="h-5 w-5" style={{ color: textOnColor }} />
+              <div className="mt-3 self-end">
+                <div className="w-14 h-14 rounded-full overflow-hidden flex items-center justify-center shadow-lg"
+                  style={{ background: color, border: `3px solid ${color}30` }}>
+                  <img key={`fab-${avatarKey}`} src={avatarSrc} alt="" className="w-full h-full object-cover" />
+                </div>
               </div>
             </div>
           </CardContent>

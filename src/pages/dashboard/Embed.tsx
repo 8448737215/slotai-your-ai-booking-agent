@@ -1,48 +1,55 @@
-import { useState, useEffect } from "react";
-import { Copy, Check, Code, Globe, Zap, Eye } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Copy, Check, Code, Globe, Zap, Eye, ExternalLink, Sparkles, Lock, MessageSquare, ShoppingBag, Phone, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
+} from "@/components/ui/dialog";
+import { useBusiness } from "@/hooks/use-business";
+import { useSubscription } from "@/hooks/use-subscription";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
 
 export default function Embed() {
-  const { user } = useAuth();
+  const { chatbot, business, loading } = useBusiness();
+  const { plan } = useSubscription();
+  const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
-  const [chatbotId, setChatbotId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [previewActive, setPreviewActive] = useState(false);
+  const [vibeCopied, setVibeCopied] = useState(false);
+
+  // Email Notifications state
+  const [notificationEmail, setNotificationEmail] = useState("");
+  const [emailConnected, setEmailConnected] = useState(false);
+  const [emailSaving, setEmailSaving] = useState(false);
+
+  // Shopify state
+  const [shopifyUrl, setShopifyUrl] = useState("");
+  const [shopifyToken, setShopifyToken] = useState("");
+  const [shopifyConnected, setShopifyConnected] = useState(false);
+  const [shopifySaving, setShopifySaving] = useState(false);
+
+  const chatbotId = chatbot?.id ?? null;
+  const canIntegrate = plan === "growth" || plan === "scale";
 
   useEffect(() => {
-    (async () => {
-      if (!user) return;
-      const { data: biz } = await supabase
-        .from("businesses")
-        .select("id")
-        .eq("user_id", user.id)
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .single();
+    if (business) {
+      setNotificationEmail((business as any).notification_email || "");
+      setEmailConnected(!!(business as any).notification_email);
+      setShopifyUrl((business as any).shopify_store_url || "");
+      setShopifyToken((business as any).shopify_access_token || "");
+      setShopifyConnected((business as any).shopify_connected || false);
+    }
+  }, [business]);
 
-      if (biz) {
-        const { data: cb } = await supabase
-          .from("chatbots")
-          .select("id")
-          .eq("business_id", biz.id)
-          .order("trained_at", { ascending: false, nullsFirst: false })
-          .limit(1)
-          .single();
-
-        if (cb) setChatbotId(cb.id);
-      }
-      setLoading(false);
-    })();
-  }, [user]);
-
-  // Clean up widget when navigating away
   useEffect(() => {
     return () => {
-      ["sai-widget", "sai-css", "sai-vars", "sai-font", "sai-preview-script"].forEach(id => {
+      ["sai-widget", "sai-css", "sai-vars", "sai-font", "sai-preview-script"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.remove();
       });
@@ -52,166 +59,427 @@ export default function Embed() {
   }, []);
 
   const publishedUrl = "https://cldgzafouuhrwvodumkx.supabase.co/functions/v1";
-  const widgetVersion = "2.1";
+  const widgetVersion = "5.5";
 
   const embedCode = chatbotId
     ? `<script>\n  window.SlotAI = { chatbotId: "${chatbotId}" }\n</script>\n<script src="${publishedUrl}/widget-js?v=${widgetVersion}" async></script>`
     : "";
 
-  const copyCode = () => {
-    navigator.clipboard.writeText(embedCode);
+  const vibePrompt = useMemo(() => {
+    if (!chatbotId) return "";
+    return [
+      "Goal: Add the SlotAI widget to my website.",
+      "", "Instructions:",
+      "- Insert the snippet below before the closing </body> tag on every page.",
+      "- Keep it exactly as-is.",
+      "- After deploying, confirm the chat bubble appears bottom-right and opens on click.",
+      "", "Embed snippet:", embedCode,
+    ].join("\n");
+  }, [chatbotId, embedCode]);
+
+  const copyCode = async () => {
+    if (!embedCode) return;
+    await navigator.clipboard.writeText(embedCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const copyVibePrompt = async () => {
+    if (!vibePrompt) return;
+    await navigator.clipboard.writeText(vibePrompt);
+    setVibeCopied(true);
+    setTimeout(() => setVibeCopied(false), 2000);
+  };
+
   const togglePreview = () => {
     if (previewActive) {
-      // Fully remove widget — IDs match public/widget.js + the injected script tag
-      ["sai-widget", "sai-css", "sai-vars", "sai-font", "sai-preview-script"].forEach(id => {
+      ["sai-widget", "sai-css", "sai-vars", "sai-font", "sai-preview-script"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.remove();
       });
       (window as any).__slotai_loaded = false;
       (window as any).SlotAI = undefined;
       setPreviewActive(false);
-    } else {
-      // Clean any stale state first
-      ["sai-widget", "sai-css", "sai-vars", "sai-font", "sai-preview-script"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.remove();
-      });
-      (window as any).__slotai_loaded = false;
-      (window as any).SlotAI = { chatbotId };
-      const s = document.createElement("script");
-      s.id = "sai-preview-script";
-      s.src = "/widget.js?t=" + Date.now(); // cache-bust
-      s.async = true;
-      document.body.appendChild(s);
-      setPreviewActive(true);
+      return;
     }
+    if (!chatbotId) return;
+    ["sai-widget", "sai-css", "sai-vars", "sai-font", "sai-preview-script"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    });
+    (window as any).__slotai_loaded = false;
+    (window as any).SlotAI = { chatbotId };
+    const s = document.createElement("script");
+    s.id = "sai-preview-script";
+    s.src = "/widget.js?t=" + Date.now();
+    s.async = true;
+    document.body.appendChild(s);
+    setPreviewActive(true);
   };
 
+  const saveEmailNotification = async () => {
+    if (!business) return;
+    setEmailSaving(true);
+    const { error } = await supabase.from("businesses").update({
+      notification_email: notificationEmail.trim() || null,
+    } as any).eq("id", business.id);
+    setEmailSaving(false);
+    if (error) { toast.error("Failed to save"); return; }
+    setEmailConnected(!!notificationEmail.trim());
+    toast.success(notificationEmail.trim() ? "Email notifications enabled!" : "Email notifications disabled");
+  };
+
+  const openShopifyAdmin = () => {
+    window.open("https://admin.shopify.com", "_blank");
+  };
+
+  const saveShopify = async () => {
+    if (!business) return;
+    if (!shopifyToken.trim()) {
+      toast.error("Please paste the Admin API access token");
+      return;
+    }
+
+    const url = shopifyUrl.trim();
+    const token = shopifyToken.trim();
+    const connected = !!(url && token);
+
+    setShopifySaving(true);
+    const { error } = await supabase.from("businesses").update({
+      shopify_store_url: url || null,
+      shopify_access_token: token,
+      shopify_connected: connected,
+    } as any).eq("id", business.id);
+    setShopifySaving(false);
+
+    if (error) {
+      toast.error("Failed to save");
+      return;
+    }
+
+    setShopifyConnected(connected);
+    toast.success(
+      connected
+        ? "Shopify connected! Your AI agent can now check order status."
+        : "Token saved. Add Store URL to complete connection."
+    );
+  };
+
+  const disconnectShopify = async () => {
+    if (!business) return;
+    setShopifySaving(true);
+    await supabase.from("businesses").update({
+      shopify_store_url: null,
+      shopify_access_token: null,
+      shopify_connected: false,
+    } as any).eq("id", business.id);
+    setShopifySaving(false);
+    setShopifyConnected(false);
+    setShopifyUrl("");
+    setShopifyToken("");
+    toast.success("Shopify disconnected");
+  };
+
+  const platformLinks = [
+    { name: "WordPress", href: "https://wordpress.com/log-in", desc: "Login (wordpress.com)" },
+    { name: "Shopify", href: "https://accounts.shopify.com/store-login", desc: "Store login" },
+    { name: "Wix", href: "https://users.wix.com/signin", desc: "Login" },
+    { name: "Webflow", href: "https://webflow.com/login", desc: "Login" },
+  ] as const;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Hero */}
-      <div className="bg-gradient-to-r from-foreground to-foreground/80 text-primary-foreground rounded-2xl p-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-white/10 rounded-xl">
-            <Code className="h-5 w-5" />
+      <div className="rounded-xl sm:rounded-2xl border bg-card p-4 sm:p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 sm:gap-3 mb-2">
+              <div className="p-2 bg-muted rounded-xl">
+                <Code className="h-4 w-4 sm:h-5 sm:w-5 text-foreground" />
+              </div>
+              <h2 className="text-base sm:text-xl font-semibold">Embed & Setup</h2>
+            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+              Add the widget to your site and connect integrations.
+            </p>
           </div>
-          <h2 className="text-xl font-semibold">Add AI Chat to Your Website</h2>
+          {chatbotId && (
+            <Badge variant="secondary" className="bg-primary/10 text-primary whitespace-nowrap">
+              ● Agent Ready
+            </Badge>
+          )}
         </div>
-        <p className="text-sm opacity-80 max-w-lg">
-          Just paste two lines of code and your AI booking assistant will appear on your website — ready to chat with customers and take bookings 24/7.
-        </p>
       </div>
 
-      {/* Embed Code */}
-      <Card className="rounded-2xl border-2 border-dashed">
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base font-body flex items-center gap-2">
-              <Zap className="h-4 w-4 text-amber-500" /> Your Embed Code
-            </CardTitle>
-            {chatbotId && (
-              <Badge variant="secondary" className="bg-green-500/10 text-green-600 text-xs">
-                ● Agent Ready
-              </Badge>
-            )}
-          </div>
+      {/* Step 1: Copy */}
+      <Card className="rounded-xl sm:rounded-2xl">
+        <CardHeader className="pb-2 px-3 sm:px-6">
+          <CardTitle className="text-sm sm:text-base font-body flex items-center gap-2">
+            <Zap className="h-4 w-4 text-primary" /> Step 1 — Copy embed code
+          </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-3 sm:px-6">
           {loading ? (
-            <div className="bg-muted rounded-xl p-6 text-center text-sm text-muted-foreground">
+            <div className="bg-muted rounded-xl p-4 sm:p-6 text-center text-sm text-muted-foreground">
               Loading your chatbot...
             </div>
           ) : !chatbotId ? (
-            <div className="bg-amber-50 dark:bg-amber-500/10 rounded-xl p-6 text-center">
-              <p className="text-sm text-amber-700 dark:text-amber-400 font-medium">
-                ⚠️ No AI agent found. Complete the onboarding first to create your chatbot.
+            <div className="bg-muted rounded-xl p-4 sm:p-6 text-center">
+              <p className="text-xs sm:text-sm text-muted-foreground font-medium">
+                No AI agent found — complete onboarding first.
               </p>
             </div>
           ) : (
             <>
-              <div className="bg-gray-950 rounded-xl p-4 relative group">
-                <pre className="text-sm text-green-400 font-mono whitespace-pre-wrap leading-relaxed">{embedCode}</pre>
-                <Button
-                  variant="ghost" size="sm"
-                  className="absolute top-2 right-2 text-gray-400 hover:text-white bg-gray-800/60 hover:bg-gray-700"
-                  onClick={copyCode}
-                >
-                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  {copied ? " Copied!" : " Copy"}
+              <div className="rounded-xl border bg-muted/40 p-3 sm:p-4 relative">
+                <pre className="text-[11px] sm:text-sm text-foreground font-mono whitespace-pre-wrap leading-relaxed overflow-x-auto">
+                  {embedCode}
+                </pre>
+                <Button variant="secondary" size="sm" className="absolute top-2 right-2 text-xs" onClick={copyCode}>
+                  {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  <span className="ml-1 hidden sm:inline">{copied ? "Copied" : "Copy"}</span>
                 </Button>
               </div>
-              <div className="flex items-center gap-3 mt-3">
-                <p className="text-sm text-muted-foreground flex-1">
-                  Paste this snippet before the <code className="bg-muted px-1.5 py-0.5 rounded text-xs">&lt;/body&gt;</code> tag on every page of your website.
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mt-3">
+                <p className="text-xs sm:text-sm text-muted-foreground flex-1">
+                  Paste before <code className="bg-muted px-1 py-0.5 rounded text-[10px] sm:text-xs">&lt;/body&gt;</code> tag.
                 </p>
-                <Button variant="outline" size="sm" onClick={togglePreview} className="gap-1.5 shrink-0">
-                  <Eye className="h-4 w-4" />
+                <Button variant="outline" size="sm" onClick={togglePreview} className="gap-1.5 shrink-0 w-full sm:w-auto text-xs sm:text-sm">
+                  <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   {previewActive ? "Hide Preview" : "Preview Widget"}
                 </Button>
               </div>
-              <div className="mt-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20">
-                <p className="text-xs text-amber-700 dark:text-amber-400">
-                  ⚠️ If you embedded the widget before March 6, 2026, please re-copy and re-paste the updated code for the latest design & features.
-                </p>
+
+              <div className="mt-4 rounded-xl border bg-card p-3 sm:p-4">
+                <p className="text-xs sm:text-sm font-medium mb-2">Step-by-step</p>
+                <ol className="grid gap-1.5 text-xs sm:text-sm text-muted-foreground">
+                  <li><span className="text-foreground font-medium">1.</span> Open your website footer/theme settings.</li>
+                  <li><span className="text-foreground font-medium">2.</span> Paste the snippet before &lt;/body&gt;.</li>
+                  <li><span className="text-foreground font-medium">3.</span> Publish and refresh your site.</li>
+                </ol>
+              </div>
+
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-xl border bg-card p-3 sm:p-4">
+                  <p className="text-xs sm:text-sm font-medium flex items-center gap-2 mb-2">
+                    <Globe className="h-4 w-4" /> Quick links
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {platformLinks.map((p) => (
+                      <Button key={p.name} variant="outline" size="sm" className="justify-between text-xs" asChild>
+                        <a href={p.href} target="_blank" rel="noreferrer">
+                          {p.name} <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-xl border bg-card p-3 sm:p-4 flex flex-col justify-between">
+                  <p className="text-xs sm:text-sm font-medium flex items-center gap-2 mb-2">
+                    <Sparkles className="h-4 w-4" /> Vibe coding
+                  </p>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground mb-2">Copy a ready-made prompt for any AI coding tool.</p>
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button variant="secondary" size="sm" className="w-full gap-2" disabled={!chatbotId}>
+                        <Sparkles className="h-3.5 w-3.5" /> Get prompt
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-2xl">
+                      <DialogHeader>
+                        <DialogTitle>Vibe coding prompt</DialogTitle>
+                        <DialogDescription>Copy and paste into any AI coding tool to embed the widget.</DialogDescription>
+                      </DialogHeader>
+                      <Textarea value={vibePrompt} readOnly className="min-h-[220px] font-mono text-xs" />
+                      <div className="flex justify-end">
+                        <Button variant="outline" onClick={copyVibePrompt} className="gap-2">
+                          {vibeCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                          {vibeCopied ? "Copied" : "Copy prompt"}
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </div>
               </div>
             </>
           )}
         </CardContent>
       </Card>
 
-      {/* Step by Step Instructions */}
-      <Card className="rounded-2xl">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base font-body">📋 Integration Guide</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {[
-            { step: "1", title: "Copy the embed code above", desc: 'Click the "Copy" button to copy the two-line widget script to your clipboard.' },
-            { step: "2", title: "Open your website's HTML", desc: "Find your website's main HTML file, theme file, or page editor." },
-            { step: "3", title: <>Paste before <code className="bg-muted px-1 py-0.5 rounded text-xs">&lt;/body&gt;</code></>, desc: "Place the snippet just before the closing body tag. Save and publish." },
-            { step: "✓", title: "Done! Your AI chat widget will appear", desc: "A chat bubble will appear on the bottom-right corner of your website, ready to help customers.", done: true },
-          ].map((s, i) => (
-            <div key={i} className="flex gap-3">
-              <div className={`flex-shrink-0 w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center ${s.done ? "bg-green-500 text-white" : "bg-foreground text-primary-foreground"}`}>
-                {s.step}
-              </div>
-              <div>
-                <p className="text-sm font-medium">{s.title}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{s.desc}</p>
-              </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      {/* Platform-specific guides */}
-      <Card className="rounded-2xl">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base font-body flex items-center gap-2">
-            <Globe className="h-4 w-4" /> Platform-Specific Instructions
+      {/* Step 2: Integrations */}
+      <Card className="rounded-xl sm:rounded-2xl">
+        <CardHeader className="pb-2 px-3 sm:px-6">
+          <CardTitle className="text-sm sm:text-base font-body flex items-center gap-2">
+            <Zap className="h-4 w-4 text-primary" /> Step 2 — Integrations
+            {!canIntegrate && (
+              <Badge variant="outline" className="text-[10px] gap-1 ml-2">
+                <Lock className="h-3 w-3" /> Growth / Scale
+              </Badge>
+            )}
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {[
-            { name: "WordPress", emoji: "🔷", desc: "Go to Appearance → Theme File Editor → footer.php. Paste the code before </body>. Or use a plugin like 'Insert Headers and Footers'." },
-            { name: "Shopify", emoji: "🟢", desc: "Go to Online Store → Themes → Edit code → theme.liquid. Paste the code just before the closing </body> tag." },
-            { name: "Wix", emoji: "🔵", desc: "Go to Settings → Advanced → Custom Code. Add the embed code and set it to load on all pages in the body (end)." },
-            { name: "Squarespace", emoji: "⬛", desc: "Go to Settings → Advanced → Code Injection. Paste the code in the Footer section." },
-            { name: "Webflow", emoji: "🟣", desc: "Go to Project Settings → Custom Code. Paste the code in the Footer Code section." },
-            { name: "Custom HTML", emoji: "📄", desc: "Simply paste the embed code before </body> in your HTML file. Works with any static site, React, Next.js, etc." },
-          ].map(p => (
-            <div key={p.name} className="flex items-start gap-3 p-3 rounded-xl bg-muted/50 hover:bg-muted transition-colors">
-              <span className="text-lg">{p.emoji}</span>
-              <div>
-                <p className="text-sm font-medium">{p.name}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{p.desc}</p>
+        <CardContent className="px-3 sm:px-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Email Notifications Card */}
+            <div className={`rounded-xl border p-4 space-y-3 ${!canIntegrate ? "opacity-60" : ""}`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-green-500/10">
+                    <MessageSquare className="h-4 w-4 text-green-600" />
+                  </div>
+                  <span className="text-sm font-medium">Email Notifications</span>
+                </div>
+                {emailConnected && <Badge className="bg-green-500/10 text-green-600 text-[10px]">Connected</Badge>}
               </div>
+              <p className="text-xs text-muted-foreground">
+                Get instant email alerts when appointments are booked via chat or voice.
+              </p>
+              {canIntegrate ? (
+                <>
+                  <div className="space-y-2">
+                    <Label className="text-xs">Notification Email</Label>
+                    <Input
+                      type="email"
+                      placeholder="you@example.com"
+                      value={notificationEmail}
+                      onChange={(e) => setNotificationEmail(e.target.value)}
+                      className="text-sm h-9"
+                    />
+                    <p className="text-[10px] text-muted-foreground">
+                      Receive instant booking alerts at this email address.
+                    </p>
+                  </div>
+                  <Button size="sm" onClick={saveEmailNotification} disabled={emailSaving} className="w-full">
+                    {emailSaving ? "Saving..." : emailConnected ? "Update Email" : "Enable Notifications"}
+                  </Button>
+                </>
+              ) : (
+                <Button size="sm" variant="outline" className="w-full gap-2" onClick={() => navigate("/dashboard/subscription")}>
+                  <Lock className="h-3.5 w-3.5" /> Upgrade to Enable
+                </Button>
+              )}
             </div>
-          ))}
+
+            {/* Shopify Card */}
+            <div className={`rounded-xl border p-4 space-y-3 ${!canIntegrate ? "opacity-60" : ""}`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-purple-500/10">
+                    <ShoppingBag className="h-4 w-4 text-purple-600" />
+                  </div>
+                  <span className="text-sm font-medium">Shopify Orders</span>
+                </div>
+                {shopifyConnected && <Badge className="bg-purple-500/10 text-purple-600 text-[10px]">Connected</Badge>}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Let the AI agent check order status for your customers automatically.
+              </p>
+              {canIntegrate ? (
+                shopifyConnected ? (
+                  <>
+                    <div className="rounded-lg bg-purple-500/5 p-3 text-xs">
+                      <p className="font-medium text-purple-600">✓ Shopify connected</p>
+                      <p className="text-muted-foreground mt-1">Store: {shopifyUrl}</p>
+                      <p className="text-muted-foreground">Your AI agent can now answer order queries.</p>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={disconnectShopify} disabled={shopifySaving} className="w-full text-destructive hover:text-destructive">
+                      Disconnect Shopify
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <div className="rounded-lg bg-muted p-3 text-xs space-y-1.5">
+                      <p className="font-medium">How to connect:</p>
+                      <ol className="list-decimal ml-4 space-y-1 text-muted-foreground">
+                        <li>Open Shopify Admin (button below)</li>
+                        <li>Go to Settings → Apps and sales channels → Develop apps</li>
+                        <li>Create a new app, enable <span className="font-medium text-foreground">read_orders</span> scope</li>
+                        <li>Install the app and copy the Admin API access token</li>
+                        <li>Paste the token here (and add Store URL if you have it)</li>
+                      </ol>
+                    </div>
+
+                    <Button size="sm" variant="outline" onClick={openShopifyAdmin} className="w-full gap-2">
+                      <ExternalLink className="h-3.5 w-3.5" /> Open Shopify Admin
+                    </Button>
+
+                    <div className="space-y-2">
+                      <Label className="text-xs">Admin API Access Token</Label>
+                      <Input
+                        type="password"
+                        placeholder="shpat_..."
+                        value={shopifyToken}
+                        onChange={(e) => setShopifyToken(e.target.value)}
+                        className="text-sm h-9"
+                      />
+                      <p className="text-[10px] text-muted-foreground">
+                        Paste the token from Shopify → Your App → API credentials
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-xs">Store URL (optional)</Label>
+                      <Input
+                        placeholder="https://your-store.myshopify.com"
+                        value={shopifyUrl}
+                        onChange={(e) => setShopifyUrl(e.target.value)}
+                        className="text-sm h-9"
+                      />
+                      <p className="text-[10px] text-muted-foreground">
+                        Store URL is required to enable order lookup; you can add it later.
+                      </p>
+                    </div>
+
+                    <Button size="sm" onClick={saveShopify} disabled={shopifySaving} className="w-full gap-1">
+                      {shopifySaving ? "Saving..." : "Save"} <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </>
+                )
+              ) : (
+                <Button size="sm" variant="outline" className="w-full gap-2" onClick={() => navigate("/dashboard/subscription")}>
+                  <Lock className="h-3.5 w-3.5" /> Upgrade to Enable
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {!canIntegrate && (
+            <div className="mt-3 p-3 rounded-xl border border-dashed bg-muted/30 flex items-center gap-3">
+              <Lock className="h-4 w-4 text-muted-foreground shrink-0" />
+              <p className="text-xs text-muted-foreground flex-1">
+                Integrations are available on <strong>Growth</strong> and <strong>Scale</strong> plans.
+              </p>
+              <Button size="sm" variant="outline" className="shrink-0 text-xs" onClick={() => navigate("/dashboard/subscription")}>
+                Upgrade
+              </Button>
+            </div>
+          )}
+
+          {/* Voice gating info */}
+          <div className="mt-4 rounded-xl border p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="p-1.5 rounded-lg bg-blue-500/10">
+                <Phone className="h-4 w-4 text-blue-600" />
+              </div>
+              <span className="text-sm font-medium">Voice Calls</span>
+              {(plan === "growth" || plan === "scale") ? (
+                <Badge className="bg-blue-500/10 text-blue-600 text-[10px]">Enabled</Badge>
+              ) : (
+                <Badge variant="outline" className="text-[10px] gap-1">
+                  <Lock className="h-3 w-3" /> Growth / Scale
+                </Badge>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              The voice call button in the chat widget is only visible when your plan is Growth or Scale.
+            </p>
+            {!(plan === "growth" || plan === "scale") && (
+              <Button size="sm" variant="link" className="text-xs p-0 h-auto mt-2" onClick={() => navigate("/dashboard/subscription")}>
+                Upgrade to enable voice calls →
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

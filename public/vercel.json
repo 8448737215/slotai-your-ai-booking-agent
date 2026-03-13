@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/((?!assets|widget\\.js|favicon\\.ico|robots\\.txt|characters|placeholder\\.svg|test-widget\\.html).*)", "destination": "/index.html" }
+  ]
+}

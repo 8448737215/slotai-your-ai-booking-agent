@@ -11,3 +11,24 @@ verify_jwt = false
 
 [functions.widget-js]
 verify_jwt = false
+
+[functions.voice-token]
+verify_jwt = false
+
+[functions.vapi-webhook]
+verify_jwt = false
+
+[functions.create-checkout]
+verify_jwt = false
+
+[functions.check-subscription]
+verify_jwt = false
+
+[functions.customer-portal]
+verify_jwt = false
+
+[functions.send-whatsapp]
+verify_jwt = false
+
+[functions.shopify-orders]
+verify_jwt = false

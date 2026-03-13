@@ -1,6 +1,5 @@
-import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Search, Bot, User, MessageSquare, Loader2, Clock, Globe } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Search, Bot, User, MessageSquare, Loader2, Clock, Globe, Calendar, Phone } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -19,10 +18,12 @@ interface Conversation {
   id: string;
   session_id: string;
   customer_name: string | null;
+  customer_phone: string | null;
   source_url: string | null;
   status: string;
   created_at: string;
   updated_at: string;
+  appointment_id: string | null;
   messages: Message[];
 }
 
@@ -42,18 +43,26 @@ export default function ChatHistory() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [filter, setFilter] = useState("All");
+  const [typeFilter, setTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!user) return;
     loadConversations();
   }, [user]);
 
+  // Auto-scroll to bottom when selected conversation changes
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [selected]);
+
   async function loadConversations() {
     setLoading(true);
     try {
-      // Get user's business → chatbot → conversations
       const { data: biz } = await supabase
         .from("businesses")
         .select("id")
@@ -82,7 +91,6 @@ export default function ChatHistory() {
 
       if (!convs?.length) { setConversations([]); setLoading(false); return; }
 
-      // Load messages for all conversations
       const convIds = convs.map(c => c.id);
       const { data: msgs } = await supabase
         .from("messages")
@@ -102,7 +110,6 @@ export default function ChatHistory() {
       }));
 
       setConversations(enriched);
-      // Auto-select by session_id from query param, or first conversation
       const sessionParam = new URLSearchParams(window.location.search).get("session");
       if (sessionParam) {
         const match = enriched.find(c => c.session_id === sessionParam);
@@ -124,6 +131,9 @@ export default function ChatHistory() {
         || (c.session_id || "").toLowerCase().includes(lc);
       if (!hasMatch) return false;
     }
+    if (typeFilter === "chat" && (c as any).conversation_type === "voice") return false;
+    if (typeFilter === "voice" && (c as any).conversation_type !== "voice") return false;
+    if (filter === "Booked") return !!c.appointment_id;
     if (filter === "Recent") {
       const hrs24 = Date.now() - 24 * 60 * 60 * 1000;
       return new Date(c.updated_at).getTime() > hrs24;
@@ -162,10 +172,10 @@ export default function ChatHistory() {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-5 gap-0 border rounded-2xl overflow-hidden bg-card h-[calc(100vh-10rem)]">
+    <div className="flex border rounded-2xl overflow-hidden bg-card h-[calc(100vh-10rem)]">
       {/* Left — list */}
-      <div className="lg:col-span-2 border-r flex flex-col">
-        <div className="p-3 border-b">
+      <div className="w-full lg:w-[340px] border-r flex flex-col min-h-0">
+        <div className="p-3 border-b flex-shrink-0">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -176,14 +186,20 @@ export default function ChatHistory() {
             />
           </div>
           <div className="flex gap-1 mt-2">
-            {["All", "Recent"].map(f => (
+            {["All", "Recent", "Booked"].map(f => (
               <Button key={f} variant={filter === f ? "default" : "ghost"} size="sm" className="text-xs rounded-full h-7" onClick={() => setFilter(f)}>
                 {f}
               </Button>
             ))}
+            <div className="w-px bg-border mx-1" />
+            {[{k:"all",l:"All Types"},{k:"chat",l:"💬 Chat"},{k:"voice",l:"📞 Voice"}].map(t => (
+              <Button key={t.k} variant={typeFilter === t.k ? "secondary" : "ghost"} size="sm" className="text-xs rounded-full h-7" onClick={() => setTypeFilter(t.k)}>
+                {t.l}
+              </Button>
+            ))}
           </div>
         </div>
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto min-h-0">
           {filtered.length === 0 ? (
             <div className="p-6 text-center text-sm text-muted-foreground">No conversations match your filter.</div>
           ) : (
@@ -194,17 +210,25 @@ export default function ChatHistory() {
                 className={`w-full text-left p-4 border-b hover:bg-muted/50 transition-colors ${selected?.id === c.id ? "bg-muted" : ""}`}
               >
                 <div className="flex justify-between items-start">
-                  <p className="font-medium text-sm">{c.customer_name || `Visitor ${c.session_id.slice(0, 8)}`}</p>
+                  <p className="font-medium text-sm flex items-center gap-1.5">
+                    {(c as any).conversation_type === "voice" ? <Phone className="h-3.5 w-3.5 text-green-500" /> : null}
+                    {c.customer_name || `Visitor ${c.session_id.slice(0, 8)}`}
+                  </p>
                   <span className="text-xs text-muted-foreground">{timeAgo(c.updated_at)}</span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 truncate">"{firstUserMsg(c).slice(0, 60)}"</p>
-                <div className="flex gap-2 mt-1.5">
+                <div className="flex gap-2 mt-1.5 flex-wrap">
                   <Badge variant="secondary" className="text-[10px]">
-                    💬 {c.messages.length} messages
+                    💬 {c.messages.length} msgs
                   </Badge>
+                  {c.appointment_id && (
+                    <Badge className="text-[10px] bg-green-500/15 text-green-600 border-0">
+                      ✅ Booked
+                    </Badge>
+                  )}
                   {c.source_url && (
-                    <Badge variant="secondary" className="text-[10px] max-w-[140px] truncate">
-                      🌐 {new URL(c.source_url).hostname}
+                    <Badge variant="secondary" className="text-[10px] max-w-[120px] truncate">
+                      🌐 {(() => { try { return new URL(c.source_url).hostname; } catch { return c.source_url; } })()}
                     </Badge>
                   )}
                 </div>
@@ -215,16 +239,20 @@ export default function ChatHistory() {
       </div>
 
       {/* Right — conversation thread */}
-      <div className="lg:col-span-3 flex flex-col">
+      <div className="hidden lg:flex flex-1 flex-col min-h-0">
         {selected ? (
           <>
-            <div className="p-4 border-b">
+            {/* Header — fixed */}
+            <div className="p-4 border-b flex-shrink-0">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium text-sm">
                     {selected.customer_name || `Visitor ${selected.session_id.slice(0, 8)}`}
                   </p>
-                  <div className="flex items-center gap-2 mt-0.5">
+                  <div className="flex items-center gap-3 mt-0.5 flex-wrap">
+                    {selected.customer_phone && (
+                      <span className="text-xs text-muted-foreground">📞 {selected.customer_phone}</span>
+                    )}
                     {selected.source_url && (
                       <span className="text-xs text-muted-foreground flex items-center gap-1">
                         <Globe className="h-3 w-3" /> {selected.source_url}
@@ -235,26 +263,45 @@ export default function ChatHistory() {
                     </span>
                   </div>
                 </div>
-                <Badge variant="secondary" className="text-xs">
-                  {selected.messages.length} messages
-                </Badge>
+                <div className="flex items-center gap-2">
+                  {selected.appointment_id && (
+                    <Badge className="text-xs bg-green-500/15 text-green-600 border-0">
+                      <Calendar className="h-3 w-3 mr-1" /> Booked
+                    </Badge>
+                  )}
+                  <Badge variant="secondary" className="text-xs">
+                    {selected.messages.length} messages
+                  </Badge>
+                </div>
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+
+            {/* Messages — SCROLLABLE with min-h-0 fix */}
+            <div className="flex-1 overflow-y-auto min-h-0 p-4 space-y-3">
               {selected.messages.map(m => (
-                <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[80%] px-3 py-2 rounded-xl text-sm ${m.role === "user"
-                    ? "bg-foreground text-primary-foreground"
-                    : "bg-muted text-foreground"
+                <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"} gap-2`}>
+                  {m.role !== "user" && (
+                    <div className="flex-shrink-0 w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center mt-0.5">
+                      <Bot className="h-3.5 w-3.5 text-primary" />
+                    </div>
+                  )}
+                  <div className={`max-w-[75%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${m.role === "user"
+                    ? "bg-foreground text-primary-foreground rounded-br-md"
+                    : "bg-muted text-foreground rounded-bl-md"
                     }`}>
-                    {m.role !== "user" && <Bot className="h-3 w-3 inline mr-1 opacity-60" />}
                     {m.content}
                     <div className={`text-[10px] mt-1 ${m.role === "user" ? "text-white/50" : "text-muted-foreground"}`}>
                       {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </div>
                   </div>
+                  {m.role === "user" && (
+                    <div className="flex-shrink-0 w-7 h-7 rounded-lg bg-foreground/10 flex items-center justify-center mt-0.5">
+                      <User className="h-3.5 w-3.5 text-foreground" />
+                    </div>
+                  )}
                 </div>
               ))}
+              <div ref={messagesEndRef} />
             </div>
           </>
         ) : (

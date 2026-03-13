@@ -1,8 +1,31 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Check, ArrowRight, MessageSquare, CalendarCheck, Phone } from "lucide-react";
-import HeroChatDemo from "./HeroChatDemo";
 
 export default function HeroSection() {
+  // Inject the real SlotAI widget on mount (do not auto-open)
+  useEffect(() => {
+    // Set config (opens only on user click)
+    (window as any).SlotAI = { chatbotId: "05de1909-220b-444d-8e75-eb4b294dae7c", autoOpen: false };
+    (window as any).__slotai_loaded = false;
+
+    const s = document.createElement("script");
+    s.id = "sai-landing-script";
+    s.src = "https://cldgzafouuhrwvodumkx.supabase.co/functions/v1/widget-js?v=5.3&t=" + Date.now();
+    s.async = true;
+    document.body.appendChild(s);
+
+    return () => {
+      // Clean up widget when leaving landing page
+      ["sai-widget", "sai-css", "sai-vars", "sai-font", "sai-landing-script", "sai-pop"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+      });
+      (window as any).__slotai_loaded = false;
+      (window as any).SlotAI = undefined;
+    };
+  }, []);
+
   return (
     <section className="relative pt-28 pb-20 md:pt-40 md:pb-32 overflow-hidden" id="hero">
       {/* Subtle background orbs */}
@@ -58,8 +81,8 @@ export default function HeroSection() {
           </div>
         </div>
 
-        {/* Interactive chat demo below hero */}
-        <div className="relative max-w-5xl mx-auto">
+        {/* Info card pointing to the live widget */}
+        <div className="relative max-w-3xl mx-auto">
           {/* Floating capability badges */}
           <div className="hidden lg:flex absolute -left-4 top-1/4 z-10">
             <div className="flex items-center gap-2 bg-card border border-border rounded-full px-4 py-2 shadow-sm animate-float">
@@ -80,24 +103,19 @@ export default function HeroSection() {
             </div>
           </div>
 
-          {/* Main demo card */}
-          <div className="rounded-2xl border border-border bg-card shadow-lg overflow-hidden">
-            {/* Browser chrome bar */}
-            <div className="flex items-center gap-2 px-4 py-3 bg-muted/60 border-b border-border">
-              <div className="flex gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-destructive/40" />
-                <span className="w-3 h-3 rounded-full bg-amber/40" />
-                <span className="w-3 h-3 rounded-full bg-green/40" />
-              </div>
-              <div className="flex-1 flex justify-center">
-                <div className="bg-background rounded-md px-4 py-1 text-xs text-muted-foreground border border-border font-mono">
-                  yourwebsite.com
-                </div>
-              </div>
+          {/* Demo prompt card */}
+          <div className="rounded-2xl border border-border bg-card shadow-lg overflow-hidden p-8 md:p-12 text-center">
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <MessageSquare className="w-5 h-5 text-primary" />
+              <span className="text-sm font-medium text-primary uppercase tracking-wider">Live Demo</span>
             </div>
-
-            {/* Website mockup with embedded chat */}
-            <HeroChatDemo />
+            <h3 className="font-heading text-2xl md:text-3xl mb-3">
+              Try our AI Agent right now →
+            </h3>
+            <p className="text-muted-foreground max-w-md mx-auto">
+              The chat widget in the bottom-right corner is a real SlotAI agent. 
+              Ask it anything — book an appointment, ask about services, or just say hi!
+            </p>
           </div>
         </div>
       </div>

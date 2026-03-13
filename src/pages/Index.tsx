@@ -6,9 +6,10 @@ import LogoStrip from "@/components/landing/LogoStrip";
 import ProblemSolution from "@/components/landing/ProblemSolution";
 import HowItWorks from "@/components/landing/HowItWorks";
 import FeaturesGrid from "@/components/landing/FeaturesGrid";
-import LiveDemo from "@/components/landing/LiveDemo";
+import BookDemo from "@/components/landing/BookDemo";
 import VoiceAgent from "@/components/landing/VoiceAgent";
 import DashboardPreview from "@/components/landing/DashboardPreview";
+import WebsiteDemo from "@/components/landing/WebsiteDemo";
 import Testimonials from "@/components/landing/Testimonials";
 import Pricing from "@/components/landing/Pricing";
 import FAQ from "@/components/landing/FAQ";
@@ -38,8 +39,9 @@ const Index = () => {
       <ProblemSolution />
       <HowItWorks />
       <FeaturesGrid />
-      <LiveDemo />
+      <BookDemo />
       <VoiceAgent />
+      <WebsiteDemo />
       <DashboardPreview />
       <Testimonials />
       <Pricing />
