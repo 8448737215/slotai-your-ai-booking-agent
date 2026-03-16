@@ -38,6 +38,22 @@ function timeAgo(dateStr: string): string {
   return `${days}d ago`;
 }
 
+const VALID_CHARS = ["salon", "doctor", "hotel", "chef", "fitness", "realestate", "spa", "auto", "education", "dental"];
+const CHAR_ALIASES: Record<string, string> = { "default": "salon", "stylist": "salon", "concierge": "hotel", "agent": "realestate", "trainer": "fitness", "teacher": "education" };
+
+function resolveChar(id?: string | null) {
+  if (!id) return "salon";
+  const normalized = id.toLowerCase().trim();
+  if (VALID_CHARS.includes(normalized)) return normalized;
+  if (CHAR_ALIASES[normalized]) return CHAR_ALIASES[normalized];
+  return "salon";
+}
+
+function getBotAvatar(botInfo: { character: string | null; avatarUrl: string | null }) {
+  if (botInfo.avatarUrl) return botInfo.avatarUrl;
+  return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/characters/${resolveChar(botInfo.character)}.png`;
+}
+
 export default function ChatHistory() {
   const { user } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -47,6 +63,7 @@ export default function ChatHistory() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [showThreadMobile, setShowThreadMobile] = useState(false);
+  const [botInfo, setBotInfo] = useState<{ character: string | null; avatarUrl: string | null }>({ character: "salon", avatarUrl: null });
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -78,13 +95,14 @@ export default function ChatHistory() {
 
       const { data: cb } = await supabase
         .from("chatbots")
-        .select("id")
+        .select("id, bot_character, bot_avatar_url")
         .eq("business_id", biz.id)
         .order("trained_at", { ascending: false, nullsFirst: false })
         .limit(1)
         .single();
 
       if (!cb) { setLoading(false); return; }
+      setBotInfo({ character: cb.bot_character, avatarUrl: cb.bot_avatar_url });
 
       const { data: convs } = await supabase
         .from("conversations")
@@ -385,8 +403,8 @@ export default function ChatHistory() {
                   <div key={m.id} className={`flex ${isUser ? "justify-end" : "justify-start"} gap-3 group`}>
                     
                     {!isUser && (
-                      <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${showAvatar ? 'bg-primary text-primary-foreground shadow-sm' : 'invisible'}`}>
-                        <Bot className="h-4 w-4" />
+                      <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center overflow-hidden border border-slate-200 dark:border-slate-800 ${showAvatar ? 'shadow-sm bg-white' : 'invisible'}`}>
+                        <img src={getBotAvatar(botInfo)} alt="AI" className="w-full h-full object-cover" />
                       </div>
                     )}
                     
