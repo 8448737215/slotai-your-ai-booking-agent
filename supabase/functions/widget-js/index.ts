@@ -7,7 +7,10 @@ const WIDGET_JS = `(function () {
 
     var SUPABASE_URL = "https://cldgzafouuhrwvodumkx.supabase.co";
     var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsZGd6YWZvdXVocnd2b2R1bWt4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3NTkzMDIsImV4cCI6MjA4NzMzNTMwMn0._eb-1eBp7wXskMGoXIds_p-AnrsI_lAmFpV5n2g3gJY";
-    var CHAR_BASE = "https://snap-book-agent.lovable.app/characters/";
+    var origin = window.location.origin;
+    var CHAR_BASE = origin.includes("localhost") || origin.includes("127.0.0.1") 
+        ? origin + "/characters/" 
+        : "https://slotai.in/characters/";
 
     var CHATBOT_ID = (window.SlotAI && window.SlotAI.chatbotId)
         || (document.currentScript && document.currentScript.getAttribute("data-bot-id"))
@@ -307,8 +310,8 @@ const WIDGET_JS = `(function () {
             '<div class="sai-nm" id="sai-nm">' + esc(C.name) + '</div>' +
             '<div class="sai-st"><i></i> Your AI Assistant</div>' +
             '</div>' +
-            // hidden by default; enabled only on Growth/Scale
-            '<div class="sai-cb" id="sai-cb" title="Voice call" style="display:none">' + ICO.phone + '</div>' +
+            // Voice call icon (plan checking happens on click)
+            '<div class="sai-cb" id="sai-cb" title="Voice call">' + ICO.phone + '</div>' +
             '<div class="sai-ca" id="sai-ca">' +
             '<div class="sai-ct" id="sai-ct">0:00</div>' +
             '<div class="sai-vb" id="sai-vb"><span></span><span></span><span></span><span></span></div>' +
@@ -925,24 +928,7 @@ const WIDGET_JS = `(function () {
                     C.logo = isCustomLogo(d.bot_avatar_url) ? d.bot_avatar_url : null;
                     apply();
 
-                    // Plan gating (public): use voice-token because subscriptions table is protected by RLS
-                    fetch(SUPABASE_URL + "/functions/v1/voice-token?chatbot_id=" + CHATBOT_ID, {
-                        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
-                    })
-                        .then(function (r2) {
-                            return r2.json().then(function (body) { return { status: r2.status, body: body || {} }; });
-                        })
-                        .then(function (res2) {
-                            var body = res2.body || {};
-                            var plan = String(body.plan || body.current_plan || "free").toLowerCase();
-                            var allowed = (plan === "growth" || plan === "scale") && res2.status !== 403 && !body.plan_required;
-                            var cb = $("sai-cb");
-                            if (cb) cb.style.display = allowed ? "flex" : "none";
-                        })
-                        .catch(function () {
-                            var cb = $("sai-cb");
-                            if (cb) cb.style.display = "none";
-                        });
+                    // Call button is always visible, plan gating happens on click
                 }
                 var saved = loadHist();
                 if (saved.length > 0) { restoreHist(); } else { welcome(); showQP(C.prompts); }
