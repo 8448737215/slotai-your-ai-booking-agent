@@ -104,7 +104,7 @@ async function embed(text: string): Promise<number[]> {
   return data.data?.[0]?.embedding || [];
 }
 
-// ━━ CLAUDE LLM CALL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━ OPENROUTER LLM CALL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 async function callOpenRouter(prompt: string, maxTokens = 4000, temp = 0.3, model = "openrouter/hunter-alpha"): Promise<string> {
   try {
@@ -595,7 +595,7 @@ serve(async (req) => {
 
       // ── Generate System Prompt (10-BLOCK STRUCTURE) ──
       await updateProgress({ status: "generating_prompt", current_title: "✨ Generating AI personality & system prompt..." });
-      console.log("[Pipeline] Generating system prompt with Claude Sonnet...");
+      console.log("[Pipeline] Generating system prompt with OpenRouter...");
 
       const systemPrompt = await generateSystemPrompt(websiteAnalysis, allContent, websiteUrl);
       const quickPrompts = await generateQuickPrompts(websiteAnalysis);

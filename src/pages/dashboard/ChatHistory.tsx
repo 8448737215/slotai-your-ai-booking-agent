@@ -50,7 +50,7 @@ function resolveChar(id?: string | null) {
 }
 
 function getBotAvatar(character: string | null) {
-  return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/characters/${resolveChar(character)}.png`;
+  return `https://snap-book-agent.lovable.app/characters/${resolveChar(character)}.png`;
 }
 
 export default function ChatHistory() {

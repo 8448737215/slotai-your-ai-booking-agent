@@ -377,7 +377,7 @@ If slot taken, suggest the alternatives from the tool response.
         .map((m: ChatMessage) => ({ role: m.role, content: m.content })),
     ];
 
-    // 5. Agentic tool-calling loop with Lovable AI Gateway
+    // 5. Agentic tool-calling loop with OpenRouter API
     let currentMessages: any[] = [...openaiMessages];
     let finalText = "";
 
