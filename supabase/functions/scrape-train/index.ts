@@ -16,22 +16,38 @@ const MAX_PAGES = 15;
 
 // ━━ JINA AI READER ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-async function jinaReader(url: string) {
-  const res = await fetch(`https://r.jina.ai/${url}`, {
-    headers: { Accept: "application/json", "X-Return-Format": "markdown" },
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    console.error(`[Jina] Failed for ${url}: ${res.status} ${text}`);
-    throw new Error(`Jina reader failed: ${res.status}`);
+async function jinaReader(url: string, retries = 3) {
+  for (let i = 0; i < retries; i++) {
+    try {
+      const res = await fetch(`https://r.jina.ai/${url}`, {
+        headers: { Accept: "application/json", "X-Return-Format": "markdown" },
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        return {
+          title: data.data?.title || url,
+          content: data.data?.content || data.data?.text || "",
+          url: data.data?.url || url,
+          links: data.data?.links || {},
+        };
+      }
+      
+      if (res.status === 429 || res.status >= 500) {
+        console.warn(`[Jina] Rate limit/Error ${res.status} for ${url}, retrying in ${2000 * (i + 1)}ms...`);
+        await new Promise(r => setTimeout(r, 2000 * (i + 1)));
+        continue;
+      }
+      
+      const text = await res.text();
+      console.error(`[Jina] Failed for ${url}: ${res.status} ${text}`);
+      throw new Error(`Jina reader failed: ${res.status}`);
+    } catch (e) {
+      if (i === retries - 1) throw e;
+      await new Promise(r => setTimeout(r, 2000 * (i + 1)));
+    }
   }
-  const data = await res.json();
-  return {
-    title: data.data?.title || url,
-    content: data.data?.content || data.data?.text || "",
-    url: data.data?.url || url,
-    links: data.data?.links || {},
-  };
+  throw new Error(`Jina reader failed after ${retries} retries`);
 }
 
 // ━━ EXTRACT INTERNAL LINKS ━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -95,13 +111,26 @@ function chunkText(text: string, maxChars = 1600, overlap = 200): string[] {
 // ━━ OPENAI EMBEDDING ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 async function embed(text: string): Promise<number[]> {
-  const res = await fetch("https://api.openai.com/v1/embeddings", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: "text-embedding-3-small", input: text }),
-  });
-  const data = await res.json();
-  return data.data?.[0]?.embedding || [];
+  if (!OPENAI_API_KEY) {
+    console.warn("[Embed] OPENAI_API_KEY is not set. Skipping chunk embedding.");
+    return [];
+  }
+  try {
+    const res = await fetch("https://api.openai.com/v1/embeddings", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "text-embedding-3-small", input: text }),
+    });
+    if (!res.ok) {
+      console.error(`[Embed] OpenAI API Error ${res.status}:`, await res.text());
+      return [];
+    }
+    const data = await res.json();
+    return data.data?.[0]?.embedding || [];
+  } catch (e) {
+    console.error("[Embed] Exception:", e);
+    return [];
+  }
 }
 
 // ━━ OPENROUTER LLM CALL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -502,7 +531,8 @@ serve(async (req) => {
               });
               console.log(`[Crawl] ✓ Page ${pageNum}: ${pageResult.title} (${pageResult.content.length} chars)`);
 
-              if (i % 3 === 2) await new Promise(r => setTimeout(r, 800));
+              // Strict 2-second delay between pages to respect Jina AI free rate limit (20 req/min)
+              await new Promise(r => setTimeout(r, 2000));
             } catch (e) {
               console.error(`[Crawl] Failed page ${pageUrl}:`, e);
               await updateProgress({
