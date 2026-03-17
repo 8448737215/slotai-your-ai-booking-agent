@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Zap } from "lucide-react";
 
 const footerLinks = {
   Sections: [
@@ -26,39 +27,36 @@ const socials = [
 
 export default function Footer() {
   return (
-    <footer className="border-t border-neutral-100 py-20 bg-white">
-      <div className="max-w-[1200px] mx-auto px-6">
-        <div className="grid md:grid-cols-[2fr_1fr_1fr_1fr] gap-12 mb-16">
+    <footer className="border-t border-border py-14 bg-card">
+      <div className="max-w-6xl mx-auto px-6">
+        <div className="grid md:grid-cols-[1.5fr_1fr_1fr_1fr] gap-10 mb-12">
           <div>
-            <Link to="/" className="flex items-center gap-2 mb-6 group">
-              <div className="w-8 h-8 bg-black rounded flex items-center justify-center group-hover:scale-105 transition-transform">
-                <div className="w-3 h-3 bg-white rounded-sm" />
-              </div>
-              <span className="font-heading font-black text-2xl tracking-tighter text-black">
-                SlotAI
-              </span>
+            <Link to="/" className="flex items-center gap-1 mb-3">
+              <Zap className="w-4 h-4" />
+              <span className="font-heading text-lg">Slot</span>
+              <span className="font-mono font-medium text-lg">AI</span>
             </Link>
-            <p className="text-base font-medium text-neutral-500 max-w-[260px] leading-relaxed">
+            <p className="text-sm text-muted-foreground max-w-[220px] leading-relaxed">
               AI Agent for your website. Chat + Voice. Book appointments on autopilot.
             </p>
           </div>
 
           {Object.entries(footerLinks).map(([title, links]) => (
             <div key={title}>
-              <p className="text-base font-bold text-black mb-6 tracking-tight">{title}</p>
-              <ul className="space-y-4">
+              <p className="text-sm font-medium mb-4">{title}</p>
+              <ul className="space-y-2.5">
                 {links.map((link) => (
                   <li key={link.label}>
                     {link.isRoute ? (
-                      <Link to={link.href} className="text-sm font-medium text-neutral-500 hover:text-black transition-colors">
+                      <Link to={link.href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                         {link.label}
                       </Link>
                     ) : (
                       <a
-                        href={link.href}
+                        href={link.isExternal ? link.href : link.href}
                         target={link.isExternal ? "_blank" : undefined}
                         rel={link.isExternal ? "noopener noreferrer" : undefined}
-                        className="text-sm font-medium text-neutral-500 hover:text-black transition-colors"
+                        className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                       >
                         {link.label}
                       </a>
@@ -70,11 +68,11 @@ export default function Footer() {
           ))}
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-8 border-t border-neutral-100">
-          <p className="text-sm font-medium text-neutral-400">© 2026 SlotAI. All rights reserved.</p>
-          <div className="flex gap-6">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-border">
+          <p className="text-xs text-muted-foreground">© 2026 SlotAI. All rights reserved.</p>
+          <div className="flex gap-4">
             {socials.map((s) => (
-              <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-neutral-400 hover:text-black transition-colors">
+              <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" className="text-xs text-muted-foreground hover:text-foreground transition-colors">
                 {s.label}
               </a>
             ))}

@@ -74,17 +74,21 @@ export default function Customize() {
   const [botName, setBotName] = useState("AI Booking Agent");
   const [welcome, setWelcome] = useState("Hi! I'm your AI booking assistant. How can I help? 🗓️");
   const [color, setColor] = useState("#6ee7b7");
+  const [logoUrl, setLogoUrl] = useState("");
   const [prompts, setPrompts] = useState<QuickPrompt[]>([]);
   const [showBooking, setShowBooking] = useState(true);
   const [character, setCharacter] = useState("salon");
   const [newPromptLabel, setNewPromptLabel] = useState("");
   const [newPromptMsg, setNewPromptMsg] = useState("");
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!chatbot) return;
     setBotName(chatbot.name || "AI Booking Agent");
     setWelcome(chatbot.welcome_message || "Hi! How can I help you today?");
     setColor(chatbot.primary_color || "#6ee7b7");
+    setLogoUrl(chatbot.bot_avatar_url || "");
     setShowBooking(chatbot.show_booking ?? true);
     setCharacter(normalizeCharacter(chatbot.bot_character));
 
@@ -122,9 +126,28 @@ export default function Customize() {
 
   const handleCharacterSelect = (id: string) => {
     setCharacter(normalizeCharacter(id));
+    setLogoUrl("");
   };
 
-
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !chatbot) return;
+    setUploadingLogo(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `logos/${chatbot.id}.${ext}`;
+      const { error } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
+      if (error) throw error;
+      const { data: { publicUrl } } = supabase.storage.from("avatars").getPublicUrl(path);
+      setLogoUrl(publicUrl);
+      toast({ title: "Logo uploaded!" });
+    } catch (err: any) {
+      const reader = new FileReader();
+      reader.onload = () => setLogoUrl(reader.result as string);
+      reader.readAsDataURL(file);
+    }
+    setUploadingLogo(false);
+  };
 
   const normalizedCharacter = normalizeCharacter(character);
 
@@ -132,12 +155,15 @@ export default function Customize() {
     if (!chatbot) return;
     setSaving(true);
 
+    const customLogo = logoUrl.trim();
+    const avatarToSave = customLogo && !isCharacterAssetUrl(customLogo) ? customLogo : null;
+
     const { error } = await supabase.from("chatbots").update({
       name: botName,
       welcome_message: welcome,
       primary_color: color,
       show_booking: showBooking,
-      bot_avatar_url: null, // Clear custom URL
+      bot_avatar_url: avatarToSave,
       bot_character: normalizedCharacter,
       generated_quick_prompts: prompts as any,
     }).eq("id", chatbot.id);
@@ -154,8 +180,8 @@ export default function Customize() {
   };
 
   const selectedChar = CHARACTERS.find(c => c.id === normalizedCharacter) || CHARACTERS[0];
-  const avatarSrc = selectedChar.img;
-  const avatarKey = `${normalizedCharacter}`;
+  const avatarSrc = logoUrl && !isCharacterAssetUrl(logoUrl) ? logoUrl : selectedChar.img;
+  const avatarKey = `${normalizedCharacter}-${avatarSrc}`;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -174,6 +200,29 @@ export default function Customize() {
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Agent Name</Label>
                 <Input value={botName} onChange={e => setBotName(e.target.value)} className="rounded-xl" placeholder="Your AI Agent" />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Custom Logo (optional)</Label>
+                <div className="flex items-center gap-2">
+                  {logoUrl ? (
+                    <div className="relative group">
+                      <img src={logoUrl} alt="Logo" className="h-10 w-10 rounded-full object-cover border-2 border-border" />
+                      <button
+                        onClick={() => setLogoUrl("")}
+                        className="absolute -top-1 -right-1 bg-destructive text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] opacity-0 group-hover:opacity-100 transition-opacity"
+                      >×</button>
+                    </div>
+                  ) : (
+                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
+                      <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                  )}
+                  <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleLogoUpload} />
+                  <Button variant="outline" size="sm" className="rounded-xl text-xs" onClick={() => fileInputRef.current?.click()} disabled={uploadingLogo}>
+                    {uploadingLogo ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Upload className="h-3 w-3 mr-1" />}
+                    Upload
+                  </Button>
+                </div>
               </div>
             </div>
 

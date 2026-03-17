@@ -105,7 +105,15 @@ const WIDGET_JS = `(function () {
         return CHAR_IDS.indexOf(v) !== -1 ? v : "salon";
     }
 
+    function isCustomLogo(url) {
+        if (typeof url !== "string") return false;
+        var clean = url.trim();
+        if (!clean) return false;
+        return clean.indexOf("/characters/") === -1;
+    }
+
     function charImg() {
+        if (isCustomLogo(C.logo)) return C.logo;
         var id = characterKey(C.character);
         return CHAR_BASE + id + ".png";
     }
