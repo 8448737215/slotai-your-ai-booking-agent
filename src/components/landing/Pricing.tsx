@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
-import { supabase } from "@/integrations/supabase/client";
 import { Check, Sparkles, Zap, Rocket, Building2 } from "lucide-react";
 
 const plans = [
@@ -88,88 +87,105 @@ export default function Pricing() {
   const navigate = useNavigate();
 
   return (
-    <section ref={ref} id="pricing" className="fade-in-section py-20 md:py-28 bg-muted">
-      <div className="max-w-6xl mx-auto px-6">
-        <div className="text-center mb-12">
-          <p className="text-sm uppercase tracking-widest text-muted-foreground mb-3 font-medium">Pricing</p>
-          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl mb-4">
-            Simple pricing. <span className="italic">Serious results.</span>
+    <section ref={ref} id="pricing" className="fade-in-section py-24 md:py-32 bg-white border-t border-neutral-100">
+      <div className="max-w-[1200px] mx-auto px-6">
+        <div className="text-center mb-16">
+          <h2 className="font-heading font-black text-4xl sm:text-5xl md:text-[4rem] text-black tracking-tighter mb-6 leading-tight">
+            Simple pricing. <span className="text-neutral-400">Serious results.</span>
           </h2>
-          <p className="text-muted-foreground max-w-lg mx-auto text-sm">
+          <p className="text-xl text-neutral-500 font-medium max-w-2xl mx-auto">
             Every paid plan includes a 7-day free trial. No credit card required to start.
           </p>
+          
           {/* Toggle */}
-          <div className="inline-flex items-center gap-3 text-sm mt-6 bg-card border border-border rounded-full px-1 py-1">
+          <div className="inline-flex items-center gap-2 mt-8 bg-neutral-100 rounded-full p-1.5 border border-neutral-200">
             <button
               onClick={() => setYearly(false)}
-              className={`rounded-full px-4 py-1.5 text-sm transition-all ${!yearly ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+              className={`rounded-full px-6 py-2.5 text-sm font-bold transition-all ${
+                !yearly ? "bg-white text-black shadow-sm" : "text-neutral-500 hover:text-black"
+              }`}
             >
               Monthly
             </button>
             <button
               onClick={() => setYearly(true)}
-              className={`rounded-full px-4 py-1.5 text-sm transition-all ${yearly ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+              className={`rounded-full px-6 py-2.5 text-sm font-bold transition-all flex items-center gap-2 ${
+                yearly ? "bg-white text-black shadow-sm" : "text-neutral-500 hover:text-black"
+              }`}
             >
-              Yearly <span className="text-green text-xs font-medium ml-1">Save 17%</span>
+              Yearly <span className="text-[10px] uppercase tracking-wider bg-black text-white px-2 py-0.5 rounded-full">Save 17%</span>
             </button>
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {plans.map((plan) => (
-            <div
-              key={plan.name}
-              className={`rounded-2xl p-6 relative flex flex-col ${
-                plan.variant === "featured"
-                  ? "bg-primary text-primary-foreground shadow-xl scale-[1.02] border-2 border-primary"
-                  : "bg-card border border-border"
-              }`}
-            >
-              {plan.badge && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <span className="inline-flex items-center gap-1 text-xs bg-green text-green-foreground rounded-full px-3 py-1 font-medium shadow-sm">
-                    <Sparkles className="w-3 h-3" />
-                    {plan.badge}
-                  </span>
-                </div>
-              )}
-              <h3 className="text-lg font-semibold">{plan.name}</h3>
-              <p className={`text-xs mt-1 mb-4 ${plan.variant === "featured" ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
-                {plan.desc}
-              </p>
-              <div className="mb-1">
-                <span className="text-4xl font-heading">
-                  ${yearly ? plan.yearly : plan.monthly}
-                </span>
-                <span className={`text-sm ${plan.variant === "featured" ? "text-primary-foreground/60" : "text-muted-foreground"}`}>/mo</span>
-              </div>
-              {plan.trial && (
-                <p className={`text-xs mb-4 ${plan.variant === "featured" ? "text-primary-foreground/60" : "text-muted-foreground"}`}>
-                  7-day free trial included
-                </p>
-              )}
-              {!plan.trial && <p className="text-xs mb-4 text-muted-foreground">Free forever</p>}
-              <ul className="space-y-2.5 mb-6 flex-1">
-                {plan.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-sm">
-                    <Check className={`w-4 h-4 shrink-0 mt-0.5 ${plan.variant === "featured" ? "text-green-foreground" : "text-green"}`} />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                onClick={() => navigate("/signup")}
-                className={`w-full rounded-full py-2.5 text-sm font-medium transition-all hover:scale-[1.02] ${
-                  plan.variant === "featured"
-                    ? "bg-primary-foreground text-primary"
-                    : "bg-primary text-primary-foreground"
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {plans.map((plan) => {
+            const isFeatured = plan.variant === "featured";
+            
+            return (
+              <div
+                key={plan.name}
+                className={`rounded-[2rem] p-8 relative flex flex-col transition-all duration-300 ${
+                  isFeatured
+                    ? "bg-black text-white shadow-2xl scale-[1.02] border border-black/10"
+                    : "bg-white border-2 border-neutral-100 hover:border-black/20"
                 }`}
               >
-                {plan.cta}
-              </button>
-            </div>
-          ))}
+                {plan.badge && (
+                  <div className="absolute -top-4 left-1/2 -translate-x-1/2">
+                    <span className="inline-flex items-center gap-1.5 text-xs bg-white text-black rounded-full px-4 py-1.5 font-bold shadow-xl border border-neutral-100">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      {plan.badge}
+                    </span>
+                  </div>
+                )}
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-6 ${isFeatured ? "bg-white/10" : "bg-neutral-100"}`}>
+                   <plan.icon className={`w-6 h-6 ${isFeatured ? "text-white" : "text-black"}`} />
+                </div>
+                <h3 className="text-2xl font-black tracking-tight mb-2">{plan.name}</h3>
+                <p className={`text-sm mb-6 font-medium ${isFeatured ? "text-neutral-400" : "text-neutral-500"}`}>
+                  {plan.desc}
+                </p>
+                <div className="mb-2 flex items-baseline gap-1">
+                  <span className="text-5xl font-heading font-black tracking-tighter">
+                    ${yearly ? plan.yearly : plan.monthly}
+                  </span>
+                  <span className={`text-base font-medium ${isFeatured ? "text-neutral-400" : "text-neutral-500"}`}>/mo</span>
+                </div>
+                {plan.trial ? (
+                  <p className={`text-sm mb-8 font-medium ${isFeatured ? "text-neutral-400" : "text-neutral-500"}`}>
+                    7-day free trial included
+                  </p>
+                ) : (
+                  <p className={`text-sm mb-8 font-medium ${isFeatured ? "text-neutral-400" : "text-neutral-500"}`}>
+                    Free forever
+                  </p>
+                )}
+                
+                <ul className="space-y-4 mb-8 flex-1">
+                  {plan.features.map((f) => (
+                    <li key={f} className="flex items-start gap-3 text-sm font-medium">
+                      <div className={`mt-0.5 rounded-full p-0.5 shrink-0 ${isFeatured ? "bg-white text-black" : "bg-black text-white"}`}>
+                         <Check className="w-3 h-3" />
+                      </div>
+                      <span className={isFeatured ? "text-neutral-200" : "text-neutral-600"}>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => navigate("/signup")}
+                  className={`w-full rounded-full py-4 text-base font-bold transition-all hover:scale-105 ${
+                    isFeatured
+                      ? "bg-white text-black shadow-xl"
+                      : "bg-black text-white shadow-xl"
+                  }`}
+                >
+                  {plan.cta}
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
