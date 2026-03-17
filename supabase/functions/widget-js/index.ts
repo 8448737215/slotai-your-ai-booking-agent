@@ -798,8 +798,8 @@ const WIDGET_JS = `(function () {
             var bookingRules = "\\n\\n=== VOICE BOOKING RULES ===\\nTODAY: " + today + " | TOMORROW: " + tomorrow + "\\n1. Ask ONE question per response. Keep answers under 2 sentences.\\n2. Before booking: collect Service, Date, Time, Name, Mobile (10 digits)\\n3. ALWAYS call check_availability before create_booking\\n4. Never assume dates/times - always confirm explicitly\\n5. After booking: say Booking request received with ID and details\\n===";
             var vapiCfg = {
                 model: {
-                    provider: "anthropic",
-                    model: "claude-haiku-4-5-20251001",
+                    provider: "openrouter",
+                    model: "openrouter/hunter-alpha",
                     messages: [{ role: "system", content: vSysPrompt + bookingRules }],
                     temperature: 0.7,
                     maxTokens: 200,
@@ -865,8 +865,8 @@ const WIDGET_JS = `(function () {
                 console.warn("[SlotAI Voice] Attempt 1 failed, trying minimal config:", startErr);
                 var minCfg = {
                     model: {
-                        provider: "anthropic",
-                        model: "claude-haiku-4-5-20251001",
+                        provider: "openrouter",
+                        model: "openrouter/hunter-alpha",
                         messages: [{ role: "system", content: vSysPrompt }],
                     },
                     voice: { provider: "vapi", voiceId: "Naina" },

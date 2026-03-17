@@ -6,12 +6,12 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")!;
+const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY")!;
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MAX_PAGES = 15;
 
 // ━━ JINA AI READER ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -106,14 +106,13 @@ async function embed(text: string): Promise<number[]> {
 
 // ━━ CLAUDE LLM CALL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-async function callClaude(prompt: string, maxTokens = 4000, temp = 0.3, model = "claude-sonnet-4-20250514"): Promise<string> {
+async function callOpenRouter(prompt: string, maxTokens = 4000, temp = 0.3, model = "openrouter/hunter-alpha"): Promise<string> {
   try {
-    const res = await fetch(ANTHROPIC_URL, {
+    const res = await fetch(OPENROUTER_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-api-key": ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
+        "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
       },
       body: JSON.stringify({
         model,
@@ -122,11 +121,10 @@ async function callClaude(prompt: string, maxTokens = 4000, temp = 0.3, model = 
         messages: [{ role: "user", content: prompt }],
       }),
     });
-    if (!res.ok) { console.error(`[Claude] Failed (${res.status}):`, await res.text()); return ""; }
+    if (!res.ok) { console.error(`[OpenRouter] Failed (${res.status}):`, await res.text()); return ""; }
     const data = await res.json();
-    // deno-lint-ignore no-explicit-any
-    return (data.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n").trim();
-  } catch (e) { console.error("[Claude] Error:", e); return ""; }
+    return data.choices?.[0]?.message?.content?.trim() || "";
+  } catch (e) { console.error("[OpenRouter] Error:", e); return ""; }
 }
 
 // ━━ EXTRACT STRUCTURED CONTENT ━━━━━━━━━━━━━━━━━━━━━
@@ -178,7 +176,7 @@ Return ONLY valid JSON (no markdown, no code fences):
 }`;
 
   try {
-    const raw = await callClaude(prompt, 3000, 0.2);
+    const raw = await callOpenRouter(prompt, 3000, 0.2);
     const cleaned = raw.replace(/```json|```/g, "").trim();
     const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
     if (jsonMatch) return JSON.parse(jsonMatch[0]);
@@ -269,7 +267,7 @@ BLOCK 9: HARD RULES
 BLOCK 10: OPENING MESSAGE
 Write the exact first message: 2 lines max, warm, mentions ${businessName}, ends with a question.`;
 
-  const result = await callClaude(prompt, 8000, 0.2, "claude-sonnet-4-20250514");
+  const result = await callOpenRouter(prompt, 8000, 0.2, "openrouter/hunter-alpha");
 
   let systemPrompt = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question. Never invent information not provided to you.`;
 
@@ -366,7 +364,7 @@ async function generateQuickPrompts(analysis: WebsiteAnalysis): Promise<{ label:
   const prompt = `Generate 4 chat quick-reply buttons for ${businessName} (${analysis.industry || "general"}).
 Return ONLY JSON array: [{"label":"emoji 2-3 words","message":"full question"}]`;
   try {
-    const text = await callClaude(prompt, 500, 0.5, "claude-haiku-4-5-20251001");
+    const text = await callOpenRouter(prompt, 500, 0.5, "openrouter/hunter-alpha");
     const cleaned = text.replace(/```json|```/g, "").trim();
     const jsonMatch = cleaned.match(/\[[\s\S]*\]/);
     if (jsonMatch) return JSON.parse(jsonMatch[0]);
