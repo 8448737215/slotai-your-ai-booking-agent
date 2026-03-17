@@ -5,43 +5,44 @@ export default function FinalCTA() {
   const ref = useScrollFadeIn();
 
   return (
-    <section ref={ref} className="fade-in-section py-32 md:py-48 bg-black text-white relative overflow-hidden">
+    <section ref={ref} className="fade-in-section py-24 md:py-32 bg-surface-dark text-surface-dark-foreground relative overflow-hidden">
       {/* Background decoration */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-white/[0.03] rounded-full blur-3xl" />
+      <div className="absolute inset-0 dot-grid opacity-20" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-surface-dark-foreground/[0.02] rounded-full blur-3xl" />
 
-      <div className="max-w-[1200px] mx-auto px-6 text-center relative z-10">
-        <div className="inline-flex items-center gap-2 border border-white/20 rounded-full px-5 py-2 mb-10 bg-white/5">
-          <Sparkles className="w-4 h-4 text-white/80" />
-          <span className="text-sm font-bold tracking-wide text-white/80 uppercase">Ready to automate?</span>
+      <div className="max-w-3xl mx-auto px-6 text-center relative z-10">
+        <div className="inline-flex items-center gap-2 border border-surface-dark-foreground/10 rounded-full px-4 py-1.5 mb-8 bg-surface-dark-foreground/5">
+          <Sparkles className="w-3.5 h-3.5 text-surface-dark-foreground/60" />
+          <span className="text-sm text-surface-dark-foreground/60">Ready to automate?</span>
         </div>
 
-        <h2 className="font-heading font-black text-5xl sm:text-6xl md:text-[5.5rem] mb-8 leading-[1.05] tracking-tighter">
+        <h2 className="font-heading text-4xl sm:text-5xl md:text-6xl mb-6 leading-tight">
           Your AI booking agent is
           <br />
-          <span className="text-neutral-500">ready to get to work.</span>
+          <span className="italic">ready to get to work.</span>
         </h2>
 
-        <p className="text-neutral-400 text-xl md:text-2xl font-medium mb-12 max-w-2xl mx-auto">
+        <p className="text-surface-dark-foreground/50 text-lg mb-10 max-w-lg mx-auto">
           Join 500+ businesses that are booking appointments on autopilot with SlotAI.
         </p>
 
-        <div className="flex flex-col sm:flex-row justify-center items-center gap-4 mb-10">
+        <div className="flex flex-wrap justify-center gap-4 mb-8">
           <a
             href="/login"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 font-bold bg-white text-black rounded-full px-8 py-4 text-lg hover:scale-105 transition-transform shadow-2xl"
+            className="inline-flex items-center gap-2 font-medium bg-surface-dark-foreground text-surface-dark rounded-full px-8 py-3.5 text-base hover:scale-[1.02] transition-transform shadow-lg"
           >
             Start for Free
-            <ArrowRight className="w-5 h-5" />
+            <ArrowRight className="w-4 h-4" />
           </a>
           <a
             href="/login"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 font-bold border-2 border-white/20 text-white rounded-full px-8 py-4 text-lg hover:bg-white hover:text-black hover:border-white transition-colors"
+            className="inline-flex items-center gap-1 font-medium border border-surface-dark-foreground/20 text-surface-dark-foreground rounded-full px-8 py-3.5 text-base hover:bg-surface-dark-foreground/10 transition-colors"
           >
             Book a Demo
           </a>
         </div>
 
-        <p className="text-sm font-bold text-neutral-500">
+        <p className="text-xs text-surface-dark-foreground/30">
           No credit card required · Setup in 5 minutes · Free plan available forever
         </p>
       </div>

@@ -18,39 +18,40 @@ export default function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
-    <section ref={ref} className="fade-in-section py-24 md:py-32 bg-white">
+    <section ref={ref} className="fade-in-section py-20 md:py-28">
       <div className="max-w-3xl mx-auto px-6">
-        <div className="text-center mb-16">
-          <h2 className="font-heading font-black text-4xl sm:text-5xl md:text-[4rem] text-black tracking-tighter mb-6 leading-tight">
+        <div className="text-center mb-14">
+          <p className="text-sm uppercase tracking-widest text-muted-foreground mb-3 font-medium">FAQ</p>
+          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl">
             Questions?
             <br />
-            <span className="text-neutral-400">We've got answers.</span>
+            <span className="italic">We're Glad You Asked.</span>
           </h2>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-2">
           {faqs.map((faq, i) => (
             <div
               key={i}
-              className={`rounded-2xl border-2 transition-all duration-300 overflow-hidden ${
-                openIndex === i ? "border-black bg-neutral-50" : "border-neutral-100 bg-white hover:border-neutral-300"
+              className={`rounded-xl border transition-all duration-200 ${
+                openIndex === i ? "border-foreground/10 bg-card shadow-sm" : "border-border bg-transparent hover:bg-card/50"
               }`}
             >
               <button
                 onClick={() => setOpenIndex(openIndex === i ? null : i)}
-                className="w-full flex items-center justify-between px-6 py-5 text-left group"
+                className="w-full flex items-center justify-between px-5 py-4 text-left"
               >
-                <span className="text-lg font-bold text-black pr-4 tracking-tight">{faq.q}</span>
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${openIndex === i ? "bg-black text-white" : "bg-neutral-100 text-black group-hover:bg-neutral-200"}`}>
+                <span className="text-sm font-medium pr-4">{faq.q}</span>
+                <div className={`w-6 h-6 rounded-full border border-border flex items-center justify-center shrink-0 transition-colors ${openIndex === i ? "bg-primary border-primary" : ""}`}>
                   {openIndex === i ? (
-                    <Minus className="w-5 h-5" />
+                    <Minus className={`w-3 h-3 ${openIndex === i ? "text-primary-foreground" : "text-muted-foreground"}`} />
                   ) : (
-                    <Plus className="w-5 h-5" />
+                    <Plus className="w-3 h-3 text-muted-foreground" />
                   )}
                 </div>
               </button>
-              <div className={`transition-all duration-300 ease-in-out ${openIndex === i ? "max-h-60 opacity-100 pb-6 px-6" : "max-h-0 opacity-0 px-6 overflow-hidden"}`}>
-                <p className="text-base text-neutral-600 font-medium leading-relaxed">{faq.a}</p>
+              <div className={`overflow-hidden transition-all duration-300 ${openIndex === i ? "max-h-40 pb-4 px-5" : "max-h-0"}`}>
+                <p className="text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
               </div>
             </div>
           ))}
