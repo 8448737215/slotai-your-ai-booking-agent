@@ -530,9 +530,6 @@ serve(async (req) => {
                 current_url: pageResult.url, current_title: `✅ ${pageResult.title}`,
               });
               console.log(`[Crawl] ✓ Page ${pageNum}: ${pageResult.title} (${pageResult.content.length} chars)`);
-
-              // Strict 2-second delay between pages to respect Jina AI free rate limit (20 req/min)
-              await new Promise(r => setTimeout(r, 2000));
             } catch (e) {
               console.error(`[Crawl] Failed page ${pageUrl}:`, e);
               await updateProgress({
@@ -599,23 +596,24 @@ serve(async (req) => {
         const pageTitle = page.title || "Unknown";
         const pageUrl = page.url || "";
         const chunks = chunkText(pageContent);
+        const baseIndex = totalChunks;
+        totalChunks += chunks.length;
 
-        for (let i = 0; i < chunks.length; i++) {
+        // Process all chunks for this page concurrently to save significant execution time
+        await Promise.all(chunks.map(async (chunk, i) => {
           try {
-            const embedding = await embed(chunks[i]);
+            const embedding = await embed(chunk);
             if (embedding.length > 0) {
               await admin.from("documents").insert({
-                chatbot_id, content: chunks[i], embedding: JSON.stringify(embedding),
-                chunk_index: totalChunks, token_count: Math.ceil(chunks[i].length / 4),
+                chatbot_id, content: chunk, embedding: JSON.stringify(embedding),
+                chunk_index: baseIndex + i, token_count: Math.ceil(chunk.length / 4),
                 source_url: pageUrl, metadata: { page_title: pageTitle, page_url: pageUrl },
               });
-              totalChunks++;
             }
-            if (totalChunks % 5 === 4) await new Promise(r => setTimeout(r, 500));
           } catch (e) {
             console.error(`Embedding chunk ${i} from ${pageUrl} failed:`, e);
           }
-        }
+        }));
 
         await updateProgress({
           status: "embedding",
