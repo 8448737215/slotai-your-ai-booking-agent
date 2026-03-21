@@ -22,6 +22,7 @@ const WIDGET_JS = `(function () {
     var isOpen = false;
     var busy = false;
     var sentOnce = false;
+    var voicePlanAllowed = false;
 
     var HIST_KEY = "slotai_hist_" + CHATBOT_ID;
     var HIST_TS_KEY = "slotai_hist_ts_" + CHATBOT_ID;
@@ -316,7 +317,7 @@ const WIDGET_JS = `(function () {
             '<div class="sai-st"><i></i> Your AI Assistant</div>' +
             '</div>' +
             // hidden by default; enabled only on Growth/Scale
-            '<div class="sai-cb" id="sai-cb" title="Voice call" style="display:none">' + ICO.phone + '</div>' +
+            '<div class="sai-cb" id="sai-cb" title="Voice call" style="display:flex">' + ICO.phone + '</div>' +
             '<div class="sai-ca" id="sai-ca">' +
             '<div class="sai-ct" id="sai-ct">0:00</div>' +
             '<div class="sai-vb" id="sai-vb"><span></span><span></span><span></span><span></span></div>' +
@@ -719,6 +720,10 @@ const WIDGET_JS = `(function () {
 
     async function startVoiceCall() {
         if (vapiInstance) return;
+        if (!voicePlanAllowed) {
+            addBot("\\ud83d\\udd12 Voice calls are available on Growth and Scale plans. Please upgrade to use this feature.");
+            return;
+        }
         var cb = $("sai-cb");
         if (cb) cb.classList.add("sai-ringing");
         showCallOverlay("Connecting...", "Fetching your AI assistant config");
@@ -951,13 +956,10 @@ const WIDGET_JS = `(function () {
                         .then(function (res2) {
                             var body = res2.body || {};
                             var plan = String(body.plan || body.current_plan || "free").toLowerCase();
-                            var allowed = (plan === "growth" || plan === "scale") && res2.status !== 403 && !body.plan_required;
-                            var cb = $("sai-cb");
-                            if (cb) cb.style.display = allowed ? "flex" : "none";
+                            voicePlanAllowed = (plan === "growth" || plan === "scale") && res2.status !== 403 && !body.plan_required;
                         })
                         .catch(function () {
-                            var cb = $("sai-cb");
-                            if (cb) cb.style.display = "none";
+                            voicePlanAllowed = false;
                         });
                 }
                 var saved = loadHist();
