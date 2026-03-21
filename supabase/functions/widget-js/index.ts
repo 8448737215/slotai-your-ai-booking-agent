@@ -102,8 +102,15 @@ const WIDGET_JS = `(function () {
         return CHAR_IDS.indexOf(v) !== -1 ? v : "salon";
     }
 
+    function isCustomLogo(url) {
+        if (!url || typeof url !== "string") return false;
+        if (url.indexOf("http") !== 0) return false;
+        if (url.indexOf("/characters/") !== -1) return false;
+        return true;
+    }
+
     function charImg() {
-        if (C.logo && typeof C.logo === "string" && C.logo.indexOf("http") === 0) return C.logo;
+        if (C.logo && isCustomLogo(C.logo)) return C.logo;
         var id = characterKey(C.character);
         return CHAR_BASE + id + ".png";
     }
@@ -293,7 +300,7 @@ const WIDGET_JS = `(function () {
         endcall: '<svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
     };
 
-    function botAva() { return '<img src="' + charImg() + '" alt="" onerror="' + imgOnError() + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"/>'; }
+    function botAva() { return '<img src="' + charImg() + '" alt="AI" onerror="' + imgOnError() + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"/>'; }
 
     function build() {
         var root = document.createElement("div");
@@ -581,13 +588,20 @@ const WIDGET_JS = `(function () {
 
     function updateAllAvatars() {
         var src = charImg();
+        var errHandler = imgOnError();
         var imgs = document.querySelectorAll('#sai-widget .sai-fab img, #sai-widget .sai-av img, #sai-widget .sai-ba img, #sai-widget .sai-coa img');
-        for (var i = 0; i < imgs.length; i++) { imgs[i].src = src; }
+        for (var i = 0; i < imgs.length; i++) { imgs[i].onerror = null; imgs[i].setAttribute("onerror", errHandler); imgs[i].src = src; }
     }
 
     function apply() {
         var nm = $("sai-nm"); if (nm) nm.textContent = C.name;
         setBrand(C.color);
+        var av = $("sai-av");
+        if (av) av.innerHTML = '<img src="' + charImg() + '" alt="AI" onerror="' + imgOnError() + '"/><div class="sai-on"></div>';
+        var fab = $("sai-widget").querySelector(".sai-fab");
+        if (fab && !isOpen) {
+            fab.innerHTML = '<div class="sai-fab-img"><img src="' + charImg() + '" alt="AI" onerror="' + imgOnError() + '" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div>';
+        }
         updateAllAvatars();
     }
 
