@@ -38,8 +38,8 @@ export default function HeroSection() {
           </div>
 
           <h1 className="font-heading font-black text-[3.5rem] leading-[1.0] tracking-tighter sm:text-[5.5rem] lg:text-[7rem] text-black mb-8">
-            The AI Agent <br />
-            <span className="text-neutral-300">for business.</span>
+            AI Agent <br />
+            <span className="text-neutral-300">for your website.</span>
           </h1>
 
           <p className="text-xl md:text-2xl text-neutral-500 font-medium max-w-2xl mx-auto mb-12 tracking-tight leading-snug">
@@ -93,50 +93,14 @@ export default function HeroSection() {
               </div>
             </div>
             
-            {/* Content Area - Stylized Dashboard Mockup */}
-            <div className="flex-1 bg-neutral-50 p-4 md:p-8 flex gap-8">
-              {/* Sidebar Mock */}
-              <div className="w-48 hidden md:flex flex-col gap-4">
-                <div className="h-8 w-24 bg-neutral-200 rounded-md mb-4" />
-                <div className="h-4 w-full bg-neutral-200 rounded-md" />
-                <div className="h-4 w-3/4 bg-neutral-200 rounded-md" />
-                <div className="h-4 w-5/6 bg-neutral-200 rounded-md" />
-              </div>
-              
-              {/* Main Content Mock */}
-              <div className="flex-1 flex flex-col gap-4 md:gap-6">
-                <div className="h-10 md:h-12 w-1/3 bg-neutral-200 rounded-lg" />
-                <div className="flex gap-4">
-                  <div className="flex-1 h-24 md:h-32 bg-white border border-neutral-200 rounded-xl shadow-sm p-4 flex flex-col justify-between">
-                    <div className="h-4 w-1/2 bg-neutral-100 rounded" />
-                    <div className="h-6 md:h-8 w-1/3 bg-black rounded" />
-                  </div>
-                  <div className="flex-1 h-24 md:h-32 bg-white border border-neutral-200 rounded-xl shadow-sm p-4 flex flex-col justify-between hidden sm:flex">
-                    <div className="h-4 w-1/2 bg-neutral-100 rounded" />
-                    <div className="h-6 md:h-8 w-1/3 bg-black rounded" />
-                  </div>
-                </div>
-                <div className="flex-1 bg-white border border-neutral-200 rounded-xl shadow-sm relative overflow-hidden group/video cursor-pointer">
-                  <div className="absolute inset-0 flex items-center justify-center z-20 group-hover/video:bg-white/10 transition-colors">
-                    <button className="w-16 h-16 bg-black text-white rounded-full flex items-center justify-center hover:scale-110 transition-transform shadow-2xl">
-                       <Play className="w-6 h-6 fill-white ml-1" />
-                    </button>
-                  </div>
-                  
-                  {/* Fake UI inside the video container to look like an app */}
-                  <div className="absolute inset-0 pointer-events-none p-4 md:p-6 flex flex-col opacity-40 blur-[1px]">
-                     <div className="w-3/4 h-6 border border-neutral-100 bg-neutral-50 rounded-lg mb-6" />
-                     <div className="flex-1 border border-neutral-100 rounded-lg flex gap-4 p-4">
-                        <div className="w-1/3 h-full border border-neutral-100 rounded bg-neutral-50" />
-                        <div className="flex-1 h-full border border-neutral-100 rounded flex flex-col gap-2 p-2">
-                           <div className="w-full h-8 bg-neutral-50 rounded" />
-                           <div className="w-2/3 h-8 bg-neutral-50 rounded ml-auto" />
-                           <div className="w-full h-8 bg-neutral-50 rounded" />
-                        </div>
-                     </div>
-                  </div>
-                </div>
-              </div>
+            {/* Content Area - Real Dashboard Screenshot */}
+            <div className="flex-1">
+              <img
+                src="/dashboard-preview.png"
+                alt="SlotAI Dashboard"
+                className="w-full h-full object-cover object-left-top"
+                loading="eager"
+              />
             </div>
           </div>
         </div>
