@@ -135,7 +135,7 @@ async function embed(text: string): Promise<number[]> {
 
 // ━━ OPENROUTER LLM CALL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-async function callOpenRouter(prompt: string, maxTokens = 4000, temp = 0.3, model = "openrouter/hunter-alpha"): Promise<string> {
+async function callOpenRouter(prompt: string, maxTokens = 4000, temp = 0.3, model = "arcee-ai/trinity-large-preview:free"): Promise<string> {
   try {
     const res = await fetch(OPENROUTER_URL, {
       method: "POST",
@@ -296,7 +296,7 @@ BLOCK 9: HARD RULES
 BLOCK 10: OPENING MESSAGE
 Write the exact first message: 2 lines max, warm, mentions ${businessName}, ends with a question.`;
 
-  const result = await callOpenRouter(prompt, 8000, 0.2, "openrouter/hunter-alpha");
+  const result = await callOpenRouter(prompt, 8000, 0.2, "arcee-ai/trinity-large-preview:free");
 
   let systemPrompt = result || `You are the AI assistant for ${businessName}. Help customers with questions about services, pricing, and booking. Be friendly and professional.\n\nCRITICAL RULE: Never end a response without asking a relevant follow-up question. Never invent information not provided to you.`;
 
@@ -393,7 +393,7 @@ async function generateQuickPrompts(analysis: WebsiteAnalysis): Promise<{ label:
   const prompt = `Generate 4 chat quick-reply buttons for ${businessName} (${analysis.industry || "general"}).
 Return ONLY JSON array: [{"label":"emoji 2-3 words","message":"full question"}]`;
   try {
-    const text = await callOpenRouter(prompt, 500, 0.5, "openrouter/hunter-alpha");
+    const text = await callOpenRouter(prompt, 500, 0.5, "arcee-ai/trinity-large-preview:free");
     const cleaned = text.replace(/```json|```/g, "").trim();
     const jsonMatch = cleaned.match(/\[[\s\S]*\]/);
     if (jsonMatch) return JSON.parse(jsonMatch[0]);

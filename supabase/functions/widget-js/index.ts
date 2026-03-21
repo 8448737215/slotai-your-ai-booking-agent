@@ -809,7 +809,7 @@ const WIDGET_JS = `(function () {
             var vapiCfg = {
                 model: {
                     provider: "openrouter",
-                    model: "openrouter/hunter-alpha",
+                    model: "arcee-ai/trinity-large-preview:free",
                     messages: [{ role: "system", content: vSysPrompt + bookingRules }],
                     temperature: 0.7,
                     maxTokens: 200,
@@ -876,7 +876,7 @@ const WIDGET_JS = `(function () {
                 var minCfg = {
                     model: {
                         provider: "openrouter",
-                        model: "openrouter/hunter-alpha",
+                        model: "arcee-ai/trinity-large-preview:free",
                         messages: [{ role: "system", content: vSysPrompt }],
                     },
                     voice: { provider: "vapi", voiceId: "Naina" },

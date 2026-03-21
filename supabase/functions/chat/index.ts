@@ -12,7 +12,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const GATEWAY_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MODEL = "openrouter/hunter-alpha";
+const MODEL = "arcee-ai/trinity-large-preview:free";
 const MAX_TOOL_ROUNDS = 6;
 
 // ━━ TOOL DEFINITIONS (OpenAI format) ━━━━━━━━━━━━━━━━━━━━━━━━━━
