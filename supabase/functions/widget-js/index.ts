@@ -7,7 +7,7 @@ const WIDGET_JS = `(function () {
 
     var SUPABASE_URL = "https://cldgzafouuhrwvodumkx.supabase.co";
     var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsZGd6YWZvdXVocnd2b2R1bWt4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3NTkzMDIsImV4cCI6MjA4NzMzNTMwMn0._eb-1eBp7wXskMGoXIds_p-AnrsI_lAmFpV5n2g3gJY";
-    var CHAR_BASE = "https://snap-book-agent.lovable.app/characters/";
+    var CHAR_BASE = "https://slotai-your-ai-booking-agent.vercel.app/characters/";
 
     var CHATBOT_ID = (window.SlotAI && window.SlotAI.chatbotId)
         || (document.currentScript && document.currentScript.getAttribute("data-bot-id"))
@@ -105,7 +105,7 @@ const WIDGET_JS = `(function () {
     function charImg() {
         if (C.logo && typeof C.logo === "string" && C.logo.indexOf("http") === 0) return C.logo;
         var id = characterKey(C.character);
-        return "https://cldgzafouuhrwvodumkx.supabase.co/functions/v1/character-image?id=" + id;
+        return CHAR_BASE + id + ".png";
     }
 
     function charSvg(id) {
@@ -293,17 +293,17 @@ const WIDGET_JS = `(function () {
         endcall: '<svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
     };
 
-    function botAva() { return '<img src="' + charImg() + '" alt="" onerror="this.style.display=\'none\'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"/>'; }
+    function botAva() { return '<img src="' + charImg() + '" alt="" onerror="' + imgOnError() + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"/>'; }
 
     function build() {
         var root = document.createElement("div");
         root.id = "sai-widget";
         root.innerHTML =
-            '<div class="sai-fab" role="button" tabindex="0"><div class="sai-fab-img"><img src="' + charImg() + '" alt="" onerror="this.style.display=\'none\'" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div></div>' +
+            '<div class="sai-fab" role="button" tabindex="0"><div class="sai-fab-img"><img src="' + charImg() + '" alt="" onerror="' + imgOnError() + '" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div></div>' +
             '<div class="sai-pop" id="sai-pop"><div class="sai-pop-close" id="sai-pop-close">&times;</div><div class="sai-pop-text"><span>\\ud83d\\udc4b</span> How can I help you today?</div></div>' +
             '<div class="sai-win">' +
             '<div class="sai-hd">' +
-            '<div class="sai-av" id="sai-av"><img src="' + charImg() + '" alt="" onerror="this.style.display=\'none\'"/><div class="sai-on"></div></div>' +
+            '<div class="sai-av" id="sai-av"><img src="' + charImg() + '" alt="" onerror="' + imgOnError() + '"/><div class="sai-on"></div></div>' +
             '<div class="sai-hi">' +
             '<div class="sai-nm" id="sai-nm">' + esc(C.name) + '</div>' +
             '<div class="sai-st"><i></i> Your AI Assistant</div>' +
@@ -389,7 +389,7 @@ const WIDGET_JS = `(function () {
         var fab = $("sai-widget").querySelector(".sai-fab");
         win.setAttribute("data-open", "0");
         fab.setAttribute("data-open", "0");
-        fab.innerHTML = '<div class="sai-fab-img"><img src="' + charImg() + '" alt="" onerror="this.style.display=\'none\'" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div>';
+        fab.innerHTML = '<div class="sai-fab-img"><img src="' + charImg() + '" alt="" onerror="' + imgOnError() + '" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"/></div><div class="sai-fab-online"></div>';
         schedulePopup();
     }
 
@@ -654,7 +654,7 @@ const WIDGET_JS = `(function () {
         ov.className = "sai-co";
         ov.innerHTML =
             '<div class="sai-co-card">' +
-            '<div class="sai-coa"><img src="' + charImg() + '" alt="" onerror="this.style.display=\'none\'"/></div>' +
+            '<div class="sai-coa"><img src="' + charImg() + '" alt="" onerror="' + imgOnError() + '"/></div>' +
             '<div class="sai-cos" id="sai-cos">' + esc(status || "Connecting...") + '</div>' +
             '<div class="sai-call-row" id="sai-co-row">' +
             '<div class="sai-call-timer" id="sai-co-timer" style="display:none">0:00</div>' +
