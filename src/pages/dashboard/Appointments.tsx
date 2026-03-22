@@ -91,7 +91,8 @@ function BookingsView() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<Appointment | null>(null);
-  const [filter, setFilter] = useState<"all" | "confirmed" | "cancelled">("all");
+  const [filter, setFilter] = useState<"all" | "confirmed" | "pending" | "cancelled">("all");
+  const [sourceFilter, setSourceFilter] = useState<"all" | "chat" | "voice" | "manual">("all");
   const [search, setSearch] = useState("");
 
   const fetchAppointments = useCallback(async () => {
@@ -101,19 +102,30 @@ function BookingsView() {
       .from("appointments")
       .select("*")
       .eq("business_id", business.id)
-      .order("appointment_date", { ascending: false })
-      .order("appointment_time", { ascending: false })
-      .limit(100);
+      .order("created_at", { ascending: false })
+      .limit(200);
 
     if (filter !== "all") {
       query = query.eq("status", filter);
     }
+    if (sourceFilter !== "all") {
+      if (sourceFilter === "voice") {
+        query = query.in("source", ["voice", "call"]);
+      } else if (sourceFilter === "manual") {
+        query = query.or("source.is.null,source.eq.manual");
+      } else {
+        query = query.eq("source", sourceFilter);
+      }
+    }
 
     const { data, error } = await query;
-    if (error) console.error("Fetch appointments error:", error);
+    if (error) {
+      console.error("Fetch appointments error:", error);
+      toast({ title: "Error", description: "Failed to load bookings: " + error.message, variant: "destructive" });
+    }
     setAppointments((data as Appointment[]) || []);
     setLoading(false);
-  }, [business?.id, filter]);
+  }, [business?.id, filter, sourceFilter]);
 
   useEffect(() => {
     fetchAppointments();
@@ -141,7 +153,8 @@ function BookingsView() {
     return (
       a.customer_name?.toLowerCase().includes(s) ||
       a.customer_phone?.toLowerCase().includes(s) ||
-      a.service_name?.toLowerCase().includes(s)
+      a.service_name?.toLowerCase().includes(s) ||
+      (a.source || "").toLowerCase().includes(s)
     );
   });
 
@@ -181,7 +194,7 @@ function BookingsView() {
 
   const getSourceIcon = (source: string | null) => {
     if (source === "chat") return <MessageSquare className="h-3.5 w-3.5" />;
-    if (source === "call") return <Phone className="h-3.5 w-3.5" />;
+    if (source === "call" || source === "voice") return <Phone className="h-3.5 w-3.5" />;
     return <Calendar className="h-3.5 w-3.5" />;
   };
 
@@ -190,6 +203,8 @@ function BookingsView() {
   const todayCount = appointments.filter(a => a.appointment_date === todayStr && a.status !== "cancelled").length;
   const confirmedCount = appointments.filter(a => a.status === "confirmed").length;
   const cancelledCount = appointments.filter(a => a.status === "cancelled").length;
+  const voiceCount = appointments.filter(a => a.source === "voice" || a.source === "call").length;
+  const chatCount = appointments.filter(a => a.source === "chat").length;
 
   return (
     <>
@@ -217,19 +232,36 @@ function BookingsView() {
 
       {/* Filters & Search */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <div className="flex items-center bg-muted/60 rounded-xl p-1">
-            {(["all", "confirmed", "cancelled"] as const).map((f) => (
+            {(["all", "confirmed", "pending", "cancelled"] as const).map((f) => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all capitalize ${
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all capitalize ${
                   filter === f
                     ? "bg-card text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {f}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center bg-muted/60 rounded-xl p-1">
+            {(["all", "chat", "voice", "manual"] as const).map((s) => (
+              <button
+                key={s}
+                onClick={() => setSourceFilter(s)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all capitalize flex items-center gap-1.5 ${
+                  sourceFilter === s
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {s === "chat" && <MessageSquare className="h-3 w-3" />}
+                {s === "voice" && <Phone className="h-3 w-3" />}
+                {s === "all" ? "All Sources" : s}
               </button>
             ))}
           </div>
@@ -355,9 +387,15 @@ function BookingsView() {
 
                   {/* Footer */}
                   <div className="flex items-center justify-between pt-3 border-t border-border/40">
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <div className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium ${
+                      a.source === "voice" || a.source === "call"
+                        ? "bg-violet-500/10 text-violet-600"
+                        : a.source === "chat"
+                          ? "bg-blue-500/10 text-blue-600"
+                          : "bg-neutral-100 text-neutral-500"
+                    }`}>
                       {getSourceIcon(a.source)}
-                      <span className="capitalize">{a.source || "Manual"}</span>
+                      <span className="capitalize">{a.source === "call" ? "Voice" : a.source || "Manual"}</span>
                     </div>
                     <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
@@ -435,8 +473,18 @@ function BookingsView() {
                   <div className="space-y-1">
                     <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">Booking Source</p>
                     <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/50">
-                      {getSourceIcon(detail.source)}
-                      <span className="text-sm font-medium capitalize">{detail.source || "Manual"}</span>
+                      <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${
+                        detail.source === "voice" || detail.source === "call"
+                          ? "bg-violet-500/10 text-violet-600"
+                          : detail.source === "chat"
+                            ? "bg-blue-500/10 text-blue-600"
+                            : "bg-neutral-200 text-neutral-600"
+                      }`}>
+                        {getSourceIcon(detail.source)}
+                      </div>
+                      <span className="text-sm font-medium capitalize">
+                         {detail.source === "voice" || detail.source === "call" ? "Voice AI" : detail.source === "chat" ? "Chat AI" : detail.source || "Manual"}
+                      </span>
                       <span className="text-xs text-muted-foreground ml-auto">
                         Booked {new Date(detail.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                       </span>

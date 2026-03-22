@@ -93,14 +93,139 @@ export default function HeroSection() {
               </div>
             </div>
             
-            {/* Content Area - Real Dashboard Screenshot */}
-            <div className="flex-1">
-              <img
-                src="/dashboard-preview.png"
-                alt="SlotAI Dashboard"
-                className="w-full h-full object-cover object-left-top"
-                loading="eager"
-              />
+            {/* Content Area - Coded Dashboard Mockup */}
+            <div className="flex-1 flex flex-col md:flex-row bg-[#f8f9fa] text-left overflow-hidden">
+              {/* Sidebar Mini */}
+              <div className="hidden md:flex flex-col w-[200px] bg-[#0A0A0A] text-white border-r border-neutral-800 shrink-0">
+                <div className="px-5 py-5 flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-md bg-indigo-500 flex items-center justify-center">
+                    <div className="w-3 h-3 bg-white mask-star" style={{ clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)' }}></div>
+                  </div>
+                  <span className="font-heading font-bold text-lg tracking-tight">Slot AI</span>
+                </div>
+                <div className="px-3 py-2 space-y-4 flex-1 mt-2">
+                  <div className="space-y-1">
+                    <div className="h-8 rounded-lg bg-white/10 flex items-center px-3 border border-white/5 shadow-sm">
+                      <div className="w-4 h-4 rounded bg-white/20 mr-2"></div>
+                      <div className="h-3 w-16 bg-white/80 rounded-sm"></div>
+                    </div>
+                    {[1, 2, 3, 4].map(i => (
+                      <div key={i} className="h-8 rounded-lg flex items-center px-3 hover:bg-white/5">
+                        <div className="w-4 h-4 rounded bg-neutral-600 mr-2"></div>
+                        <div className="h-2 w-20 bg-neutral-600 rounded-sm"></div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="p-3">
+                  <div className="flex items-center gap-2 px-2 py-2 rounded-lg bg-white/5 border border-white/5">
+                    <div className="w-6 h-6 rounded-full bg-indigo-500 text-white flex items-center justify-center text-xs font-bold">L</div>
+                    <div className="h-2 w-16 bg-white/60 rounded-sm"></div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Main Content Mini */}
+              <div className="flex-1 flex flex-col min-w-0 bg-white shadow-[-4px_0_12px_-4px_rgba(0,0,0,0.05)]">
+                <header className="h-[60px] px-6 border-b border-neutral-100 flex items-center justify-between bg-white w-full">
+                  <div className="h-4 w-32 bg-neutral-200 rounded-sm hidden sm:block"></div>
+                  <div className="h-8 w-48 bg-neutral-100 rounded-full border border-transparent"></div>
+                </header>
+                <div className="flex-1 p-6 bg-neutral-50/50 w-full">
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center gap-3">
+                      <h2 className="text-xl font-bold text-black border-r border-neutral-200 pr-3">AI Agent</h2>
+                      <div className="flex items-center gap-1.5 px-2.5 py-0.5 bg-emerald-500/10 text-emerald-600 rounded-full text-[10px] font-bold border border-emerald-500/20">
+                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div> Ready
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <div className="lg:col-span-2 space-y-5">
+                      <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-sm">
+                        <div className="flex items-center gap-2 mb-3">
+                          <div className="w-4 h-4 rounded bg-neutral-200"></div>
+                          <div className="h-3 w-24 bg-neutral-800 rounded-sm"></div>
+                        </div>
+                        <div className="h-4 w-48 bg-black rounded-sm mb-3"></div>
+                        <div className="space-y-1.5 mb-5">
+                          <div className="h-2 w-full bg-neutral-200 rounded-sm"></div>
+                          <div className="h-2 w-[90%] bg-neutral-200 rounded-sm"></div>
+                          <div className="h-2 w-[75%] bg-neutral-200 rounded-sm"></div>
+                        </div>
+                        <div className="flex gap-2">
+                          <div className="h-5 w-24 bg-indigo-50 border border-indigo-100 rounded-md"></div>
+                          <div className="h-5 w-32 bg-indigo-50 border border-indigo-100 rounded-md"></div>
+                        </div>
+                      </div>
+                      
+                      <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-sm h-[140px] flex flex-col">
+                        <div className="flex items-center gap-2 mb-3">
+                          <div className="w-4 h-4 rounded bg-neutral-200"></div>
+                          <div className="h-3 w-32 bg-neutral-800 rounded-sm"></div>
+                        </div>
+                        <div className="flex-1 space-y-2">
+                          <div className="flex justify-between items-center bg-neutral-50 p-2 rounded-lg border border-neutral-100">
+                            <div className="h-2.5 w-32 bg-neutral-800 rounded-sm"></div>
+                            <div className="h-4 w-16 bg-neutral-200 rounded-full"></div>
+                          </div>
+                          <div className="flex justify-between items-center bg-neutral-50 p-2 rounded-lg border border-neutral-100">
+                            <div className="h-2.5 w-40 bg-neutral-800 rounded-sm"></div>
+                            <div className="h-4 w-16 bg-neutral-200 rounded-full"></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="lg:col-span-1">
+                       <div className="bg-white border border-neutral-200 rounded-2xl p-4 shadow-sm h-full flex flex-col relative overflow-hidden">
+                          <div className="flex items-center gap-2 mb-5 border-b border-neutral-100 pb-3">
+                             <div className="w-4 h-4 rounded bg-indigo-500 flex items-center justify-center">
+                                <span className="text-[8px] text-white">AI</span>
+                             </div>
+                             <div className="h-3 w-32 bg-neutral-800 rounded-sm"></div>
+                          </div>
+                          
+                          <div className="flex-1 space-y-4">
+                             <div className="flex gap-2">
+                                <div className="w-5 h-5 rounded-full bg-indigo-100 shrink-0"></div>
+                                <div className="bg-neutral-50 border border-neutral-100 rounded-xl rounded-tl-sm p-3 w-[85%]">
+                                   <div className="h-2 w-full bg-neutral-300 rounded-sm mb-1.5"></div>
+                                   <div className="h-2 w-[80%] bg-neutral-300 rounded-sm"></div>
+                                </div>
+                             </div>
+                             
+                             <div className="flex gap-2 flex-row-reverse">
+                                <div className="w-5 h-5 rounded-full bg-neutral-200 shrink-0"></div>
+                                <div className="bg-black rounded-xl rounded-tr-sm p-3 w-[75%]">
+                                   <div className="h-2 w-full bg-white/80 rounded-sm mb-1.5"></div>
+                                   <div className="h-2 w-[60%] bg-white/80 rounded-sm"></div>
+                                </div>
+                             </div>
+                             
+                             <div className="flex gap-2">
+                                <div className="w-5 h-5 rounded-full bg-indigo-100 shrink-0"></div>
+                                <div className="bg-neutral-50 border border-neutral-100 rounded-xl rounded-tl-sm p-3 w-[90%]">
+                                   <div className="h-2 w-full bg-neutral-300 rounded-sm mb-1.5"></div>
+                                   <div className="h-2 w-full bg-neutral-300 rounded-sm mb-1.5"></div>
+                                   <div className="h-2 w-[40%] bg-neutral-300 rounded-sm"></div>
+                                </div>
+                             </div>
+                          </div>
+                          
+                          {/* Chat input placeholder */}
+                          <div className="absolute bottom-4 left-4 right-4 h-10 bg-neutral-100 rounded-lg flex items-center px-3">
+                            <div className="h-2 w-32 bg-neutral-300 rounded-sm"></div>
+                            <div className="mt-auto mb-auto ml-auto w-6 h-6 bg-black rounded flex items-center justify-center">
+                              <div className="w-0 h-0 border-t-[3px] border-t-transparent border-l-[4px] border-l-white border-b-[3px] border-b-transparent"></div>
+                            </div>
+                          </div>
+                       </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

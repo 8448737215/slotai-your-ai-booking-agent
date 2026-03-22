@@ -8,52 +8,31 @@ const plans = [
     name: "Free",
     monthly: 0,
     yearly: 0,
-    desc: "Try SlotAI forever — no card needed",
+    desc: "Test the waters. Perfect for trying out SlotAI.",
     icon: Zap,
     features: [
-      "1 AI agent",
+      "1 AI Chat Agent",
       "100 messages / month",
-      "20 messages / day",
-      "Widget branding",
-      "Basic dashboard",
+      "Basic Analytics",
       "Community support",
     ],
     cta: "Get Started Free",
     variant: "default" as const,
   },
   {
-    name: "Starter",
-    monthly: 19,
-    yearly: 16,
-    desc: "For small businesses getting started",
-    icon: Zap,
-    trial: true,
-    features: [
-      "1 AI agent",
-      "4,000 messages / month",
-      "Widget branding",
-      "Full analytics dashboard",
-      "Email support",
-    ],
-    cta: "Start 7-Day Free Trial",
-    variant: "default" as const,
-  },
-  {
     name: "Growth",
     monthly: 49,
     yearly: 41,
-    desc: "For growing businesses",
+    desc: "For businesses ready to automate and scale.",
     badge: "Most Popular",
     icon: Rocket,
     trial: true,
     features: [
-      "2 AI agents",
+      "2 AI Chat Agents",
       "10,000 messages / month",
       "2 hrs voice calling / month",
-      "WhatsApp notifications",
-      "Shopify integration",
-      "Widget branding",
-      "Priority support",
+      "WhatsApp & Booking Integrations",
+      "Priority email support",
     ],
     cta: "Start 7-Day Free Trial",
     variant: "featured" as const,
@@ -62,19 +41,15 @@ const plans = [
     name: "Scale",
     monthly: 99,
     yearly: 83,
-    desc: "For agencies & enterprises",
+    desc: "For agencies & high-volume enterprises.",
     icon: Building2,
     trial: true,
     features: [
-      "3 AI agents",
-      "20,000 messages / month",
-      "10 hrs voice calling / month",
-      "WhatsApp notifications",
-      "Shopify integration",
-      "Widget branding",
-      "White-label option",
+      "5 AI Chat Agents",
+      "Unlimited messages",
+      "15 hrs voice calling / month",
+      "Remove SlotAI branding",
       "Dedicated account manager",
-      "API access",
     ],
     cta: "Start 7-Day Free Trial",
     variant: "default" as const,
@@ -94,7 +69,7 @@ export default function Pricing() {
             Simple pricing. <span className="text-neutral-400">Serious results.</span>
           </h2>
           <p className="text-xl text-neutral-500 font-medium max-w-2xl mx-auto">
-            Every paid plan includes a 7-day free trial. No credit card required to start.
+            Start automating your bookings today. No credit card required to start.
           </p>
           
           {/* Toggle */}
@@ -118,7 +93,7 @@ export default function Pricing() {
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid md:grid-cols-3 gap-6 lg:gap-8 max-w-5xl mx-auto">
           {plans.map((plan) => {
             const isFeatured = plan.variant === "featured";
             
@@ -127,13 +102,13 @@ export default function Pricing() {
                 key={plan.name}
                 className={`rounded-[2rem] p-8 relative flex flex-col transition-all duration-300 ${
                   isFeatured
-                    ? "bg-black text-white shadow-2xl scale-[1.02] border border-black/10"
+                    ? "bg-black text-white shadow-2xl scale-[1.03] border border-black/10 z-10"
                     : "bg-white border-2 border-neutral-100 hover:border-black/20"
                 }`}
               >
                 {plan.badge && (
-                  <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                    <span className="inline-flex items-center gap-1.5 text-xs bg-white text-black rounded-full px-4 py-1.5 font-bold shadow-xl border border-neutral-100">
+                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-max">
+                    <span className="inline-flex items-center gap-1.5 text-xs bg-indigo-500 text-white rounded-full px-4 py-1.5 font-bold shadow-xl">
                       <Sparkles className="w-3.5 h-3.5" />
                       {plan.badge}
                     </span>
@@ -157,15 +132,15 @@ export default function Pricing() {
                     7-day free trial included
                   </p>
                 ) : (
-                  <p className={`text-sm mb-8 font-medium ${isFeatured ? "text-neutral-400" : "text-neutral-500"}`}>
-                    Free forever
+                  <p className={`text-sm mb-8 font-medium ${isFeatured ? "text-transparent" : "text-transparent"}`}>
+                    -
                   </p>
                 )}
                 
                 <ul className="space-y-4 mb-8 flex-1">
                   {plan.features.map((f) => (
                     <li key={f} className="flex items-start gap-3 text-sm font-medium">
-                      <div className={`mt-0.5 rounded-full p-0.5 shrink-0 ${isFeatured ? "bg-white text-black" : "bg-black text-white"}`}>
+                      <div className={`mt-0.5 rounded-full p-0.5 shrink-0 justify-center flex items-center w-4 h-4 ${isFeatured ? "bg-white text-black" : "bg-black text-white"}`}>
                          <Check className="w-3 h-3" />
                       </div>
                       <span className={isFeatured ? "text-neutral-200" : "text-neutral-600"}>{f}</span>
@@ -178,7 +153,7 @@ export default function Pricing() {
                   className={`w-full rounded-full py-4 text-base font-bold transition-all hover:scale-105 ${
                     isFeatured
                       ? "bg-white text-black shadow-xl"
-                      : "bg-black text-white shadow-xl"
+                      : "bg-black text-white"
                   }`}
                 >
                   {plan.cta}
