@@ -53,7 +53,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
   }
 
   // If trying to access onboarding but it's already completed
-  if (onboardingStatus && location.pathname === "/onboarding") {
+  if (onboardingStatus && location.pathname === "/onboarding" && !location.search.includes("new=1")) {
     return <Navigate to="/dashboard/agent" replace />;
   }
 

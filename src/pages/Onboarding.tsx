@@ -218,6 +218,12 @@ export default function Onboarding() {
         if (prog.status === "done" && phase === "creating") {
           setPhase("done");
           await supabase.from("businesses").update({ onboarding_completed: true, onboarding_step: 3 }).eq("id", businessId!);
+          if (businessId) {
+            localStorage.setItem("slotai_active_business_id", businessId);
+          }
+          if (chatbotId) {
+            localStorage.setItem("slotai_active_chatbot_id", chatbotId);
+          }
           setTimeout(() => navigate("/dashboard/agent", { replace: true }), 1500);
         }
 
