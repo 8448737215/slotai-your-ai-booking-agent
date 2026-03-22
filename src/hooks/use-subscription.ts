@@ -25,7 +25,7 @@ const PLAN_LIMITS = {
 
 export function useSubscription() {
   const { user } = useAuth();
-  const isMasterAdmin = user?.email?.includes("pramod707015") || false;
+  const isMasterAdmin = user?.email === "pramod707015@gmail.com";
   const [sub, setSub] = useState<SubscriptionState>({ plan: "free", subscribed: false, status: "active", trialEnd: null, subscriptionEnd: null });
   const [usage, setUsage] = useState<Usage | null>(null);
   const [loading, setLoading] = useState(true);

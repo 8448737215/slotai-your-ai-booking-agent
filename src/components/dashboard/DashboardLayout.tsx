@@ -47,13 +47,12 @@ export default function DashboardLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [isCreatingAgent, setIsCreatingAgent] = useState(false);
-  const { business, chatbot, chatbots, switchChatbot, refetchChatbot } = useBusiness();
+  const { business, businesses, switchBusiness } = useBusiness();
   const { user, signOut } = useAuth();
   const currentPath = location.pathname;
   const pageTitle = pageTitles[currentPath] || "Dashboard";
   const initials = (user?.user_metadata?.full_name || user?.email || "U").slice(0, 1).toUpperCase();
-  const isMasterAdmin = user?.email?.includes("pramod707015");
+  const isMasterAdmin = user?.email === "pramod707015@gmail.com";
   const websiteLabel = business?.website_url
     ? business.website_url.replace(/^https?:\/\//, "").replace(/\/$/, "")
     : "Add your website";
@@ -62,31 +61,6 @@ export default function DashboardLayout() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [currentPath]);
-
-  const handleCreateAgent = async () => {
-    if (!business) return;
-    setIsCreatingAgent(true);
-    try {
-      const { data, error } = await supabase
-        .from('chatbots')
-        .insert({
-          business_id: business.id,
-          name: `AI Agent ${chatbots?.length ? chatbots.length + 1 : 1}`,
-          status: 'untrained'
-        })
-        .select()
-        .single();
-        
-      if (error) throw error;
-      await refetchChatbot();
-      switchChatbot(data.id);
-      toast.success("New AI Agent created!");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to create agent");
-    } finally {
-      setIsCreatingAgent(false);
-    }
-  };
 
   const isActive = (path: string) => currentPath === path;
 
@@ -169,20 +143,22 @@ export default function DashboardLayout() {
           </button>
           <div className="flex items-center gap-3">
              <h1 className="text-lg font-heading font-semibold text-foreground hidden sm:block">{pageTitle}</h1>
-             {chatbots && chatbots.length > 0 && (chatbots.length > 1 || isMasterAdmin) && (
-               <Select value={chatbot?.id || ""} onValueChange={(val) => {
+             {businesses && businesses.length > 0 && (businesses.length > 1 || isMasterAdmin) && (
+               <Select value={business?.id || ""} onValueChange={(val) => {
                  if (val === "new_agent") {
-                    handleCreateAgent();
+                    navigate("/onboarding?new=1");
                  } else {
-                    switchChatbot(val);
+                    switchBusiness(val);
                  }
-               }} disabled={isCreatingAgent}>
-                 <SelectTrigger className="h-8 text-xs font-medium bg-muted/50 border-0 rounded-lg w-auto min-w-[140px]">
-                   <SelectValue placeholder="Select Agent" />
+               }}>
+                 <SelectTrigger className="h-8 text-[11px] font-medium bg-muted/50 border-0 rounded-lg w-auto min-w-[150px]">
+                   <SelectValue placeholder="Select Business" />
                  </SelectTrigger>
                  <SelectContent>
-                   {chatbots.map(b => (
-                     <SelectItem key={b.id} value={b.id}>{b.name || "AI Agent"}</SelectItem>
+                   {businesses.map(b => (
+                     <SelectItem key={b.id} value={b.id}>
+                        {b.website_url ? b.website_url.replace(/^https?:\/\//, "").replace(/\/$/, "") : b.name || "Business"}
+                     </SelectItem>
                    ))}
                    {isMasterAdmin && (
                      <SelectItem value="new_agent" className="text-green font-medium cursor-pointer">

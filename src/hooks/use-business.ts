@@ -37,7 +37,8 @@ interface Chatbot {
 
 export function useBusiness() {
   const { user } = useAuth();
-  const [business, setBusiness] = useState<Business | null>(null);
+  const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [activeBusinessId, setActiveBusinessId] = useState<string | null>(localStorage.getItem("slotai_active_business_id"));
   const [chatbots, setChatbots] = useState<Chatbot[]>([]);
   const [activeChatbotId, setActiveChatbotId] = useState<string | null>(localStorage.getItem("slotai_active_chatbot_id"));
   const [loading, setLoading] = useState(true);
@@ -50,50 +51,58 @@ export function useBusiness() {
         .from("businesses")
         .select("*")
         .eq("user_id", user.id)
-        .order("onboarding_completed", { ascending: false })
-        .order("updated_at", { ascending: false })
-        .limit(1);
-
-      const biz = bizRows?.[0] ?? null;
+        .order("created_at", { ascending: true });
 
       if (bizError) {
-        console.error("Failed to fetch business:", bizError.message);
+        console.error("Failed to fetch businesses:", bizError.message);
       }
 
-      if (biz) {
-        setBusiness(biz);
+      if (bizRows && bizRows.length > 0) {
+        setBusinesses(bizRows);
+        
+        let currentBizId = activeBusinessId;
+        if (!currentBizId || !bizRows.find(b => b.id === currentBizId)) {
+          currentBizId = bizRows[0].id;
+          setActiveBusinessId(currentBizId);
+          localStorage.setItem("slotai_active_business_id", currentBizId);
+        }
 
         const { data: botRows, error: botError } = await supabase
           .from("chatbots")
           .select("*")
-          .eq("business_id", biz.id)
-          .order("created_at", { ascending: true }); // old ones first
+          .eq("business_id", currentBizId)
+          .order("created_at", { ascending: true });
 
         if (botError) {
           console.error("Failed to fetch chatbots:", botError.message);
         } else if (botRows && botRows.length > 0) {
           setChatbots(botRows);
           
-          // Verify activeChatbotId still exists, otherwise use first
-          const exists = botRows.find(b => b.id === activeChatbotId);
-          if (!activeChatbotId || !exists) {
-            setActiveChatbotId(botRows[0].id);
-            localStorage.setItem("slotai_active_chatbot_id", botRows[0].id);
+          let currentBotId = activeChatbotId;
+          const exists = botRows.find(b => b.id === currentBotId);
+          if (!currentBotId || !exists) {
+            currentBotId = botRows[0].id;
+            setActiveChatbotId(currentBotId);
+            localStorage.setItem("slotai_active_chatbot_id", currentBotId);
           }
+        } else {
+          setChatbots([]);
         }
       }
       setLoading(false);
     };
 
     fetchData();
-  }, [user]);
+  }, [user, activeBusinessId]);
 
   const refetchChatbot = async () => {
-    if (!business) return;
+    const currentBizId = activeBusinessId || businesses[0]?.id;
+    if (!currentBizId) return;
+    
     const { data: botRows, error } = await supabase
       .from("chatbots")
       .select("*")
-      .eq("business_id", business.id)
+      .eq("business_id", currentBizId)
       .order("created_at", { ascending: true });
 
     if (error) {
@@ -104,11 +113,17 @@ export function useBusiness() {
     if (botRows && botRows.length > 0) {
       setChatbots(botRows);
       const exists = botRows.find(b => b.id === activeChatbotId);
-      if (!exists && botRows.length > 0) {
+      if (!exists) {
         setActiveChatbotId(botRows[0].id);
         localStorage.setItem("slotai_active_chatbot_id", botRows[0].id);
       }
     }
+  };
+
+  const switchBusiness = (id: string) => {
+    setActiveBusinessId(id);
+    localStorage.setItem("slotai_active_business_id", id);
+    setLoading(true); // show loader when switching
   };
 
   const switchChatbot = (id: string) => {
@@ -116,10 +131,14 @@ export function useBusiness() {
     localStorage.setItem("slotai_active_chatbot_id", id);
   };
 
+  const activeBusiness = businesses.find(b => b.id === activeBusinessId) || businesses[0] || null;
   const activeChatbot = chatbots.find(c => c.id === activeChatbotId) || chatbots[0] || null;
 
   return { 
-    business, 
+    business: activeBusiness, 
+    businesses,
+    switchBusiness,
+    activeBusinessId,
     chatbot: activeChatbot, 
     chatbots, 
     activeChatbotId, 

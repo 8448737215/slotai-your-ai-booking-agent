@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,8 @@ type FlowPhase = "url" | "crawling" | "preview" | "creating" | "done";
 export default function Onboarding() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const forceNewBiz = searchParams.get("new") === "1";
   const { toast } = useToast();
 
   const [website, setWebsite] = useState("");
@@ -96,7 +98,7 @@ export default function Onboarding() {
       .order("updated_at", { ascending: false })
       .limit(1);
 
-    const existingBizId = existingBizRows?.[0]?.id;
+    const existingBizId = !forceNewBiz ? existingBizRows?.[0]?.id : null;
     let bizId: string;
 
     if (existingBizId) {
