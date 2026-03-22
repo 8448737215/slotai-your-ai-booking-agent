@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Play, CheckCircle2 } from "lucide-react";
+import { Logo } from "@/components/ui/Logo";
 
 export default function HeroSection() {
   useEffect(() => {
@@ -97,11 +98,8 @@ export default function HeroSection() {
             <div className="flex-1 flex flex-col md:flex-row bg-[#f8f9fa] text-left overflow-hidden">
               {/* Sidebar Mini */}
               <div className="hidden md:flex flex-col w-[200px] bg-[#0A0A0A] text-white border-r border-neutral-800 shrink-0">
-                <div className="px-5 py-5 flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-md bg-indigo-500 flex items-center justify-center">
-                    <div className="w-3 h-3 bg-white mask-star" style={{ clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)' }}></div>
-                  </div>
-                  <span className="font-heading font-bold text-lg tracking-tight">Slot AI</span>
+                <div className="px-5 py-4 flex items-center gap-2">
+                  <Logo textClassName="text-white text-lg mt-1" className="scale-90 origin-left" />
                 </div>
                 <div className="px-3 py-2 space-y-4 flex-1 mt-2">
                   <div className="space-y-1">

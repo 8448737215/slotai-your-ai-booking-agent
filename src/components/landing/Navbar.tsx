@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X, ArrowRight } from "lucide-react";
+import { Logo } from "@/components/ui/Logo";
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -22,13 +23,8 @@ export default function Navbar() {
     >
       <div className="max-w-[1200px] mx-auto px-6 h-20 flex items-center justify-between">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 group">
-          <div className="w-7 h-7 bg-black rounded flex items-center justify-center group-hover:scale-105 transition-transform">
-            <div className="w-2.5 h-2.5 bg-white rounded-sm" />
-          </div>
-          <span className="font-heading font-black text-2xl tracking-tighter text-black">
-            SlotAI
-          </span>
+        <Link to="/" className="group inline-block hover:scale-105 transition-transform">
+           <Logo />
         </Link>
 
         {/* Desktop links */}

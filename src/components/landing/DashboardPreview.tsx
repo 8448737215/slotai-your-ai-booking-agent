@@ -4,6 +4,7 @@ import {
   ChevronRight, BarChart3, Globe, Code, RefreshCw
 } from "lucide-react";
 import { useScrollFadeIn } from "@/hooks/use-scroll-fade";
+import { Logo } from "@/components/ui/Logo";
 
 export default function DashboardPreview() {
   const ref = useScrollFadeIn();
@@ -47,8 +48,7 @@ export default function DashboardPreview() {
             {/* Sidebar (Dark) */}
             <div className="hidden md:flex flex-col w-[240px] bg-[#0A0A0A] text-white overflow-y-auto border-r border-neutral-800" style={{ scrollbarWidth: 'none' }}>
               <div className="px-6 py-6 flex items-center gap-2.5">
-                <Sparkles className="h-6 w-6 text-white" />
-                <span className="font-heading font-bold text-xl tracking-tight">Slot AI</span>
+                <Logo textClassName="text-white mt-1" />
               </div>
 
               <div className="flex-1 px-4 py-2 space-y-6">

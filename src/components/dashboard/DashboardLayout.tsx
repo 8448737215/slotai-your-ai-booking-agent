@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useBusiness } from "@/hooks/use-business";
 import { useAuth } from "@/contexts/AuthContext";
+import { Logo } from "@/components/ui/Logo";
 
 const mainNav = [
   { label: "Overview", icon: LayoutDashboard, path: "/dashboard" },
@@ -75,10 +76,8 @@ export default function DashboardLayout() {
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
-      <div className="px-5 py-5 flex items-center gap-2">
-        <Zap className="h-5 w-5 text-sidebar-primary" />
-        <span className="text-sidebar-primary font-heading text-xl">Slot</span>
-        <span className="text-sidebar-primary font-mono font-bold text-xl">AI</span>
+      <div className="px-5 py-5 flex items-center">
+        <Logo textClassName="text-sidebar-primary mt-1" />
       </div>
 
       <div className="flex-1 px-3 space-y-6 overflow-y-auto">

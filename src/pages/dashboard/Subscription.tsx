@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   Check, Zap, Rocket, Building2, Crown, ExternalLink, RefreshCw,
-  AlertTriangle, Phone, MessageSquare, ShoppingBag, Palette, Lock, Bot
+  AlertTriangle, Phone, MessageSquare, Mail, Palette, Lock, Bot
 } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect } from "react";
@@ -13,22 +13,20 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 
 const PLAN_INFO: Record<string, { label: string; icon: typeof Zap; color: string }> = {
   free: { label: "Free", icon: Zap, color: "text-muted-foreground" },
-  starter: { label: "Starter", icon: Zap, color: "text-blue-500" },
-  growth: { label: "Growth", icon: Rocket, color: "text-green" },
-  scale: { label: "Scale", icon: Building2, color: "text-amber-500" },
+  scale: { label: "Scale", icon: Rocket, color: "text-green" },
+  growth: { label: "Growth", icon: Building2, color: "text-amber-500" },
 };
 
 const PLAN_FEATURES: Record<string, string[]> = {
-  free: ["1 AI Agent", "100 msgs/mo", "20 msgs/day", "Widget branding", "Basic dashboard"],
-  starter: ["1 AI Agent", "4,000 msgs/mo", "Widget branding", "Full analytics", "Email support"],
-  growth: ["2 AI Agents", "10,000 msgs/mo", "2 hrs voice/mo", "WhatsApp notifications", "Shopify integration", "Widget branding", "Priority support"],
-  scale: ["3 AI Agents", "20,000 msgs/mo", "10 hrs voice/mo", "WhatsApp notifications", "Shopify integration", "Widget branding", "White-label", "Dedicated manager", "API access"],
+  free: ["1 AI Agent", "100 msgs/mo", "20 msgs/day", "Widget branding", "Email notifications"],
+  scale: ["1 AI Agent", "5,000 msgs/mo", "Widget branding", "Email notifications", "Priority support"],
+  growth: ["1 AI Agent", "Unlimited msgs", "Voice calling integration", "Email notifications", "Priority support"],
 };
 
-const UPGRADE_OPTIONS = [
-  { plan: "starter", price: 19, messages: "4,000", agents: 1, voice: "—", integrations: false },
-  { plan: "growth", price: 49, messages: "10,000", agents: 2, voice: "2 hrs", integrations: true },
-  { plan: "scale", price: 99, messages: "20,000", agents: 3, voice: "10 hrs", integrations: true },
+const ALL_PLANS = [
+  { plan: "free", price: 0, messages: "100", agents: 1, voice: "—", integrations: false },
+  { plan: "scale", price: 19, messages: "5,000", agents: 1, voice: "—", integrations: true },
+  { plan: "growth", price: 49, messages: "Unlimited", agents: 1, voice: "Included", integrations: true },
 ];
 
 export default function Subscription() {
@@ -230,30 +228,15 @@ export default function Subscription() {
             </div>
 
             {/* Integrations Status */}
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <div className={`rounded-xl border p-3 flex items-center gap-3 ${(plan === "growth" || plan === "scale") ? "" : "opacity-50"}`}>
-                <div className="p-1.5 rounded-lg bg-green-500/10">
-                  <MessageSquare className="h-4 w-4 text-green-600" />
+            <div className="grid grid-cols-1 pt-1">
+              <div className="rounded-xl border p-3 flex items-center gap-3">
+                <div className="p-1.5 rounded-lg bg-blue-500/10">
+                  <Mail className="h-4 w-4 text-blue-600" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">WhatsApp</p>
-                  <p className="text-xs text-muted-foreground">
-                    {(plan === "growth" || plan === "scale") ? "Available" : "Growth+ only"}
-                  </p>
+                  <p className="text-sm font-medium">Email Notifications</p>
+                  <p className="text-xs text-muted-foreground">Active for all plans</p>
                 </div>
-                {!(plan === "growth" || plan === "scale") && <Lock className="h-3.5 w-3.5 text-muted-foreground ml-auto" />}
-              </div>
-              <div className={`rounded-xl border p-3 flex items-center gap-3 ${(plan === "growth" || plan === "scale") ? "" : "opacity-50"}`}>
-                <div className="p-1.5 rounded-lg bg-purple-500/10">
-                  <ShoppingBag className="h-4 w-4 text-purple-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Shopify</p>
-                  <p className="text-xs text-muted-foreground">
-                    {(plan === "growth" || plan === "scale") ? "Available" : "Growth+ only"}
-                  </p>
-                </div>
-                {!(plan === "growth" || plan === "scale") && <Lock className="h-3.5 w-3.5 text-muted-foreground ml-auto" />}
               </div>
             </div>
           </div>
@@ -269,61 +252,57 @@ export default function Subscription() {
 
       {/* Upgrade Options */}
       <div id="upgrade-section">
-        {plan !== "scale" && (
           <div>
             <h3 className="font-semibold mb-3 flex items-center gap-2">
-              <Crown className="h-4 w-4 text-amber-500" /> Upgrade Your Plan
+              <Crown className="h-4 w-4 text-amber-500" /> Manage Your Subscription
             </h3>
             <div className="grid sm:grid-cols-3 gap-4">
-              {UPGRADE_OPTIONS.filter((o) => {
-                const order = ["free", "starter", "growth", "scale"];
-                return order.indexOf(o.plan) > order.indexOf(plan);
-              }).map((opt) => (
-                <Card key={opt.plan} className={`rounded-2xl ${opt.plan === "growth" ? "border-primary border-2 shadow-lg" : ""}`}>
+              {ALL_PLANS.map((opt) => {
+                const isCurrent = plan === opt.plan;
+                const isDowngrade = ALL_PLANS.findIndex(p => p.plan === plan) > ALL_PLANS.findIndex(p => p.plan === opt.plan);
+
+                return (
+                <Card key={opt.plan} className={`rounded-2xl ${opt.plan === "growth" && !isCurrent ? "border-primary border-2 shadow-lg" : isCurrent ? "border-green bg-green/5" : ""}`}>
                   <CardContent className="pt-5 space-y-3">
                     <div className="flex items-center justify-between">
                       <div>
                         <h4 className="font-semibold capitalize">{opt.plan}</h4>
-                        {opt.plan === "growth" && (
-                          <Badge className="bg-primary/10 text-primary text-[10px] mt-1">Most Popular</Badge>
+                        {isCurrent && (
+                          <Badge className="bg-green/10 text-green text-[10px] mt-1 border border-green/20">Current Plan</Badge>
                         )}
                       </div>
                       <span className="text-lg font-heading">${opt.price}<span className="text-xs text-muted-foreground">/mo</span></span>
                     </div>
-                    <ul className="space-y-1.5 text-sm">
+                    <ul className="space-y-1.5 text-sm mb-4">
                       <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-green" />{opt.agents} AI agent{opt.agents > 1 ? "s" : ""}</li>
                       <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-green" />{opt.messages} msgs/mo</li>
                       <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-green" />{opt.voice} voice</li>
                       <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-green" />Widget branding</li>
+                      <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-green" />Email notifications</li>
                       {opt.integrations && (
-                        <>
-                          <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-green" />WhatsApp alerts</li>
-                          <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-green" />Shopify integration</li>
-                        </>
+                        <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-green" />Priority support</li>
                       )}
                     </ul>
-                    <Button className="w-full rounded-xl" onClick={() => handleCheckout(opt.plan)}>
-                      {(isMessagesFull || isVoiceFull || isDailyFull) ? "Upgrade Now" : "Start 7-Day Free Trial"}
-                    </Button>
-                    {!(isMessagesFull || isVoiceFull || isDailyFull) && (
-                      <p className="text-xs text-center text-muted-foreground">No charge for 7 days</p>
+                    {!isCurrent && opt.plan !== "free" && (
+                      <Button variant={isDowngrade ? "outline" : "default"} className="w-full rounded-xl" onClick={() => handleCheckout(opt.plan)}>
+                        {isDowngrade ? "Downgrade" : "Start 7-Day Free Trial"}
+                      </Button>
+                    )}
+                    {isCurrent && opt.plan !== "free" && (
+                      <Button variant="outline" className="w-full rounded-xl" onClick={() => openPortal()}>
+                        Manage plan
+                      </Button>
+                    )}
+                    {!isCurrent && opt.plan === "free" && (
+                      <Button variant="outline" className="w-full rounded-xl" onClick={() => openPortal()}>
+                        Downgrade to Free
+                      </Button>
                     )}
                   </CardContent>
                 </Card>
-              ))}
+              )})}
             </div>
           </div>
-        )}
-
-        {plan === "scale" && (
-          <Card className="rounded-2xl">
-            <CardContent className="pt-6 text-center py-8">
-              <Crown className="h-8 w-8 text-amber-500 mx-auto mb-3" />
-              <h3 className="font-semibold text-lg">You're on the Scale plan!</h3>
-              <p className="text-sm text-muted-foreground mt-1">You have access to everything SlotAI offers.</p>
-            </CardContent>
-          </Card>
-        )}
       </div>
     </div>
   );
