@@ -447,11 +447,15 @@ serve(async (req) => {
       await admin.from("chatbots").update({ status: "training" }).eq("id", chatbot_id);
       await updateProgress({ status: "discovering", pages_found: 0, pages_scraped: 0, current_url: websiteUrl, current_title: "🔍 Discovering pages..." });
 
-      // Delete old training data
+      // Delete old training data, preventing wiping of custom documents
+      const { data: urlSources } = await admin.from("training_sources").select("id").eq("chatbot_id", chatbot_id).eq("type", "url");
+      const urlIds = urlSources?.map(s => s.id) || [];
+
+      // We ONLY delete records from scraped_pages and documents mapped to URL sources
       await Promise.all([
-        admin.from("documents").delete().eq("chatbot_id", chatbot_id),
-        admin.from("scraped_pages").delete().eq("chatbot_id", chatbot_id),
-        admin.from("training_sources").delete().eq("chatbot_id", chatbot_id),
+        admin.from("documents").delete().eq("chatbot_id", chatbot_id).not("source_url", "like", "custom_%"),
+        urlIds.length > 0 ? admin.from("scraped_pages").delete().eq("chatbot_id", chatbot_id).in("source_id", urlIds) : Promise.resolve(),
+        admin.from("training_sources").delete().eq("chatbot_id", chatbot_id).eq("type", "url"),
         admin.from("quick_prompts").delete().eq("chatbot_id", chatbot_id),
       ]);
 
@@ -665,6 +669,46 @@ serve(async (req) => {
         JSON.stringify({ success: true, pages_scraped: totalPages, chunks_created: totalChunks, analysis: websiteAnalysis }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
+    }
+
+    // ── PHASE: ADD CUSTOM KNOWLEDGE SOURCE ──
+    if (phase === "add-knowledge") {
+      const { title, raw_text } = await req.clone().json();
+      if (!raw_text) throw new Error("Missing raw_text");
+
+      const sourceUrl = `custom_${Date.now()}`;
+      
+      const { data: source } = await admin.from("training_sources").insert({
+        chatbot_id, type: "custom", source_url: sourceUrl, file_name: title || "Custom Text", raw_text, status: "processing", pages_count: 1
+      }).select("id").single();
+
+      const chunks = chunkText(raw_text);
+      const { data: existingChatbot } = await admin.from("chatbots").select("total_chunks").eq("id", chatbot_id).single();
+      const currentChunks = existingChatbot?.total_chunks || 0;
+      let embeddedCount = 0;
+
+      await Promise.all(chunks.map(async (chunk, i) => {
+        try {
+          const embedding = await embed(chunk);
+          if (embedding.length > 0) {
+            await admin.from("documents").insert({
+              chatbot_id, content: chunk, embedding: JSON.stringify(embedding),
+              chunk_index: currentChunks + i, token_count: Math.ceil(chunk.length / 4),
+              source_url: sourceUrl, metadata: { page_title: title || "Custom Text", page_url: sourceUrl },
+            });
+            embeddedCount++;
+          }
+        } catch (e) {
+          console.error(`Embedding custom chunk ${i} failed:`, e);
+        }
+      }));
+
+      await admin.from("chatbots").update({ total_chunks: currentChunks + embeddedCount }).eq("id", chatbot_id);
+      await admin.from("training_sources").update({ status: "trained" }).eq("id", source?.id);
+
+      return new Response(JSON.stringify({ success: true, chunks_added: embeddedCount }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     return new Response(JSON.stringify({ success: true }), {

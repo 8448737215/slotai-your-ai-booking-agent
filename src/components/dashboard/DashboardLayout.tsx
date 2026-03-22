@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Bot, CalendarDays, MessageSquare, Phone, Clock,
   Palette, Code2, Menu, Search, Bell,
-  HelpCircle, Zap, X, LogOut, MessageCircleHeart, CreditCard
+  HelpCircle, Zap, X, LogOut, MessageCircleHeart, CreditCard, Database
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useBusiness } from "@/hooks/use-business";
@@ -16,6 +16,7 @@ import { toast } from "sonner";
 const mainNav = [
   { label: "Overview", icon: LayoutDashboard, path: "/dashboard" },
   { label: "AI Agent", icon: Bot, path: "/dashboard/agent" },
+  { label: "Knowledge Base", icon: Database, path: "/dashboard/knowledge" },
   { label: "Appointments", icon: CalendarDays, path: "/dashboard/appointments" },
   { label: "Chat History", icon: MessageSquare, path: "/dashboard/chats" },
   { label: "Call Logs", icon: Phone, path: "/dashboard/calls" },
@@ -41,6 +42,7 @@ const pageTitles: Record<string, string> = {
   "/dashboard/founder": "Talk to Founder",
   "/dashboard/availability": "Availability",
   "/dashboard/profile": "Profile",
+  "/dashboard/knowledge": "Knowledge Base",
 };
 
 export default function DashboardLayout() {

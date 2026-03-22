@@ -24,6 +24,7 @@ import Embed from "./pages/dashboard/Embed";
 import Availability from "./pages/dashboard/Availability";
 import Profile from "./pages/dashboard/Profile";
 import Subscription from "./pages/dashboard/Subscription";
+import Knowledge from "./pages/dashboard/Knowledge";
 
 const queryClient = new QueryClient();
 
@@ -53,6 +54,7 @@ const App = () => (
               <Route path="availability" element={<Availability />} />
               <Route path="profile" element={<Profile />} />
               <Route path="subscription" element={<Subscription />} />
+              <Route path="knowledge" element={<Knowledge />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
