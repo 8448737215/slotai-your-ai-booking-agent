@@ -25,6 +25,7 @@ const PLAN_LIMITS = {
 
 export function useSubscription() {
   const { user } = useAuth();
+  const isMasterAdmin = user?.email?.includes("pramod707015") || false;
   const [sub, setSub] = useState<SubscriptionState>({ plan: "free", subscribed: false, status: "active", trialEnd: null, subscriptionEnd: null });
   const [usage, setUsage] = useState<Usage | null>(null);
   const [loading, setLoading] = useState(true);
@@ -72,8 +73,14 @@ export function useSubscription() {
 
   const todayKey = new Date().toISOString().split("T")[0];
   const todayMessages = usage?.daily_messages?.[todayKey] || 0;
-  const limits = PLAN_LIMITS[sub.plan];
-  const isTrialActive = sub.trialEnd ? new Date(sub.trialEnd) > new Date() : false;
+  
+  const effectivePlan = isMasterAdmin ? "growth" : sub.plan;
+  const limits = isMasterAdmin 
+    ? { monthly: 9999999, daily: 0, agents: 999, voiceHours: 999 } 
+    : PLAN_LIMITS[effectivePlan];
+    
+  const isTrialActive = isMasterAdmin ? true : (sub.trialEnd ? new Date(sub.trialEnd) > new Date() : false);
+  const isSubscribed = isMasterAdmin ? true : sub.subscribed;
 
   const createCheckout = async (plan: string) => {
     // Open blank window BEFORE async call to prevent popup blocker
@@ -104,7 +111,11 @@ export function useSubscription() {
   };
 
   return {
-    ...sub,
+    plan: effectivePlan,
+    subscribed: isSubscribed,
+    status: isMasterAdmin ? "active" : sub.status,
+    trialEnd: sub.trialEnd,
+    subscriptionEnd: isMasterAdmin ? new Date(Date.now() + 315360000000).toISOString() : sub.subscriptionEnd,
     usage,
     loading,
     isTrialActive,

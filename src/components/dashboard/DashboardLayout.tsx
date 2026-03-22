@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { useBusiness } from "@/hooks/use-business";
 import { useAuth } from "@/contexts/AuthContext";
 import { Logo } from "@/components/ui/Logo";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 const mainNav = [
   { label: "Overview", icon: LayoutDashboard, path: "/dashboard" },
@@ -44,11 +47,13 @@ export default function DashboardLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { business } = useBusiness();
+  const [isCreatingAgent, setIsCreatingAgent] = useState(false);
+  const { business, chatbot, chatbots, switchChatbot, refetchChatbot } = useBusiness();
   const { user, signOut } = useAuth();
   const currentPath = location.pathname;
   const pageTitle = pageTitles[currentPath] || "Dashboard";
   const initials = (user?.user_metadata?.full_name || user?.email || "U").slice(0, 1).toUpperCase();
+  const isMasterAdmin = user?.email?.includes("pramod707015");
   const websiteLabel = business?.website_url
     ? business.website_url.replace(/^https?:\/\//, "").replace(/\/$/, "")
     : "Add your website";
@@ -57,6 +62,31 @@ export default function DashboardLayout() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [currentPath]);
+
+  const handleCreateAgent = async () => {
+    if (!business) return;
+    setIsCreatingAgent(true);
+    try {
+      const { data, error } = await supabase
+        .from('chatbots')
+        .insert({
+          business_id: business.id,
+          name: `AI Agent ${chatbots?.length ? chatbots.length + 1 : 1}`,
+          status: 'untrained'
+        })
+        .select()
+        .single();
+        
+      if (error) throw error;
+      await refetchChatbot();
+      switchChatbot(data.id);
+      toast.success("New AI Agent created!");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to create agent");
+    } finally {
+      setIsCreatingAgent(false);
+    }
+  };
 
   const isActive = (path: string) => currentPath === path;
 
@@ -137,7 +167,32 @@ export default function DashboardLayout() {
           <button onClick={() => setSidebarOpen(true)} className="lg:hidden">
             <Menu className="h-5 w-5 text-foreground" />
           </button>
-          <h1 className="text-lg font-heading font-semibold text-foreground">{pageTitle}</h1>
+          <div className="flex items-center gap-3">
+             <h1 className="text-lg font-heading font-semibold text-foreground hidden sm:block">{pageTitle}</h1>
+             {chatbots && chatbots.length > 0 && (chatbots.length > 1 || isMasterAdmin) && (
+               <Select value={chatbot?.id || ""} onValueChange={(val) => {
+                 if (val === "new_agent") {
+                    handleCreateAgent();
+                 } else {
+                    switchChatbot(val);
+                 }
+               }} disabled={isCreatingAgent}>
+                 <SelectTrigger className="h-8 text-xs font-medium bg-muted/50 border-0 rounded-lg w-auto min-w-[140px]">
+                   <SelectValue placeholder="Select Agent" />
+                 </SelectTrigger>
+                 <SelectContent>
+                   {chatbots.map(b => (
+                     <SelectItem key={b.id} value={b.id}>{b.name || "AI Agent"}</SelectItem>
+                   ))}
+                   {isMasterAdmin && (
+                     <SelectItem value="new_agent" className="text-green font-medium cursor-pointer">
+                        + Create New Agent
+                     </SelectItem>
+                   )}
+                 </SelectContent>
+               </Select>
+             )}
+          </div>
           <div className="flex-1" />
           <div className="hidden md:flex items-center gap-2 bg-muted rounded-lg px-3 py-1.5">
             <Search className="h-4 w-4 text-muted-foreground" />

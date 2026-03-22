@@ -38,7 +38,8 @@ interface Chatbot {
 export function useBusiness() {
   const { user } = useAuth();
   const [business, setBusiness] = useState<Business | null>(null);
-  const [chatbot, setChatbot] = useState<Chatbot | null>(null);
+  const [chatbots, setChatbots] = useState<Chatbot[]>([]);
+  const [activeChatbotId, setActiveChatbotId] = useState<string | null>(localStorage.getItem("slotai_active_chatbot_id"));
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -66,16 +67,20 @@ export function useBusiness() {
           .from("chatbots")
           .select("*")
           .eq("business_id", biz.id)
-          .order("trained_at", { ascending: false, nullsFirst: false })
-          .order("created_at", { ascending: false })
-          .limit(1);
+          .order("created_at", { ascending: true }); // old ones first
 
         if (botError) {
-          console.error("Failed to fetch chatbot:", botError.message);
+          console.error("Failed to fetch chatbots:", botError.message);
+        } else if (botRows && botRows.length > 0) {
+          setChatbots(botRows);
+          
+          // Verify activeChatbotId still exists, otherwise use first
+          const exists = botRows.find(b => b.id === activeChatbotId);
+          if (!activeChatbotId || !exists) {
+            setActiveChatbotId(botRows[0].id);
+            localStorage.setItem("slotai_active_chatbot_id", botRows[0].id);
+          }
         }
-
-        const bot = botRows?.[0] ?? null;
-        if (bot) setChatbot(bot);
       }
       setLoading(false);
     };
@@ -89,18 +94,37 @@ export function useBusiness() {
       .from("chatbots")
       .select("*")
       .eq("business_id", business.id)
-      .order("trained_at", { ascending: false, nullsFirst: false })
-      .order("created_at", { ascending: false })
-      .limit(1);
+      .order("created_at", { ascending: true });
 
     if (error) {
-      console.error("Failed to refetch chatbot:", error.message);
+      console.error("Failed to refetch chatbots:", error.message);
       return;
     }
 
-    const bot = botRows?.[0] ?? null;
-    if (bot) setChatbot(bot);
+    if (botRows && botRows.length > 0) {
+      setChatbots(botRows);
+      const exists = botRows.find(b => b.id === activeChatbotId);
+      if (!exists && botRows.length > 0) {
+        setActiveChatbotId(botRows[0].id);
+        localStorage.setItem("slotai_active_chatbot_id", botRows[0].id);
+      }
+    }
   };
 
-  return { business, chatbot, loading, refetchChatbot };
+  const switchChatbot = (id: string) => {
+    setActiveChatbotId(id);
+    localStorage.setItem("slotai_active_chatbot_id", id);
+  };
+
+  const activeChatbot = chatbots.find(c => c.id === activeChatbotId) || chatbots[0] || null;
+
+  return { 
+    business, 
+    chatbot: activeChatbot, 
+    chatbots, 
+    activeChatbotId, 
+    switchChatbot, 
+    loading, 
+    refetchChatbot 
+  };
 }
